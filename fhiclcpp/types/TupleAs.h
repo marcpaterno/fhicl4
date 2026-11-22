@@ -1,6 +1,7 @@
 #ifndef fhiclcpp_types_TupleAs_h
 #define fhiclcpp_types_TupleAs_h
 
+#include "fhiclcpp/detail/demangle.h"
 #include "fhiclcpp/type_traits.h"
 #include "fhiclcpp/types/ConfigPredicate.h"
 #include "fhiclcpp/types/OptionalTuple.h"
@@ -134,7 +135,7 @@ namespace fhicl {
     std::string const preface =
       "N.B. The following sequence is converted to type:";
     std::string const name =
-      "        '" + cet::demangle_symbol(typeid(T).name()) + "'";
+      "        '" + detail::demangle_symbol(typeid(T).name()) + "'";
     std::string const user_comment =
       comment.value.empty() ? "" : "\n\n" + comment.value;
 
@@ -150,7 +151,7 @@ namespace fhicl {
     std::string const preface{
       "N.B. The following sequence is converted to type:"};
     std::string const name{"        '" +
-                           cet::demangle_symbol(typeid(T).name()) + "'"};
+                           detail::demangle_symbol(typeid(T).name()) + "'"};
 
     std::string const user_comment{
       comment.value.empty() ? "" : "\n\n" + comment.value};

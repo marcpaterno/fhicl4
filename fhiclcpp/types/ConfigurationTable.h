@@ -1,7 +1,6 @@
 #ifndef fhiclcpp_types_ConfigurationTable_h
 #define fhiclcpp_types_ConfigurationTable_h
 
-#include "cetlib/exempt_ptr.h"
 #include "fhiclcpp/types/Table.h"
 
 namespace fhicl {
@@ -15,15 +14,15 @@ namespace fhicl {
   public:
     virtual ~ConfigurationTable() = default;
 
-    cet::exempt_ptr<fhicl::detail::ParameterBase const>
+    // The returned pointer borrows from this table.
+    fhicl::detail::ParameterBase const*
     parameter_base() const
     {
       return get_parameter_base();
     }
 
   private:
-    virtual cet::exempt_ptr<fhicl::detail::ParameterBase const>
-    get_parameter_base() const = 0;
+    virtual fhicl::detail::ParameterBase const* get_parameter_base() const = 0;
   };
 
   template <typename T, keys_to_ignore_provider... KeysToIgnore>
@@ -44,7 +43,7 @@ namespace fhicl {
 
   private:
     fhicl::Table<T, KeysToIgnore...> table_;
-    cet::exempt_ptr<fhicl::detail::ParameterBase const>
+    fhicl::detail::ParameterBase const*
     get_parameter_base() const override
     {
       return &table_;

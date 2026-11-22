@@ -12,7 +12,9 @@
 #include "fhiclcpp/types/detail/TableMemberRegistry.h"
 #include "fhiclcpp/types/detail/check_nargs_for_bounded_sequences.h"
 
+#include <algorithm>
 #include <array>
+#include <iterator>
 #include <optional>
 #include <string>
 #include <type_traits>
@@ -48,9 +50,9 @@ namespace fhicl {
       }
 
       value_type result = {{tt::return_type<T>()}};
-      cet::transform_all(std::get<ftype>(value_),
-                         result.begin(),
-                         [](auto const& elem) { return (*elem)(); });
+      std::ranges::transform(std::get<ftype>(value_),
+                             result.begin(),
+                             [](auto const& elem) { return (*elem)(); });
       return std::make_optional(std::move(result));
     }
 
@@ -97,16 +99,18 @@ namespace fhicl {
     do_walk_elements(detail::ParameterWalker& pw) override
     {
       // We only enter here if we do not have a preset value.
-      cet::for_all(std::get<ftype>(value_),
-                   [&pw](auto& e) { pw.walk_over(*e); });
+      for (auto& element : std::get<ftype>(value_)) {
+        pw.walk_over(*element);
+      }
     }
 
     void
     do_walk_elements(detail::ConstParameterWalker& pw) const override
     {
       // We only enter here if we do not have a preset value.
-      cet::for_all(std::get<ftype>(value_),
-                   [&pw](auto const& e) { pw.walk_over(*e); });
+      for (auto const& element : std::get<ftype>(value_)) {
+        pw.walk_over(*element);
+      }
     }
 
     bool do_preset_value(fhicl::ParameterSet const&) override;
@@ -140,9 +144,9 @@ namespace fhicl {
       }
 
       value_type result;
-      cet::transform_all(std::get<ftype>(value_),
-                         std::back_inserter(result),
-                         [](auto const& elem) { return (*elem)(); });
+      std::ranges::transform(std::get<ftype>(value_),
+                             std::back_inserter(result),
+                             [](auto const& elem) { return (*elem)(); });
       return std::make_optional(std::move(result));
     }
 
@@ -212,16 +216,18 @@ namespace fhicl {
     do_walk_elements(detail::ParameterWalker& pw) override
     {
       // We only enter here if we do not have a preset value.
-      cet::for_all(std::get<ftype>(value_),
-                   [&pw](auto& e) { pw.walk_over(*e); });
+      for (auto& element : std::get<ftype>(value_)) {
+        pw.walk_over(*element);
+      }
     }
 
     void
     do_walk_elements(detail::ConstParameterWalker& pw) const override
     {
       // We only enter here if we do not have a preset value.
-      cet::for_all(std::get<ftype>(value_),
-                   [&pw](auto const& e) { pw.walk_over(*e); });
+      for (auto const& element : std::get<ftype>(value_)) {
+        pw.walk_over(*element);
+      }
     }
 
     bool do_preset_value(fhicl::ParameterSet const&) override;

@@ -1,7 +1,6 @@
 #ifndef fhiclcpp_types_Sequence_h
 #define fhiclcpp_types_Sequence_h
 
-#include "cetlib/container_algorithms.h"
 #include "fhiclcpp/type_traits.h"
 #include "fhiclcpp/types/Atom.h"
 #include "fhiclcpp/types/ConfigPredicate.h"
@@ -12,8 +11,10 @@
 #include "fhiclcpp/types/detail/SequenceBase.h"
 #include "fhiclcpp/types/detail/check_nargs_for_bounded_sequences.h"
 
+#include <algorithm>
 #include <array>
 #include <initializer_list>
+#include <iterator>
 #include <memory>
 #include <string>
 #include <type_traits>
@@ -104,9 +105,9 @@ namespace fhicl {
         return *value;
       }
       value_type result = {{tt::return_type<T>()}};
-      cet::transform_all(std::get<ftype>(value_),
-                         result.begin(),
-                         [](auto const& elem) { return (*elem)(); });
+      std::ranges::transform(std::get<ftype>(value_),
+                             result.begin(),
+                             [](auto const& elem) { return (*elem)(); });
       return result;
     }
 
@@ -141,16 +142,18 @@ namespace fhicl {
     do_walk_elements(detail::ParameterWalker& pw) override
     {
       // We only enter here if we do not have a preset value.
-      cet::for_all(std::get<ftype>(value_),
-                   [&pw](auto& e) { pw.walk_over(*e); });
+      for (auto& element : std::get<ftype>(value_)) {
+        pw.walk_over(*element);
+      }
     }
 
     void
     do_walk_elements(detail::ConstParameterWalker& pw) const override
     {
       // We only enter here if we do not have a preset value.
-      cet::for_all(std::get<ftype>(value_),
-                   [&pw](auto const& e) { pw.walk_over(*e); });
+      for (auto const& element : std::get<ftype>(value_)) {
+        pw.walk_over(*element);
+      }
     }
 
     bool
@@ -203,9 +206,9 @@ namespace fhicl {
         return *value;
       }
       value_type result;
-      cet::transform_all(std::get<ftype>(value_),
-                         std::back_inserter(result),
-                         [](auto const& e) { return (*e)(); });
+      std::ranges::transform(std::get<ftype>(value_),
+                             std::back_inserter(result),
+                             [](auto const& e) { return (*e)(); });
       return result;
     }
 
@@ -265,16 +268,18 @@ namespace fhicl {
     do_walk_elements(detail::ParameterWalker& pw) override
     {
       // We only enter here if we do not have a preset value.
-      cet::for_all(std::get<ftype>(value_),
-                   [&pw](auto& e) { pw.walk_over(*e); });
+      for (auto& element : std::get<ftype>(value_)) {
+        pw.walk_over(*element);
+      }
     }
 
     void
     do_walk_elements(detail::ConstParameterWalker& pw) const override
     {
       // We only enter here if we do not have a preset value.
-      cet::for_all(std::get<ftype>(value_),
-                   [&pw](auto const& e) { pw.walk_over(*e); });
+      for (auto const& element : std::get<ftype>(value_)) {
+        pw.walk_over(*element);
+      }
     }
 
     bool
@@ -294,8 +299,6 @@ namespace fhicl {
   };
 }
 
-#include "cetlib/container_algorithms.h"
-#include "cetlib_except/demangle.h"
 #include "fhiclcpp/detail/printing_helpers.h"
 #include "fhiclcpp/type_traits.h"
 #include "fhiclcpp/types/detail/TableMemberRegistry.h"

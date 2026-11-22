@@ -1,14 +1,11 @@
 // vim: set sw=2 expandtab :
 #include <catch2/catch_test_macros.hpp>
 
-#include "cetlib/container_algorithms.h"
 #include "fhiclcpp/ParameterSetRegistry.h"
-#include "hep_concurrency/simultaneous_function_spawner.h"
 
 #include "sqlite3.h"
+#include <oneapi/tbb/task_group.h>
 
-#include <atomic>
-#include <functional>
 #include <mutex>
 #include <string>
 #include <unordered_map>
@@ -16,12 +13,10 @@
 #include <vector>
 
 using namespace fhicl;
-using namespace hep::concurrency;
 using namespace std;
 using namespace string_literals;
 
 using fhicl::detail::throwOnSQLiteFailure;
-
 
 TEST_CASE("ParameterSetRegistry_t/ParameterSetRegistry_t/Typedefs")
 {
@@ -84,7 +79,7 @@ TEST_CASE("ParameterSetRegistry_t/ParameterSetRegistry_t/AddFromIterAndGet")
 
 TEST_CASE("ParameterSetRegistry_t/ParameterSetRegistry_t/TestImport")
 {
-  atomic<size_t> expected_size{ParameterSetRegistry::size()};
+  auto expected_size = ParameterSetRegistry::size();
   sqlite3* db = nullptr;
   REQUIRE(!sqlite3_open(":memory:", &db));
   throwOnSQLiteFailure(db);
@@ -107,17 +102,20 @@ TEST_CASE("ParameterSetRegistry_t/ParameterSetRegistry_t/TestImport")
   vector<pair<ParameterSet, bool>> v1(testData.size());
   // Make ParameterSets in parallel
   {
-    vector<function<void()>> tasks;
-    cet::for_all_with_index(testData,
-                            [&v1, &tasks](size_t const i, auto const& p) {
-                              auto& entry = v1[i];
-                              tasks.push_back([&entry, &p] {
-                                auto pset = ParameterSet::make(p.first);
-                                entry = make_pair(pset, p.second);
-                              });
-                            });
-    simultaneous_function_spawner sfs{tasks};
+    oneapi::tbb::task_group tasks;
+    for (size_t i = 0; i < testData.size(); ++i) {
+      tasks.run([&, i] {
+        auto const& [text, in_registry] = testData[i];
+        v1[i] = {ParameterSet::make(text), in_registry};
+      });
+    }
+    tasks.wait();
   }
+  struct InsertResult {
+    int step_status;
+    bool was_present;
+  };
+  vector<InsertResult> insert_results(v1.size());
   // Insert ParameterSets into db in parallel
   {
     std::recursive_mutex m{};
@@ -132,15 +130,14 @@ TEST_CASE("ParameterSetRegistry_t/ParameterSetRegistry_t/TestImport")
       // flight until an sqlite3_reset or sqlite3_finalize function
       // call is made, at which point it is committed.
       sqlite3_stmt* oStmt = nullptr;
-      sqlite3_prepare_v2(
+      auto const prepare_status = sqlite3_prepare_v2(
         db,
         "INSERT INTO ParameterSets(ID, PSetBlob) VALUES(?, ?);",
         -1,
         &oStmt,
         nullptr);
-      throwOnSQLiteFailure(db);
+      throwOnSQLiteFailure(prepare_status);
       auto const& pset = pr.first;
-      bool const inRegistry{pr.second};
       string const id{pset.id().to_string()};
       auto const rc1 =
         sqlite3_bind_text(oStmt, 1, id.c_str(), id.size() + 1, SQLITE_STATIC);
@@ -150,22 +147,26 @@ TEST_CASE("ParameterSetRegistry_t/ParameterSetRegistry_t/TestImport")
       auto const rc2 = sqlite3_bind_text(
         oStmt, 2, psBlob.c_str(), psBlob.size() + 1, SQLITE_STATIC);
       throwOnSQLiteFailure(rc2);
+      int step_status;
       {
         // FIXME: sqlite3_step is not thread-safe according to tsan!
         std::lock_guard sentry{m};
-        assert(sqlite3_step(oStmt) == SQLITE_DONE);
+        step_status = sqlite3_step(oStmt);
       }
       auto const rc3 = sqlite3_finalize(oStmt);
       throwOnSQLiteFailure(rc3);
 
-      assert(ParameterSetRegistry::has(pset.id()) == inRegistry);
+      return InsertResult{step_status, ParameterSetRegistry::has(pset.id())};
     };
-    vector<function<void()>> tasks;
-    cet::transform_all(
-      v1, back_inserter(tasks), [insert_into_db](auto const& pr) {
-        return [insert_into_db, pr] { insert_into_db(pr); };
-      });
-    simultaneous_function_spawner sfs{tasks};
+    oneapi::tbb::task_group tasks;
+    for (size_t i = 0; i < v1.size(); ++i) {
+      tasks.run([&, i] { insert_results[i] = insert_into_db(v1[i]); });
+    }
+    tasks.wait();
+  }
+  for (size_t i = 0; i < v1.size(); ++i) {
+    REQUIRE(insert_results[i].step_status == SQLITE_DONE);
+    REQUIRE(insert_results[i].was_present == v1[i].second);
   }
   REQUIRE(ParameterSetRegistry::size() == expected_size);
   ParameterSetRegistry::importFrom(db);
@@ -174,40 +175,29 @@ TEST_CASE("ParameterSetRegistry_t/ParameterSetRegistry_t/TestImport")
   REQUIRE(sqlite3_close(db) == SQLITE_OK);
   // Read from registry in parallel
   {
-    std::recursive_mutex m{};
-    auto read_from_registry = [&expected_size, &m](auto const& p) {
-      auto const& id = p.first.id();
-      if (p.second) {
-        {
-          // FIXME: Not thread-safe according to tsan!
-          std::lock_guard sentry{m};
-          // Should be in registry already.
-          REQUIRE(ParameterSetRegistry::has(id));
-        }
-      } else {
-        {
-          // FIXME: Not thread-safe according to tsan!
-          std::lock_guard sentry{m};
-          // Make sure the import didn't inject them into the registry.
-          REQUIRE(!ParameterSetRegistry::has(id));
-        }
-        // We expect the get() call below to increase the size of the
-        // registry by pulling the entry in from the backing DB.
+    struct ReadResult {
+      bool was_present;
+      ParameterSet const* retrieved;
+    };
+    vector<ReadResult> read_results(v1.size());
+    oneapi::tbb::task_group tasks;
+    for (size_t i = 0; i < v1.size(); ++i) {
+      tasks.run([&, i] {
+        auto const& id = v1[i].first.id();
+        auto const was_present = ParameterSetRegistry::has(id);
+        read_results[i] = {was_present, &ParameterSetRegistry::get(id)};
+      });
+    }
+    tasks.wait();
+    // Catch2 assertions run on the test thread. The import leaves new
+    // entries in the backing DB until the concurrent get() calls load them.
+    for (size_t i = 0; i < v1.size(); ++i) {
+      REQUIRE(read_results[i].was_present == v1[i].second);
+      REQUIRE(*read_results[i].retrieved == v1[i].first);
+      if (!v1[i].second) {
         ++expected_size;
       }
-      {
-        // FIXME: Not thread-safe according to tsan!
-        std::lock_guard sentry{m};
-        auto const& p2 = ParameterSetRegistry::get(id);
-        REQUIRE(p2 == p.first);
-      }
-    };
-    vector<function<void()>> tasks;
-    cet::transform_all(
-      v1, back_inserter(tasks), [read_from_registry](auto const& p) {
-        return [read_from_registry, p] { read_from_registry(p); };
-      });
-    simultaneous_function_spawner sfs{tasks};
+    }
     REQUIRE(ParameterSetRegistry::size() == expected_size);
   }
 }

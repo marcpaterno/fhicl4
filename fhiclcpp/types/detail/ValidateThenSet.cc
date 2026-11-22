@@ -1,5 +1,4 @@
 #include "fhiclcpp/types/detail/ValidateThenSet.h"
-#include "cetlib/container_algorithms.h"
 #include "fhiclcpp/exception.h"
 #include "fhiclcpp/types/detail/ParameterBase.h"
 #include "fhiclcpp/types/detail/PrintAllowedConfiguration.h"
@@ -8,6 +7,7 @@
 #include "fhiclcpp/types/detail/strip_containing_names.h"
 #include "fhiclcpp/types/detail/validationException.h"
 
+#include <algorithm>
 #include <iomanip>
 #include <regex>
 
@@ -21,7 +21,7 @@ fhicl::detail::ValidateThenSet::ValidateThenSet(
   , userKeys_{pset.get_all_keys()}
   , missingParameters_{}
 {
-  cet::sort_all(userKeys_);
+  std::ranges::sort(userKeys_);
 }
 
 fhicl::detail::ValidateThenSet::~ValidateThenSet() = default;
@@ -44,7 +44,7 @@ fhicl::detail::ValidateThenSet::before_action(ParameterBase& p)
   // Check that key exists; allow defaulted or optional keys to be
   // absent.
   std::string const& k = strip_first_containing_name(p.key());
-  if (!pset_.has_key(k) and !cet::search_all(ignorableKeys_, k)) {
+  if (!pset_.has_key(k) and !ignorableKeys_.contains(k)) {
     if (!p.has_default() and !p.is_optional()) {
       missingParameters_.emplace_back(&p);
     }
@@ -128,7 +128,7 @@ namespace {
   void
   removeIgnorableKeys(key_set const& ignorable,
                       std::vector<std::string>& extra,
-                      std::vector<cet::exempt_ptr<ParameterBase>>& missing)
+                      std::vector<ParameterBase*>& missing)
   {
     for (auto const& key : ignorable) {
 
@@ -136,7 +136,7 @@ namespace {
 
       // Allow erasure globbing for extra keys (if "parameter" is an
       // ignorable key, then "parameter.a" is also ignorable)
-      auto it = cet::find_in_all(extra, subkey);
+      auto it = std::ranges::find(extra, subkey);
       if (it != extra.cend()) {
         auto match = [&subkey](std::string const& key) {
           return key.find(subkey) == 0ul;
@@ -165,8 +165,7 @@ namespace {
   }
 
   std::string
-  fillMissingKeysMsg(
-    std::vector<cet::exempt_ptr<ParameterBase>> const& missingParams)
+  fillMissingKeysMsg(std::vector<ParameterBase*> const& missingParams)
   {
     if (missingParams.empty())
       return "";

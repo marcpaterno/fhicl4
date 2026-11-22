@@ -1,7 +1,6 @@
 #ifndef fhiclcpp_types_detail_ValidateThenSet_h
 #define fhiclcpp_types_detail_ValidateThenSet_h
 
-#include "cetlib/exempt_ptr.h"
 #include "fhiclcpp/ParameterSet.h"
 #include "fhiclcpp/types/detail/ParameterBase.h"
 #include "fhiclcpp/types/detail/ParameterWalker.h"
@@ -32,7 +31,7 @@ namespace fhicl::detail {
     ParameterSet const& pset_;
     std::set<std::string> ignorableKeys_;
     std::vector<std::string> userKeys_;
-    std::vector<cet::exempt_ptr<ParameterBase>> missingParameters_;
+    std::vector<ParameterBase*> missingParameters_;
   };
 }
 

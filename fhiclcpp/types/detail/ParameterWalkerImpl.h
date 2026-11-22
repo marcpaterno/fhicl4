@@ -1,8 +1,6 @@
 #ifndef fhiclcpp_types_detail_ParameterWalkerImpl_h
 #define fhiclcpp_types_detail_ParameterWalkerImpl_h
 
-#include "cetlib/container_algorithms.h"
-#include "cetlib_except/demangle.h"
 #include "fhiclcpp/types/detail/AtomBase.h"
 #include "fhiclcpp/types/detail/DelegateBase.h"
 #include "fhiclcpp/types/detail/PW_fwd.h"
@@ -105,7 +103,9 @@ namespace fhicl::detail {
       using maybe_const_table = tt::maybe_const_t<TableBase, C>;
       maybe_const_table& t = dynamic_cast<maybe_const_table&>(p);
       do_enter_table(t);
-      cet::for_all(t.members(), [&tw](auto m) { tw.walk_over(*m); });
+      for (auto* member : t.members()) {
+        tw.walk_over(*member);
+      }
       do_exit_table(t);
     } else if (is_sequence(pt)) {
       using maybe_const_sequence = tt::maybe_const_t<SequenceBase, C>;

@@ -28,6 +28,7 @@
 // upon calling the operator() function of the fhicl::TableAs object.
 // ====================================================================
 
+#include "fhiclcpp/detail/demangle.h"
 #include "fhiclcpp/type_traits.h"
 #include "fhiclcpp/types/ConfigPredicate.h"
 #include "fhiclcpp/types/OptionalTable.h"
@@ -158,7 +159,7 @@ namespace fhicl {
     std::string const preface =
       "N.B. The following table is converted to type:";
     std::string const name =
-      "        '" + cet::demangle_symbol(typeid(T).name()) + "'";
+      "        '" + detail::demangle_symbol(typeid(T).name()) + "'";
     std::string const user_comment =
       comment.value.empty() ? "" : "\n\n" + comment.value;
 
@@ -173,7 +174,7 @@ namespace fhicl {
   {
     std::string const preface{"N.B. The following table is converted to type:"};
     std::string const name{"        '" +
-                           cet::demangle_symbol(typeid(T).name()) + "'"};
+                           detail::demangle_symbol(typeid(T).name()) + "'"};
 
     std::string const user_comment{
       comment.value.empty() ? "" : "\n\n" + comment.value};

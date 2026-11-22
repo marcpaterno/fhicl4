@@ -1,7 +1,6 @@
 #ifndef fhiclcpp_types_detail_MaybeDisplayParent_h
 #define fhiclcpp_types_detail_MaybeDisplayParent_h
 
-#include "cetlib/exempt_ptr.h"
 #include "fhiclcpp/detail/Indentation.h"
 #include "fhiclcpp/types/detail/ParameterBase.h"
 
@@ -12,8 +11,6 @@
 
 //===================================================================================
 namespace fhicl::detail {
-
-  using base_ptr = cet::exempt_ptr<ParameterBase>;
 
   class MaybeDisplayParent {
   public:

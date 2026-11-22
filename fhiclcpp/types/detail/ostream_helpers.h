@@ -1,7 +1,7 @@
 #ifndef fhiclcpp_types_detail_ostream_helpers_h
 #define fhiclcpp_types_detail_ostream_helpers_h
 
-#include "cetlib_except/demangle.h"
+#include "fhiclcpp/detail/demangle.h"
 
 #include <concepts>
 #include <ostream>
@@ -70,7 +70,7 @@ namespace fhicl::detail::no_defaults {
     expected_types() : value("")
     {
       std::string const strippedTypename =
-        stripped_typename(cet::demangle_symbol(typeid(T).name()));
+        stripped_typename(demangle_symbol(typeid(T).name()));
       value = padded_string(strippedTypename);
     }
     std::string value;

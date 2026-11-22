@@ -1,5 +1,5 @@
 #include "fhiclcpp/types/detail/MaybeDisplayParent.h"
-#include "cetlib/split_by_regex.h"
+#include "fhiclcpp/detail/string_helpers.h"
 
 #include <regex>
 
@@ -14,9 +14,9 @@ namespace fhicl::detail {
   MaybeDisplayParent::get_parents(std::string const& k)
   {
     std::vector<std::string> parents;
-    for (auto const& key : cet::split_by_regex(k, re_dot))
+    for (auto const& key : split_by_regex(k, re_dot))
       for (auto const& token :
-           cet::split_by_regex(std::regex_replace(key, re_index, ",$1"), ","))
+           split_by_regex(std::regex_replace(key, re_index, ",$1"), ","))
         parents.push_back(token);
 
     // Skip first key, which is something like "<some_label>" in the context

@@ -1,8 +1,7 @@
 #include "fhiclcpp/types/Atom.h"
 #include "fhiclcpp/types/Table.h"
-#include "hep_concurrency/simultaneous_function_spawner.h"
 
-using namespace hep::concurrency;
+#include <oneapi/tbb/task_group.h>
 
 namespace {
   struct Config {
@@ -13,6 +12,9 @@ namespace {
 int
 main()
 {
-  auto make_table = [] { fhicl::Table<Config> config{fhicl::Name{"Top"}}; };
-  simultaneous_function_spawner sfs{repeated_task(10, make_table)};
+  oneapi::tbb::task_group tasks;
+  for (int i = 0; i < 10; ++i) {
+    tasks.run([] { fhicl::Table<Config> config{fhicl::Name{"Top"}}; });
+  }
+  tasks.wait();
 }

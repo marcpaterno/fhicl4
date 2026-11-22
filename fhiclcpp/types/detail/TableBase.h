@@ -1,7 +1,6 @@
 #ifndef fhiclcpp_types_detail_TableBase_h
 #define fhiclcpp_types_detail_TableBase_h
 
-#include "cetlib/exempt_ptr.h"
 #include "fhiclcpp/ParameterSet.h"
 #include "fhiclcpp/fwd.h"
 #include "fhiclcpp/types/detail/ParameterBase.h"
@@ -25,7 +24,7 @@ namespace fhicl::detail {
     void print_allowed_configuration(
       std::ostream& os,
       std::string const& tab = std::string(3, ' ')) const;
-    std::vector<cet::exempt_ptr<ParameterBase>> const& members() const;
+    std::vector<ParameterBase*> const& members() const;
     void validate(ParameterSet const& pset,
                   std::set<std::string> const& ignorable_keys = {});
 
@@ -45,7 +44,7 @@ namespace fhicl::detail {
       ParameterSet const& pset) const;
 
     std::optional<ParameterSet> pset_;
-    std::vector<cet::exempt_ptr<ParameterBase>> members_;
+    std::vector<ParameterBase*> members_;
   };
 
   // Insertion operator

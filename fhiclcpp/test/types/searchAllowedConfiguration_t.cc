@@ -2,6 +2,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "fhiclcpp/types/Atom.h"
+#include "fhiclcpp/types/ConfigurationTable.h"
 #include "fhiclcpp/types/Sequence.h"
 #include "fhiclcpp/types/Table.h"
 #include "fhiclcpp/types/Tuple.h"
@@ -28,22 +29,25 @@ namespace {
   };
 }
 
-
-TEST_CASE("searchAllowedConfiguration_t/searchAllowedConfiguration_test/table_t")
+TEST_CASE(
+  "searchAllowedConfiguration_t/searchAllowedConfiguration_test/table_t")
 {
-  Table<S> t{Name{"table"}};
-  CHECK(supports_key(t, "atom"));
-  CHECK(!supports_key(t, "table.atom"));
-  CHECK(!supports_key(t, "table.sequence"));
-  CHECK(supports_key(t, "sequence"));
-  CHECK(supports_key(t, "sequence[0]"));
-  CHECK(!supports_key(t, "[0]"));
-  CHECK(supports_key(t, "table2"));
-  CHECK(supports_key(t, "tuple2[0][1]"));
-  CHECK(supports_key(t, "tuple2[1]"));
+  WrappedTable<S> const t{Name{"table"}};
+  auto const* schema = t.parameter_base();
+  REQUIRE(schema != nullptr);
+  CHECK(supports_key(*schema, "atom"));
+  CHECK(!supports_key(*schema, "table.atom"));
+  CHECK(!supports_key(*schema, "table.sequence"));
+  CHECK(supports_key(*schema, "sequence"));
+  CHECK(supports_key(*schema, "sequence[0]"));
+  CHECK(!supports_key(*schema, "[0]"));
+  CHECK(supports_key(*schema, "table2"));
+  CHECK(supports_key(*schema, "tuple2[0][1]"));
+  CHECK(supports_key(*schema, "tuple2[1]"));
 }
 
-TEST_CASE("searchAllowedConfiguration_t/searchAllowedConfiguration_test/seqInSeq_t")
+TEST_CASE(
+  "searchAllowedConfiguration_t/searchAllowedConfiguration_test/seqInSeq_t")
 {
   Sequence<Sequence<int, 2>> s{Name{"nestedSequence"}};
   CHECK(supports_key(s, "[0]"));

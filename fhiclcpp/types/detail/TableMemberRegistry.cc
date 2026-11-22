@@ -2,6 +2,8 @@
 #include "fhiclcpp/detail/printing_helpers.h"
 #include "fhiclcpp/types/detail/per_thread_holder.h"
 
+#include <utility>
+
 namespace fhicl::detail {
 
   TableMemberRegistry&
@@ -18,7 +20,7 @@ namespace fhicl::detail {
     return registry.slot_for_current_thread();
   }
 
-  std::vector<cet::exempt_ptr<ParameterBase>>
+  std::vector<ParameterBase*>
   TableMemberRegistry::release_members()
   {
     auto& tables = instance_().tables_;

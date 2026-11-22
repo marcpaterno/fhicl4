@@ -1,6 +1,7 @@
 #ifndef fhiclcpp_types_OptionalTableAs_h
 #define fhiclcpp_types_OptionalTableAs_h
 
+#include "fhiclcpp/detail/demangle.h"
 #include "fhiclcpp/types/ConfigPredicate.h"
 #include "fhiclcpp/types/OptionalTable.h"
 #include "fhiclcpp/types/detail/ParameterBase.h"
@@ -66,7 +67,7 @@ namespace fhicl {
       std::string const preface =
         "N.B. The following table is converted to type:";
       std::string const name =
-        "        '" + cet::demangle_symbol(typeid(T).name()) + "'";
+        "        '" + detail::demangle_symbol(typeid(T).name()) + "'";
       std::string const user_comment =
         comment.value.empty() ? "" : "\n\n" + comment.value;
 

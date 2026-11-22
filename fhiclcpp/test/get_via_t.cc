@@ -1,7 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
-#include "cetlib/container_algorithms.h"
 #include "fhiclcpp/ParameterSet.h"
+#include <algorithm>
 
 #include <string>
 #include <vector>
@@ -18,11 +18,10 @@ namespace {
   to_sorted_names(std::vector<std::string> const& names)
   {
     SortedNames result{names};
-    cet::sort_all(result.names);
+    std::ranges::sort(result.names);
     return result;
   }
 }
-
 
 TEST_CASE("get_via_t/via_test/via_test")
 {

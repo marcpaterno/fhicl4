@@ -13,8 +13,8 @@
 //
 // ======================================================================
 
-#include "cetlib_except/demangle.h"
 #include "fhiclcpp/ParameterSet.h"
+#include "fhiclcpp/detail/demangle.h"
 
 #include <array>
 #include <iomanip>
@@ -33,8 +33,8 @@ namespace {
   print(T const& t)
   {
     std::cout << std::setw(15) << std::left
-              << cet::demangle_symbol(typeid(t).name()) << " with value \"" << t
-              << "\"\n";
+              << fhicl::detail::demangle_symbol(typeid(t).name())
+              << " with value \"" << t << "\"\n";
   }
 }
 

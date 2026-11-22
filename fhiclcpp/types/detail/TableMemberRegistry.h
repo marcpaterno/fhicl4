@@ -29,7 +29,6 @@
 // compile-time, or run-time), this registry should be removed.
 // =============================================================================
 
-#include "cetlib/exempt_ptr.h"
 #include "fhiclcpp/fwd.h"
 #include "fhiclcpp/types/detail/ParameterBase.h"
 
@@ -46,7 +45,7 @@ namespace fhicl::detail {
 
   class TableMemberRegistry {
 
-    using base_ptr = cet::exempt_ptr<ParameterBase>;
+    using base_ptr = ParameterBase*;
     using table_members_t = std::vector<base_ptr>;
     std::stack<table_members_t> tables_;
 

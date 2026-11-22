@@ -7,13 +7,8 @@ cet_enable_asserts()
 
 cet_test_env("FHICL_FILE_PATH=.")
 
-set(THREADS_PREFER_PTHREAD_FLAG TRUE)
-find_package(Threads REQUIRED)
-find_package(hep_concurrency REQUIRED)
-
-# Quote alternatives under different locales (used for regular expression testing)
-set(open_quote "('|‘)")
-set(close_quote "('|’)")
+# RunAndCompare expects a filter command even for byte-for-byte comparisons.
+set(fhicl_exact_output_filter cat)
 
 # Put everything in a different export set.
 cet_register_export_set(SET_NAME Testing NAMESPACE fhiclcpp_test SET_DEFAULT)
@@ -71,14 +66,14 @@ cet_test(to_indented_string_annotated_test LIBRARIES PRIVATE fhiclcpp::fhiclcpp
     issue-7788/to_indented_string_annotated_test.fcl
     issue-7788/to_indented_string_annotated_prolog.fcl
   REF "${CMAKE_CURRENT_SOURCE_DIR}/issue-7788/to_indented_string_annotated_test-ref${ref_suffix}.txt"
-  OUTPUT_FILTERS cetlib::filter-output
+  OUTPUT_FILTERS ${fhicl_exact_output_filter}
 )
 cet_test(to_indented_string_prefix_annotated_test LIBRARIES PRIVATE fhiclcpp::fhiclcpp
   DATAFILES
     issue-7788/to_indented_string_annotated_test.fcl
     issue-7788/to_indented_string_annotated_prolog.fcl
   REF "${CMAKE_CURRENT_SOURCE_DIR}/to_indented_string_prefix_annotated_test-ref${ref_suffix}.txt"
-  OUTPUT_FILTERS cetlib::filter-output
+  OUTPUT_FILTERS ${fhicl_exact_output_filter}
 )
 cet_test(to_string_test LIBRARIES PRIVATE fhiclcpp::fhiclcpp
   TEST_PROPERTIES
@@ -138,9 +133,8 @@ cet_test(seq_of_seq_t LIBRARIES PRIVATE fhiclcpp::fhiclcpp)
 cet_test(ParameterSetRegistry_t USE_CATCH2_MAIN
   LIBRARIES PRIVATE
     fhiclcpp::fhiclcpp
-    hep_concurrency::simultaneous_function_spawner
+    TBB::tbb
     SQLite::SQLite3
-    Threads::Threads
 )
 
 cet_test(DatabaseSupport_t USE_CATCH2_MAIN
@@ -172,11 +166,4 @@ cet_test(fhicl-get-test USE_CATCH2_MAIN
 cet_test(bad_map_shim COMPILE_ONLY LIBRARIES PRIVATE fhiclcpp::fhiclcpp
   TEST_PROPERTIES
   PASS_REGULAR_EXPRESSION
-  "the expression ${open_quote}!\\(same_as<IIL, IIR>\\).*${close_quote} evaluated to ${open_quote}false${close_quote}")
-
-# Clang words constraint failures differently from GCC, so match its diagnostics.
-if (CMAKE_CXX_COMPILER_ID MATCHES "Clang")
-  set_tests_properties(bad_map_shim
-    PROPERTIES PASS_REGULAR_EXPRESSION
-    "error:.*(evaluated to false|constraints not satisfied|not satisfied|no matching)")
-endif()
+  "![^\n]*same_as<IIL, IIR>[^\n]*evaluated to ('|‘)?false|![^\n]*same_as<[^\n]*map<[^\n]*map<[^\n]*evaluated to false")

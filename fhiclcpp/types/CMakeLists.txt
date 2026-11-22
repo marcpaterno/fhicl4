@@ -18,8 +18,7 @@ cet_make_library(LIBRARY_NAME fhiclcpp_types
   LIBRARIES
     PUBLIC
       fhiclcpp::fhiclcpp
-      cetlib::container_algorithms
-      cetlib::cetlib
+    PRIVATE
       TBB::tbb
 )
 

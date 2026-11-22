@@ -5,6 +5,7 @@
 #include "fhiclcpp/types/detail/optional_parameter_message.h"
 #include "fhiclcpp/types/detail/validationException.h"
 
+#include <algorithm>
 #include <ostream>
 
 namespace fhicl::detail {
@@ -20,7 +21,7 @@ namespace fhicl::detail {
     pc.walk_over(*this);
   }
 
-  std::vector<cet::exempt_ptr<ParameterBase>> const&
+  std::vector<ParameterBase*> const&
   TableBase::members() const
   {
     return members_;
@@ -51,7 +52,9 @@ namespace fhicl::detail {
   {
     pset_ = std::make_optional(pset);
     ValidateThenSet vs{pset, ignorable_keys};
-    cet::for_all(members_, [&vs](auto m) { vs.walk_over(*m); });
+    for (auto* member : members_) {
+      vs.walk_over(*member);
+    }
 
     try {
       vs.check_keys();

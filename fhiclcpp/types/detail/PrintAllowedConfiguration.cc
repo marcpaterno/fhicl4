@@ -1,8 +1,6 @@
 #include "fhiclcpp/types/detail/PrintAllowedConfiguration.h"
-#include "cetlib/container_algorithms.h"
-#include "cetlib/split_by_regex.h"
-#include "cetlib/trim.h"
 #include "fhiclcpp/detail/printing_helpers.h"
+#include "fhiclcpp/detail/string_helpers.h"
 #include "fhiclcpp/types/detail/AtomBase.h"
 #include "fhiclcpp/types/detail/ParameterBase.h"
 #include "fhiclcpp/types/detail/SequenceBase.h"
@@ -52,12 +50,10 @@ namespace {
          std::string const& indent)
   {
     std::string result;
-    if (cet::search_all(keysWithCommas_, key)) {
-      keysWithCommas_.erase(key);
+    if (keysWithCommas_.erase(key)) {
       result += ",";
     }
-    if (cet::search_all(keysWithEllipses_, key)) {
-      keysWithEllipses_.erase(key);
+    if (keysWithEllipses_.erase(key)) {
       result.append("\n").append(indent).append("...");
     }
     return result;
@@ -77,7 +73,7 @@ namespace {
     // parameters, so there's no reason to include any prefixes that
     // might be on the lowest-level indent (corresponding to sz == 1).
 
-    return sz > 1 ? cet::trim_right_copy(s, " ") : "";
+    return sz > 1 ? trim_right_copy(s, " ") : "";
   }
 
   auto
@@ -125,7 +121,7 @@ PrintAllowedConfiguration::before_action(ParameterBase const& p)
     if (!p.comment().empty()) {
       if (!p.is_conditional())
         buffer_ << non_whitespace(indent_(), indent_.size()) << '\n';
-      for (auto const& line : cet::split_by_regex(p.comment(), reNewLine))
+      for (auto const& line : split_by_regex(p.comment(), reNewLine))
         buffer_ << indent_() << "## " << line << '\n';
     }
   }
