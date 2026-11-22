@@ -15,41 +15,38 @@
 //  used to send output to the named files.
 //  ======================================================================
 
-#include "cetlib/container_algorithms.h"
-#include "cetlib/filepath_maker.h"
-#include "cetlib/includer.h"
-#include "cetlib/ostream_handle.h"
-#include "cetlib/parsed_program_options.h"
-#include "cetlib_except/exception.h"
+#include "fhiclcpp/detail/document_source.h"
+#include "fhiclcpp/exception.h"
+#include "fhiclcpp/lookup_policy.h"
+#include "tools/detail/program_options.h"
 
+#include <fstream>
 #include <iostream>
-#include <memory>
 #include <string>
+#include <variant>
 #include <vector>
 
 namespace {
 
   std::string const fhicl_env_var{"FHICL_FILE_PATH"};
 
-  // Error categories
-  std::string const help{"Help"};
-  std::string const processing{"Processing"};
-
   using std::string;
   using strings = std::vector<string>;
+
+  struct Help {};
 
   struct Options {
     string error_filename;
     string output_filename;
     strings input_filenames;
-    std::unique_ptr<cet::filepath_maker> policy;
+    fhicl::lookup_policy policy;
     string lookup_path;
   };
 
-  Options process_arguments(int argc, char** argv);
+  std::variant<Options, Help> process_arguments(int argc, char** argv);
 
   int do_including(std::string const& starting_filename,
-                   cet::filepath_maker& lookup_policy,
+                   fhicl::lookup_policy& lookup_policy,
                    std::ostream& to,
                    std::ostream& err);
 }
@@ -59,24 +56,31 @@ namespace {
 int
 main(int argc, char** argv)
 {
-  Options opts;
+  std::variant<Options, Help> result;
   try {
-    opts = process_arguments(argc, argv);
+    result = process_arguments(argc, argv);
   }
-  catch (cet::exception const& e) {
-    if (e.category() == help)
-      return 0;
-    if (e.category() == processing)
-      return 1;
+  catch (fhicl::exception const& e) {
+    std::cerr << e.what();
+    return 1;
   }
+  if (std::holds_alternative<Help>(result))
+    return 0;
+  auto& opts = std::get<Options>(result);
 
   // Set output/error streams
-  auto out = cet::select_stream(opts.output_filename, std::cout);
-  auto err = cet::select_stream(opts.error_filename, std::cerr);
+  std::ofstream output;
+  std::ofstream errors;
+  if (!opts.output_filename.empty())
+    output.open(opts.output_filename);
+  if (!opts.error_filename.empty())
+    errors.open(opts.error_filename);
+  std::ostream& out = opts.output_filename.empty() ? std::cout : output;
+  std::ostream& err = opts.error_filename.empty() ? std::cerr : errors;
 
   int nfailures{};
   for (std::string const& filename : opts.input_filenames)
-    nfailures += do_including(filename, *opts.policy, out, err);
+    nfailures += do_including(filename, opts.policy, out, err);
 
   return nfailures;
 }
@@ -85,7 +89,7 @@ main(int argc, char** argv)
 
 namespace {
 
-  Options
+  std::variant<Options, Help>
   process_arguments(int argc, char** argv)
   {
     using namespace std;
@@ -112,23 +116,22 @@ namespace {
     bpo::positional_options_description pd;
     pd.add("inputs", -1);
 
-    auto const vm = cet::parsed_program_options(argc, argv, desc, pd);
+    auto const vm = fhicl::detail::parsed_program_options(argc, argv, desc, pd);
 
     // Interpret options:
 
     if (vm.count("help")) {
       std::cout << desc << "\n";
-      throw cet::exception(help);
+      return Help{};
     }
 
-    cet::lookup_policy_selector const supported_policies{};
     if (vm.count("supported-policies")) {
-      std::cout << supported_policies.help_message();
-      throw cet::exception(help);
+      std::cout << fhicl::lookup_policy::help_message();
+      return Help{};
     }
 
     if (vm.count("lookup-policy") > 0) {
-      opts.policy = supported_policies.select(
+      opts.policy = fhicl::lookup_policy::from_name(
         vm["lookup-policy"].as<std::string>(), opts.lookup_path);
     }
 
@@ -140,15 +143,15 @@ namespace {
 
   int
   do_including(std::string const& starting_filename,
-               cet::filepath_maker& lookup_policy,
+               fhicl::lookup_policy& lookup_policy,
                std::ostream& to,
                std::ostream& err)
   try {
-    cet::includer inc{starting_filename, lookup_policy};
-    cet::copy_all(inc, std::ostream_iterator<char>{to});
+    fhicl::detail::document_source inc{starting_filename, lookup_policy};
+    to << inc.text();
     return 0;
   }
-  catch (cet::exception const& e) {
+  catch (fhicl::exception const& e) {
     err << "Error for file: " << starting_filename << '\n' << e.what() << '\n';
     return 1;
   }

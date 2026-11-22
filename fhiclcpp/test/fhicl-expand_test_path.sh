@@ -18,7 +18,7 @@ rm -rf ${OUTPUT_FILE}
 ${TEST_PGM} ${TEST_ARGS} > ${OUTPUT_FILE} <<EOF
 EOF
 STATUS=$?
-[[ ${STATUS}           ]] || exit ${STATUS}
+[[ ${STATUS} == 0 ]] || exit 10
 [[ -r ${OUTPUT_FILE}   ]] || exit 11
 [[ ! -s ${OUTPUT_FILE} ]] || exit 12
 
@@ -27,14 +27,14 @@ ${TEST_PGM} ${TEST_ARGS} - > ${OUTPUT_FILE} <<EOF
 hello
 EOF
 STATUS=$?
-[[ ${STATUS}         ]] || exit ${STATUS}
+[[ ${STATUS} == 0 ]] || exit 20
 [[ -r ${OUTPUT_FILE} ]] || exit 21
 [[ -s ${OUTPUT_FILE} ]] || exit 22
 
 rm -rf ${OUTPUT_FILE}
 ${TEST_PGM} ${TEST_ARGS} a b c > ${OUTPUT_FILE}
 STATUS=$?
-[[ ${STATUS} == 3 ]] || exit ${STATUS}
+[[ ${STATUS} == 3 ]] || exit 30
 
 rm -rf ${OUTPUT_FILE}
 F1=${WORKDIR}/F1.txt
@@ -69,7 +69,7 @@ EOF
 export FHICL_FILE_PATH="$WORKDIR/F2:$WORKDIR"
 ${TEST_PGM} ${TEST_ARGS} ${F3} > ${OUTPUT_FILE}
 STATUS=$?
-[[ ${STATUS}          ]] || exit ${STATUS}
+[[ ${STATUS} == 0 ]] || exit 32
 cmp ${FEXPECTED} ${OUTPUT_FILE} || exit 31
 
 exit 0

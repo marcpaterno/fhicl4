@@ -1,15 +1,15 @@
 #ifndef tools_Printer_h
 #define tools_Printer_h
 
-#include "cetlib/exempt_ptr.h"
-#include "cetlib_except/demangle.h"
-#include "cetlib_except/exception.h"
 #include "fhiclcpp/ParameterSet.h"
+#include "fhiclcpp/detail/demangle.h"
+#include "fhiclcpp/exception.h"
 
 #include <iostream>
 #include <map>
 #include <memory>
 #include <string>
+#include <typeinfo>
 #include <vector>
 
 namespace fhicl {
@@ -60,7 +60,7 @@ namespace fhicl {
     std::string
     name_of()
     {
-      return cet::demangle_symbol(typeid(T).name());
+      return demangle_symbol(typeid(T).name());
     }
 
     template <>
@@ -109,15 +109,15 @@ namespace fhicl {
       get_(cpp_type)->print_as_sequence(pset, key);
     }
 
-    cet::exempt_ptr<Printer const>
+    Printer const*
     get_(std::string const& cpp_type) const
     {
       if (auto it = printers_.find(cpp_type); it != cend(printers_)) {
         return it->second.get();
       }
-      throw cet::exception{"Usage error"} << "The specified type '" << cpp_type
-                                          << "' is not supported.\n"
-                                          << help_message();
+      throw fhicl::exception{fhicl::other} << "The specified type '" << cpp_type
+                                           << "' is not supported.\n"
+                                           << help_message();
     }
 
     std::map<std::string, std::unique_ptr<Printer>> printers_;

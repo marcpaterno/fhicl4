@@ -4,12 +4,9 @@ include(InstallHeaders)
 include(InstallSource)
 
 find_package(Boost REQUIRED EXPORT)
-find_package(SQLite3 REQUIRED)
+find_package(SQLite3 REQUIRED EXPORT)
 find_package(TBB REQUIRED EXPORT)
-find_package(cetlib REQUIRED EXPORT)
-find_package(cetlib_except REQUIRED EXPORT)
 
-# ---------- Flex / Bison for the alternative FHiCL parser ----------
 find_package(FLEX REQUIRED)
 find_package(BISON REQUIRED)
 
@@ -65,19 +62,10 @@ cet_make_library(HEADERS_TARGET WITH_STATIC_LIBRARY
     ${FLEX_fhicl_scanner_OUTPUTS}
   LIBRARIES
     PUBLIC
-      art_plugin_support::support_macros
-      cetlib::cetlib
-      cetlib_except::cetlib_except
       Boost::headers
     PRIVATE
-      cetlib::sqlite
-      cetlib::container_algorithms
       SQLite::SQLite3
 )
-
-# Declare our secondary export set here so that it follows the default,
-# upon which its targets depend.
-cet_register_export_set(SET_NAME PluginSupport NAMESPACE art_plugin_support)
 
 install_headers(SUBDIRS detail)
 install_source(SUBDIRS detail)

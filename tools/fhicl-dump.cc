@@ -4,15 +4,14 @@
 //
 // ======================================================================
 
-#include "cetlib/filepath_maker.h"
-#include "cetlib/ostream_handle.h"
-#include "cetlib/parsed_program_options.h"
-#include "cetlib_except/demangle.h"
 #include "fhiclcpp/ParameterSet.h"
 #include "fhiclcpp/detail/print_mode.h"
+#include "fhiclcpp/exception.h"
+#include "fhiclcpp/lookup_policy.h"
+#include "tools/detail/program_options.h"
 
+#include <fstream>
 #include <iostream>
-#include <memory>
 #include <sstream>
 #include <string>
 #include <variant>
@@ -26,9 +25,6 @@ namespace {
 
   string const fhicl_env_var{"FHICL_FILE_PATH"};
 
-  // Error categories
-  string const config{"Configuration"};
-
   struct Help {
     std::string msg;
   };
@@ -38,7 +34,8 @@ namespace {
     bool quiet{false};
     string output_filename;
     string input_filename;
-    std::unique_ptr<cet::filepath_maker> policy;
+    lookup_policy policy;
+    string policy_name;
     string lookup_path;
   };
 
@@ -50,25 +47,26 @@ namespace {
 int
 main(int argc, char** argv)
 {
-  auto const opts_or_help = process_arguments(argc, argv);
+  auto opts_or_help = process_arguments(argc, argv);
   if (std::holds_alternative<Help>(opts_or_help)) {
     std::cout << std::get<Help>(opts_or_help).msg;
     return 0;
   }
 
-  auto const& opts = std::get<Options>(opts_or_help);
-  auto const pset =
-    fhicl::ParameterSet::make(opts.input_filename, *opts.policy);
+  auto& opts = std::get<Options>(opts_or_help);
+  auto const pset = fhicl::ParameterSet::make(opts.input_filename, opts.policy);
 
   if (opts.quiet)
     return 0;
 
-  auto os = cet::select_stream(opts.output_filename, std::cout);
+  std::ofstream output;
+  if (!opts.output_filename.empty())
+    output.open(opts.output_filename);
+  std::ostream& os = opts.output_filename.empty() ? std::cout : output;
 
   os << "# Produced from '" << argv[0] << "' using:\n"
      << "#   Input  : " << opts.input_filename << '\n'
-     << "#   Policy : "
-     << cet::demangle_symbol(typeid(decltype(*opts.policy)).name()) << '\n'
+     << "#   Policy : " << opts.policy_name << '\n'
      << "#   Path   : \"" << opts.lookup_path << "\"\n\n"
      << pset.to_indented_string(0, opts.mode);
 }
@@ -113,7 +111,7 @@ namespace {
     bpo::positional_options_description p;
     p.add("config", -1);
 
-    auto const vm = cet::parsed_program_options(argc, argv, desc, p);
+    auto const vm = parsed_program_options(argc, argv, desc, p);
 
     if (vm.count("help")) {
       std::ostringstream os;
@@ -121,27 +119,27 @@ namespace {
       return Help{os.str()};
     }
 
-    cet::lookup_policy_selector const supported_policies{};
     if (vm.count("supported-policies")) {
-      return Help{supported_policies.help_message()};
+      return Help{lookup_policy::help_message()};
     }
 
     if (vm.count("quiet")) {
       if (annotate || prefix_annotate) {
-        throw cet::exception(config) << "Cannot specify both '--quiet' and "
-                                        "'--(prefix-)annotate' options.\n";
+        throw exception{other} << "Cannot specify both '--quiet' and "
+                                  "'--(prefix-)annotate' options.\n";
       }
       opts.quiet = true;
     }
 
     if (annotate && prefix_annotate) {
-      throw cet::exception(config) << "Cannot specify both '--annotate' and "
-                                      "'--prefix-annotate' options.\n";
+      throw exception{other} << "Cannot specify both '--annotate' and "
+                                "'--prefix-annotate' options.\n";
     }
 
     if (vm.count("lookup-policy") > 0) {
-      opts.policy = supported_policies.select(
-        vm["lookup-policy"].as<std::string>(), opts.lookup_path);
+      opts.policy_name = vm["lookup-policy"].as<std::string>();
+      opts.policy =
+        lookup_policy::from_name(opts.policy_name, opts.lookup_path);
     }
 
     if (annotate)
@@ -152,7 +150,7 @@ namespace {
     if (!vm.count("config")) {
       std::ostringstream err_stream;
       err_stream << "\nMissing input configuration file.\n\n" << desc << '\n';
-      throw cet::exception(config) << err_stream.str();
+      throw exception{other} << err_stream.str();
     }
     return opts;
   }
