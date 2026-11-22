@@ -1,7 +1,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include "cetlib/filepath_maker.h"
+#include "fhiclcpp/lookup_policy.h"
 #include "fhiclcpp/ParameterSet.h"
 
 #include <cstdlib>
@@ -22,7 +22,7 @@ readFile(string fileName, string& content)
 
 TEST_CASE("test_suite/document_test/doc")
 {
-  cet::filepath_lookup_nonabsolute policy("FHICL_FILE_PATH");
+  fhicl::lookup_policy policy{fhicl::lookup_policy::mode::nonabsolute};
   auto const test_file = std::getenv("TEST_FILE");
   REQUIRE(test_file != nullptr);
   auto const ps1 = ParameterSet::make(test_file, policy);

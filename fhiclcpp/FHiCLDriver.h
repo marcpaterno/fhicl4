@@ -5,10 +5,10 @@
 //               fhicl::intermediate_table.
 // ======================================================================
 
-#include "cetlib/includer.h"
 #include "fhiclcpp/Protection.h"
 #include "fhiclcpp/detail/binding_modifier.h"
 #include "fhiclcpp/detail/canonical_value.h"
+#include "fhiclcpp/detail/document_source.h"
 #include "fhiclcpp/exception.h"
 #include "fhiclcpp/extended_value.h"
 #include "fhiclcpp/intermediate_table.h"
@@ -16,6 +16,7 @@
 #include <any>
 #include <sstream>
 #include <string>
+#include <string_view>
 
 #ifndef YY_TYPEDEF_YY_SCANNER_T
 #define YY_TYPEDEF_YY_SCANNER_T
@@ -29,7 +30,8 @@ public:
   intermediate_table tbl{};
   bool in_prolog{false};
   std::string current_source{};
-  std::string input_text{};
+  detail::document_source const* source{};
+  std::string_view input_text{};
   std::string error_message{};
   bool parse_failed{false};
   int line{1}; // current scanner line, 1-based
@@ -336,6 +338,8 @@ public:
   std::string
   make_src_info(int line) const
   {
+    if (source && line > 0)
+      return source->source_info(static_cast<std::size_t>(line));
     return current_source + ":" + std::to_string(line);
   }
 
@@ -366,9 +370,14 @@ public:
     column = error_column == line_end ?
                (column < 1 ? 1 : column) :
                static_cast<int>(error_column - line_begin + 1);
-    oss << current_source << ":" << line << ": " << msg
-        << " (detected at or near line " << line << ", character " << column
-        << ")\n\n"
+    auto const expanded_line = static_cast<std::size_t>(line);
+    auto const reported_line = source ? source->source_line(expanded_line) :
+                                        expanded_line;
+    oss << make_src_info(line) << ": " << msg
+        << " (detected at or near line " << reported_line << ", character "
+        << column << ')'
+        << (source ? source->include_trace(expanded_line) : std::string{})
+        << "\n\n"
         << input_text.substr(line_begin, line_end - line_begin) << '\n'
         << std::string(static_cast<std::size_t>(column - 1), ' ') << '^';
     error_message += (error_message.empty() ? "" : "\n") + oss.str();

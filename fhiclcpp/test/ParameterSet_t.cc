@@ -17,7 +17,7 @@ struct SampleConfigFixture {
 
 SampleConfigFixture::SampleConfigFixture()
 {
-  cet::filepath_lookup policy("FHICL_FILE_PATH");
+  fhicl::lookup_policy policy{fhicl::lookup_policy::mode::all};
   std::string cfg_in("Sample.cfg");
   pset = ParameterSet::make(cfg_in, policy);
 }

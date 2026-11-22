@@ -24,7 +24,7 @@ main()
     search_path = std::string(fhicl_env) + ":";
   }
 
-  cet::filepath_lookup policy(search_path);
+  fhicl::lookup_policy policy{fhicl::lookup_policy::mode::all, search_path};
   std::string const in{"to_indented_string_annotated_test.fcl"};
 
   auto pset = fhicl::ParameterSet::make(in, policy);

@@ -38,10 +38,10 @@ fhicl::make_ParameterSet(std::string const& str, ParameterSet& ps)
 
 void
 fhicl::make_ParameterSet(std::string const& filename,
-                         cet::filepath_maker& maker,
+                         lookup_policy& policy,
                          ParameterSet& ps)
 {
-  ps = ParameterSet::make(filename, maker);
+  ps = ParameterSet::make(filename, policy);
 }
 
 // ======================================================================

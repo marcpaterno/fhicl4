@@ -16,7 +16,7 @@ namespace {
   fhicl::ParameterSet
   create_PSet(std::string const& file)
   {
-    cet::filepath_maker fpm;
+    fhicl::lookup_policy fpm;
     return ParameterSet::make(file, fpm);
   }
 }

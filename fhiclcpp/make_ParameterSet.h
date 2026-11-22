@@ -7,8 +7,8 @@
 //
 // ======================================================================
 
-#include "cetlib/filepath_maker.h"
 #include "fhiclcpp/fwd.h"
+#include "fhiclcpp/lookup_policy.h"
 
 #include <string>
 
@@ -29,9 +29,9 @@ namespace fhicl {
   make_ParameterSet(std::string const& str, ParameterSet& ps);
 
   [[deprecated("Please use the ParameterSet::make(std::string const& filename, "
-               "cet::filepath_maker&) function instead.")]] void
+               "fhicl::lookup_policy&) function instead.")]] void
   make_ParameterSet(std::string const& filename,
-                    cet::filepath_maker& maker,
+                     lookup_policy& policy,
                     ParameterSet& ps);
 
 } // fhicl

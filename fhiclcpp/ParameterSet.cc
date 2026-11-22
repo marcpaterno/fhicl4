@@ -106,9 +106,9 @@ fhicl::ParameterSet::make(std::string const& str)
 
 fhicl::ParameterSet
 fhicl::ParameterSet::make(std::string const& filename,
-                          cet::filepath_maker& maker)
+                          lookup_policy& policy)
 {
-  auto const tbl = parse_document(filename, maker);
+  auto const tbl = parse_document(filename, policy);
   return ParameterSet::make(tbl);
 }
 

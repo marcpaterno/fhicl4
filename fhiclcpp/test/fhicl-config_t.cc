@@ -1,4 +1,4 @@
-#include "cetlib/filepath_maker.h"
+#include "fhiclcpp/lookup_policy.h"
 #include "fhiclcpp/ParameterSet.h"
 
 #include <cstdlib>
@@ -15,7 +15,7 @@ main(int argc, char* argv[])
     std::exit(1);
   }
 
-  cet::filepath_lookup policy("FHICL_FILE_PATH");
+  fhicl::lookup_policy policy{fhicl::lookup_policy::mode::all};
 
   std::string cfg_in(argv[1]);
   auto const pset = ParameterSet::make(cfg_in, policy);

@@ -4,7 +4,7 @@
 //
 // ======================================================================
 
-#include "cetlib/filepath_maker.h"
+#include "fhiclcpp/lookup_policy.h"
 #include "fhiclcpp/ParameterSet.h"
 #include "fhiclcpp/intermediate_table.h"
 #include "fhiclcpp/parse.h"
@@ -28,7 +28,7 @@ main()
     search_path = std::string(fhicl_env) + ":";
   }
 
-  cet::filepath_lookup policy(search_path);
+  fhicl::lookup_policy policy{fhicl::lookup_policy::mode::all, search_path};
   std::string const in{"to_indented_string_annotated_test.fcl"};
 
   auto const tbl = fhicl::parse_document(in, policy);

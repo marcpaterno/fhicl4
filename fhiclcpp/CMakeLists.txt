@@ -41,6 +41,7 @@ cet_make_library(HEADERS_TARGET WITH_STATIC_LIBRARY
     DatabaseSupport.cc
     detail/canonical_value.cc
     detail/demangle.cc
+    detail/document_source.cc
     detail/encode_extended_value.cc
     detail/KeyAssembler.cc
     detail/ParameterSetImplHelpers.cc

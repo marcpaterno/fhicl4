@@ -13,10 +13,9 @@
 #include "boost/spirit/include/support_istream_iterator.hpp"
 #include "boost/spirit/repository/home/qi/primitive/iter_pos.hpp"
 
-#include "cetlib/include.h"
-#include "cetlib/includer.h"
 #include "fhiclcpp/detail/binding_modifier.h"
 #include "fhiclcpp/detail/canonical_value.h"
+#include "fhiclcpp/detail/document_source.h"
 #include "fhiclcpp/exception.h"
 #include "fhiclcpp/extended_value.h"
 #include "fhiclcpp/intermediate_table.h"
@@ -25,6 +24,7 @@
 
 #include <algorithm>
 #include <any>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -165,7 +165,8 @@ namespace {
     return extended_value{b, t, v};
   }
 
-  using iter_t = cet::includer::const_iterator;
+  using fhicl::detail::document_source;
+  using iter_t = document_source::const_iterator;
 
   complex_t
   cplx(atom_t const& c1, atom_t const& c2)
@@ -211,7 +212,7 @@ namespace {
                  extended_value& value,
                  table_t& t,
                  iter_t const pos,
-                 cet::includer const& s)
+                 document_source const& s)
   try {
     map_insert(name, m, value, t);
   }
@@ -249,7 +250,7 @@ namespace {
   map_erase_loc(std::string const& name,
                 table_t& t,
                 iter_t const pos,
-                cet::includer const& s)
+                 document_source const& s)
   try {
     map_erase(name, t);
   }
@@ -301,13 +302,13 @@ namespace {
     using value_token = val_parser::value_token;
     using nothing_token = qi::rule<FwdIter, void(), Skip>;
 
-    explicit document_parser(cet::includer const& s);
+    explicit document_parser(document_source const& s);
 
     // data members:
     bool in_prolog{false};
     intermediate_table tbl{};
     val_parser vp{};
-    cet::includer const& sref;
+    document_source const& sref;
 
     // parser rules:
     atom_token name, qualname, noskip_qualname, localref, dbref;
@@ -529,7 +530,7 @@ namespace {
 
   // ----------------------------------------------------------------------
 
-  document_parser::document_parser(cet::includer const& s)
+  document_parser::document_parser(document_source const& s)
     : document_parser::base_type{document}, sref{s}
   {
     name = fhicl::ass;
@@ -676,7 +677,7 @@ fhicl::parse_value_string(std::string const& s,
 
 namespace {
   intermediate_table
-  parse_document_(cet::includer s)
+  parse_document_(document_source const& s)
   {
     qi::rule<iter_t> whitespace = space | lit('#') >> *(char_ - eol) >> eol |
                                   lit("//") >> *(char_ - eol) >> eol;
@@ -706,23 +707,23 @@ namespace {
 }
 
 fhicl::intermediate_table
-fhicl::parse_document(std::string const& filename, cet::filepath_maker& maker)
+fhicl::parse_document(std::string const& filename, lookup_policy& policy)
 {
-  return parse_document_(cet::includer{filename, maker});
+  return parse_document_(document_source{filename, policy});
 }
 
 fhicl::intermediate_table
-fhicl::parse_document(std::istream& is, cet::filepath_maker& maker)
+fhicl::parse_document(std::istream& is, lookup_policy& policy)
 {
-  return parse_document_(cet::includer(is, maker));
+  return parse_document_(document_source{is, policy});
 }
 
 fhicl::intermediate_table
 fhicl::parse_document(std::string const& s)
 {
   std::istringstream is{s};
-  cet::filepath_maker m;
-  return parse_document(is, m);
+  lookup_policy policy;
+  return parse_document(is, policy);
 }
 
 // ======================================================================

@@ -67,7 +67,7 @@ int
 main()
 {
   putenv(const_cast<char*>("FHICL_FILE_PATH=./test:."));
-  cet::filepath_lookup policy("FHICL_FILE_PATH");
+  fhicl::lookup_policy policy{fhicl::lookup_policy::mode::all};
   std::string cfg_in("validate_ParameterSet_t.fcl");
   auto const pset = fhicl::ParameterSet::make(cfg_in, policy);
 

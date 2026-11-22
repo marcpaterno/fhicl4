@@ -41,7 +41,7 @@ namespace {
 int
 main()
 {
-  cet::filepath_lookup policy("FHICL_FILE_PATH");
+  fhicl::lookup_policy policy{fhicl::lookup_policy::mode::all};
   std::string const in("to_tupleTypes_test.fcl");
   auto const pset = ParameterSet::make(in, policy);
 

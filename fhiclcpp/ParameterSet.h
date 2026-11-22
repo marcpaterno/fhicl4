@@ -16,6 +16,7 @@
 #include "fhiclcpp/detail/try_blocks.h"
 #include "fhiclcpp/exception.h"
 #include "fhiclcpp/fwd.h"
+#include "fhiclcpp/lookup_policy.h"
 
 #include <any>
 #include <functional>
@@ -29,10 +30,6 @@
 
 // ----------------------------------------------------------------------
 
-namespace cet {
-  class filepath_maker;
-}
-
 class fhicl::ParameterSet {
 public:
   using ps_atom_t = fhicl::detail::ps_atom_t;
@@ -45,7 +42,7 @@ public:
   static ParameterSet make(extended_value const& xval);
   static ParameterSet make(std::string const& str);
   static ParameterSet make(std::string const& filename,
-                           cet::filepath_maker& maker);
+                            lookup_policy& policy);
 
   // observers:
   bool is_empty() const;

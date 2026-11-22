@@ -1,4 +1,4 @@
-#include "cetlib/filepath_maker.h"
+#include "fhiclcpp/lookup_policy.h"
 #include "fhiclcpp/ParameterSet.h"
 
 #include <cstdlib>
@@ -17,7 +17,7 @@ main(int argc, char** argv)
     exit(1);
   }
   ParameterSet pset_ref;
-  cet::filepath_lookup policy(".:");
+  fhicl::lookup_policy policy{fhicl::lookup_policy::mode::all, ".:"};
   try {
     pset_ref = ParameterSet::make(argv[1], policy);
   }

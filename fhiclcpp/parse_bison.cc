@@ -6,9 +6,8 @@
 
 #include "fhiclcpp/parse_bison.h"
 
-#include "cetlib/filepath_maker.h"
-#include "cetlib/includer.h"
 #include "fhiclcpp/FHiCLDriver.h"
+#include "fhiclcpp/detail/document_source.h"
 #include "fhiclcpp/exception.h"
 #include "fhiclcpp/extended_value.h"
 #include "fhiclcpp/intermediate_table.h"
@@ -32,6 +31,8 @@ extern void fhicl__delete_buffer(YY_BUFFER_STATE, yyscan_t);
 // ======================================================================
 
 namespace {
+  using fhicl::detail::document_source;
+
   // Owns a Flex scanner and the buffer it is reading, so that both are
   // released however parsing ends (including by exception).
   class Scanner {
@@ -72,16 +73,13 @@ namespace {
   }
 
   fhicl::intermediate_table
-  parse_document_bison(cet::includer s)
+  parse_document_bison(document_source const& source)
   {
-    // Slurp the includer contents into a contiguous string.
-    std::string const text(s.begin(), s.end());
-
     fhicl::FHiCLDriver drv;
-    drv.current_source = s.src_whereis(s.begin());
-    drv.input_text = text;
+    drv.source = &source;
+    drv.input_text = source.text();
 
-    if (!parse_text(text, drv)) {
+    if (!parse_text(source.text(), drv)) {
       throw fhicl::exception(fhicl::error::parse_error)
         << "FHiCL parse error:\n"
         << drv.error_message << "\n";
@@ -95,23 +93,23 @@ namespace {
 
 fhicl::intermediate_table
 fhicl::bison::parse_document(std::string const& filename,
-                             cet::filepath_maker& maker)
+                             lookup_policy& policy)
 {
-  return parse_document_bison(cet::includer{filename, maker});
+  return parse_document_bison(document_source{filename, policy});
 }
 
 fhicl::intermediate_table
-fhicl::bison::parse_document(std::istream& is, cet::filepath_maker& maker)
+fhicl::bison::parse_document(std::istream& is, lookup_policy& policy)
 {
-  return parse_document_bison(cet::includer(is, maker));
+  return parse_document_bison(document_source{is, policy});
 }
 
 fhicl::intermediate_table
 fhicl::bison::parse_document(std::string const& s)
 {
   std::istringstream is{s};
-  cet::filepath_maker m;
-  return parse_document(is, m);
+  lookup_policy policy;
+  return fhicl::bison::parse_document(is, policy);
 }
 
 // ======================================================================

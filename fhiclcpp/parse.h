@@ -7,7 +7,7 @@
 //
 // ======================================================================
 
-#include "cetlib/filepath_maker.h"
+#include "fhiclcpp/lookup_policy.h"
 #include "fhiclcpp/fwd.h"
 
 #include <istream>
@@ -20,10 +20,10 @@ namespace fhicl {
                           std::string& unparsed);
 
   intermediate_table parse_document(std::string const& filename,
-                                    cet::filepath_maker& maker);
+                                    lookup_policy& policy);
 
   intermediate_table parse_document(std::istream& is,
-                                    cet::filepath_maker& maker);
+                                    lookup_policy& policy);
 
   intermediate_table parse_document(std::string const& s);
 
