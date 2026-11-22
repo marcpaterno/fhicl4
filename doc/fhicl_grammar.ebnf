@@ -1,0 +1,160 @@
+(* ====================================================================== *)
+(* FHiCL Grammar — Extended Backus-Naur Form (ISO 14977)                  *)
+(*                                                                        *)
+(* Summarizes fhicl_parser.yy (Bison) and fhicl_scanner.ll (Flex).          *)
+(* Semantic actions and scanner implementation details are omitted except *)
+(* where needed to explain tokenization.                                   *)
+(* ====================================================================== *)
+
+(* ---- Document structure ---- *)
+
+document       = { prolog } , { body_entry } ;
+
+prolog         = "BEGIN_PROLOG" , { prolog_entry } , "END_PROLOG" ;
+
+prolog_entry   = qualname , binding , value
+               | qualname , ":" , "@erase"
+               | "@table::" , qualname ;
+
+body_entry     = qualname , binding , value
+               | qualname , ":" , "@erase"
+               | "@table::" , qualname ;
+
+(* ---- Qualified names ---- *)
+
+qualname       = ( NAME | DOTTED_NAME ) ,
+                 { ( "." , NAME ) | ( "[" , UINT , "]" ) } ;
+
+(* ---- Binding ---- *)
+
+binding        = [ binding_modifier ] , ":" ;
+
+binding_modifier
+               = "@protect_ignore"
+               | "@protect_error" ;
+
+(* ---- Values ---- *)
+
+value          = nil
+               | boolean
+               | number
+               | complex
+               | string
+               | local_ref
+               | db_ref
+               | id_ref
+               | sequence
+               | table ;
+
+nil            = "@nil" ;
+
+boolean        = "true" | "false" ;
+
+number         = UINT | REAL | HEX | BIN | INFINITY ;
+
+complex        = "(" , number , "," , number , ")" ;
+
+string         = NAME | DOTTED_NAME | DSS | SQUOTED | DQUOTED | CATCHALL ;
+
+local_ref      = "@local::" , qualname ;
+
+db_ref         = "@db::" , qualname ;
+
+id_ref         = "@id::" , DBID ;
+
+sequence       = "[" , [ seq_item , { "," , seq_item } ] , "]" ;
+
+seq_item       = value
+               | "@sequence::" , qualname ;
+
+table          = "{" , { table_entry } , "}" ;
+
+table_entry    = NAME , binding , value
+               | NAME , ":" , "@erase"
+               | "@table::" , qualname ;
+
+(* ====================================================================== *)
+(* Lexical rules (informative — actual tokenization is in Flex)           *)
+(* ====================================================================== *)
+
+(* NAME: identifier starting with a letter or underscore *)
+NAME           = ( letter | "_" ) , { letter | digit | "_" } ;
+
+(* DOTTED_NAME: two or more NAME components joined with periods. Flex may *)
+(* return this as one token; in a qualified name it is equivalent to the  *)
+(* corresponding NAME "." NAME sequence. It is also a string value.     *)
+DOTTED_NAME    = NAME , "." , NAME , { "." , NAME } ;
+
+(* DSS: digit-start string — starts with a digit, contains at least       *)
+(* one non-digit alphanumeric character                                    *)
+DSS            = digit , { letter | digit | "_" } ;
+                 (* with the constraint: NOT all digits *)
+
+(* UINT: unsigned decimal integer *)
+UINT           = digit , { digit } ;
+
+(* REAL: decimal real number *)
+REAL           = [ sign ] , digit , { digit } , "." , { digit } , [ exponent ]
+               | [ sign ] , { digit } , "." , digit , { digit } , [ exponent ]
+               | [ sign ] , digit , { digit } , exponent ;
+
+exponent       = ( "e" | "E" ) , [ sign ] , digit , { digit } ;
+
+sign           = "+" | "-" ;
+
+(* HEX: hexadecimal number *)
+HEX            = "0" , ( "x" | "X" ) , hex_digit , { hex_digit } ;
+
+(* BIN: binary number *)
+BIN            = "0" , ( "b" | "B" ) , ( "0" | "1" ) , { "0" | "1" } ;
+
+(* INFINITY *)
+INFINITY       = [ sign ] , "infinity" ;
+
+(* SQUOTED: single-quoted string *)
+SQUOTED        = "'" , { ? any character except "'" ? } , "'" ;
+
+(* DQUOTED: double-quoted string with escape sequences *)
+DQUOTED        = '"' , { dq_char } , '"' ;
+dq_char        = ? any character except '"' and '\' ?
+               | '\' , ? any character ? ;
+
+(* DBID: 40-character hexadecimal SHA-1 hash *)
+DBID           = hex_digit , hex_digit , hex_digit , hex_digit , hex_digit ,
+                 hex_digit , hex_digit , hex_digit , hex_digit , hex_digit ,
+                 hex_digit , hex_digit , hex_digit , hex_digit , hex_digit ,
+                 hex_digit , hex_digit , hex_digit , hex_digit , hex_digit ,
+                 hex_digit , hex_digit , hex_digit , hex_digit , hex_digit ,
+                 hex_digit , hex_digit , hex_digit , hex_digit , hex_digit ,
+                 hex_digit , hex_digit , hex_digit , hex_digit , hex_digit ,
+                 hex_digit , hex_digit , hex_digit , hex_digit , hex_digit ;
+                 (* i.e., exactly 40 hex digits *)
+
+(* CATCHALL: any sequence of graphic characters not otherwise tokenized *)
+CATCHALL       = graphic_char , { graphic_char } ;
+                 (* where graphic_char excludes whitespace, comma,         *)
+                 (* brackets, braces, parens, quotes, '#', and ':'         *)
+
+(* ---- Character classes ---- *)
+letter         = "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | "I"
+               | "J" | "K" | "L" | "M" | "N" | "O" | "P" | "Q" | "R"
+               | "S" | "T" | "U" | "V" | "W" | "X" | "Y" | "Z"
+               | "a" | "b" | "c" | "d" | "e" | "f" | "g" | "h" | "i"
+               | "j" | "k" | "l" | "m" | "n" | "o" | "p" | "q" | "r"
+               | "s" | "t" | "u" | "v" | "w" | "x" | "y" | "z" ;
+
+digit          = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
+
+hex_digit      = digit
+               | "A" | "B" | "C" | "D" | "E" | "F"
+               | "a" | "b" | "c" | "d" | "e" | "f" ;
+
+(* ---- Comments (skipped by lexer) ---- *)
+(* line_comment  = "#" , { ? any character except newline ? } ;            *)
+(* cpp_comment   = "//" , { ? any character except newline ? } ;           *)
+
+(* Whitespace and comments are skipped between ordinary tokens. In       *)
+(* local_ref, db_ref, id_ref, and @table/@sequence references, the        *)
+(* directive prefix and its following name/hash must be adjacent.        *)
+(* Qualified-name delimiters may be separated from their adjacent name    *)
+(* tokens by skipped whitespace when they are not part of DOTTED_NAME.   *)

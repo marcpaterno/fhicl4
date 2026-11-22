@@ -1,0 +1,110 @@
+// ======================================================================
+// FHiCL Lexer — Flex Start-Condition State Diagram
+//
+// Render with:  dot -Tsvg lexer_states.dot -o lexer_states.svg
+//          or:  dot -Tpdf lexer_states.dot -o lexer_states.pdf
+// ======================================================================
+
+digraph fhicl_lexer_states {
+    rankdir=LR;
+    fontname="Helvetica";
+    fontsize=14;
+    label="FHiCL Lexer — Scanner Start Conditions";
+    labelloc=t;
+    labeljust=c;
+
+    node [
+        fontname="Helvetica"
+        fontsize=12
+        style=filled
+    ];
+    edge [
+        fontname="Courier"
+        fontsize=10
+    ];
+
+    // --- States ---
+
+    // Invisible entry point
+    start [shape=point width=0.2 label=""];
+
+    INITIAL [
+        shape=doubleoctagon
+        fillcolor="#d4edda"
+        label="INITIAL\n(main scanner)"
+    ];
+
+    DQUOTE [
+        shape=octagon
+        fillcolor="#fff3cd"
+        label="DQUOTE\n(inside double-quoted\nstring)"
+    ];
+
+    SQUOTE [
+        shape=octagon
+        fillcolor="#fff3cd"
+        label="SQUOTE\n(inside single-quoted\nstring)"
+    ];
+
+    EXPECT_DBID [
+        shape=octagon
+        fillcolor="#cce5ff"
+        label="EXPECT_DBID\n(after @id::,\nawaiting 40 hex digits)"
+    ];
+
+    // --- Transitions ---
+
+    start -> INITIAL [style=bold];
+
+    // Double-quoted strings
+    INITIAL -> DQUOTE [
+        label="  \" (open quote)  "
+        color="#b8860b"
+    ];
+    DQUOTE -> DQUOTE [
+        label="  \\\\\" or \\\\\\\\ or \\\\c\nor non-quote chars  "
+        color="#b8860b"
+        style=dashed
+    ];
+    DQUOTE -> INITIAL [
+        label="  \" (close quote)\n→ return DQUOTED_TOKEN  "
+        color="#b8860b"
+    ];
+
+    // Single-quoted strings
+    INITIAL -> SQUOTE [
+        label="  ' (open quote)  "
+        color="#8b0000"
+    ];
+    SQUOTE -> SQUOTE [
+        label="  non-quote chars  "
+        color="#8b0000"
+        style=dashed
+    ];
+    SQUOTE -> INITIAL [
+        label="  ' (close quote)\n→ return SQUOTED_TOKEN  "
+        color="#8b0000"
+    ];
+
+    // Database ID after @id::
+    INITIAL -> EXPECT_DBID [
+        label="  @id::\n→ return AT_ID  "
+        color="#00008b"
+    ];
+    EXPECT_DBID -> INITIAL [
+        label="  40 hex digits\n→ return DBID_TOKEN  "
+        color="#00008b"
+    ];
+    EXPECT_DBID -> INITIAL [
+        label="  other char\n→ return YYUNDEF  "
+        color="#00008b"
+        style=dotted
+    ];
+
+    // Self-loop on INITIAL for all normal tokens
+    INITIAL -> INITIAL [
+        label="  keywords, names,\nnumbers, directives,\ndelimiters, etc.\n→ return token  "
+        color="#555555"
+        style=dashed
+    ];
+}

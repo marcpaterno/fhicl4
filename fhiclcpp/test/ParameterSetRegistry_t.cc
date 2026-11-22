@@ -1,10 +1,8 @@
 // vim: set sw=2 expandtab :
-#define BOOST_TEST_MODULE (ParameterSetRegistry_t)
-#include "boost/test/unit_test.hpp"
+#include <catch2/catch_test_macros.hpp>
 
 #include "cetlib/container_algorithms.h"
 #include "fhiclcpp/ParameterSetRegistry.h"
-#include "fhiclcpp/test/boost_test_print_pset.h"
 #include "hep_concurrency/simultaneous_function_spawner.h"
 
 #include "sqlite3.h"
@@ -24,9 +22,8 @@ using namespace string_literals;
 
 using fhicl::detail::throwOnSQLiteFailure;
 
-BOOST_AUTO_TEST_SUITE(ParameterSetRegistry_t)
 
-BOOST_AUTO_TEST_CASE(Typedefs)
+TEST_CASE("ParameterSetRegistry_t/ParameterSetRegistry_t/Typedefs")
 {
   using ctype =
     unordered_map<ParameterSetID, ParameterSet, detail::HashParameterSetID>;
@@ -40,22 +37,22 @@ BOOST_AUTO_TEST_CASE(Typedefs)
     is_same_v<ctype::const_iterator, ParameterSetRegistry::const_iterator>);
 }
 
-BOOST_AUTO_TEST_CASE(MakeAndAdd)
+TEST_CASE("ParameterSetRegistry_t/ParameterSetRegistry_t/MakeAndAdd")
 {
-  BOOST_TEST_REQUIRE(ParameterSetRegistry::empty());
-  BOOST_TEST_REQUIRE(ParameterSetRegistry::size() == 0ul);
+  REQUIRE(ParameterSetRegistry::empty());
+  REQUIRE(ParameterSetRegistry::size() == 0ul);
   auto const pset = ParameterSet::make(
     "x: 5 y: { a: \"oops\" b: 9 } z: { c: \"Looooong striiiiiing.\" }");
-  BOOST_TEST_REQUIRE(!ParameterSetRegistry::empty());
-  BOOST_TEST_REQUIRE(ParameterSetRegistry::size() == 2ul);
+  REQUIRE(!ParameterSetRegistry::empty());
+  REQUIRE(ParameterSetRegistry::size() == 2ul);
   ParameterSetRegistry::put(pset);
-  BOOST_TEST_REQUIRE(ParameterSetRegistry::size() == 3ul);
+  REQUIRE(ParameterSetRegistry::size() == 3ul);
   auto ps2 = ParameterSetRegistry::get(pset.id());
-  BOOST_TEST_REQUIRE(pset.id() == ps2.id());
-  BOOST_TEST_REQUIRE(pset == ps2);
+  REQUIRE(pset.id() == ps2.id());
+  REQUIRE(pset == ps2);
 }
 
-BOOST_AUTO_TEST_CASE(AddFromIterAndGet)
+TEST_CASE("ParameterSetRegistry_t/ParameterSetRegistry_t/AddFromIterAndGet")
 {
   vector<ParameterSet> v1;
   auto expected_size = ParameterSetRegistry::size() + 2ul; // a3, x.
@@ -65,7 +62,7 @@ BOOST_AUTO_TEST_CASE(AddFromIterAndGet)
         "a3: { x: { y: [ now, is, the, time, for, all, good, men ] } }"}) {
     v1.push_back(ParameterSet::make(s));
   }
-  BOOST_TEST_REQUIRE(ParameterSetRegistry::size() == expected_size);
+  REQUIRE(ParameterSetRegistry::size() == expected_size);
   vector<ParameterSetRegistry::value_type> v2;
   string const f{"filler"};
   for (auto p : v1) {
@@ -74,22 +71,22 @@ BOOST_AUTO_TEST_CASE(AddFromIterAndGet)
   }
   expected_size += 3;
   ParameterSetRegistry::put(v1.cbegin(), v1.cend());
-  BOOST_TEST_REQUIRE(ParameterSetRegistry::size() == expected_size);
+  REQUIRE(ParameterSetRegistry::size() == expected_size);
   expected_size += 3;
   ParameterSetRegistry::put(v2.cbegin(), v2.cend());
-  BOOST_TEST_REQUIRE(ParameterSetRegistry::size() == expected_size);
+  REQUIRE(ParameterSetRegistry::size() == expected_size);
   ParameterSet pset;
   ParameterSetRegistry::get(v2.front().first, pset);
-  BOOST_TEST_REQUIRE(pset == v2.front().second);
+  REQUIRE(pset == v2.front().second);
   auto p2 = ParameterSetRegistry::get(v2.back().first);
-  BOOST_TEST_REQUIRE(p2 == v2.back().second);
+  REQUIRE(p2 == v2.back().second);
 }
 
-BOOST_AUTO_TEST_CASE(TestImport)
+TEST_CASE("ParameterSetRegistry_t/ParameterSetRegistry_t/TestImport")
 {
   atomic<size_t> expected_size{ParameterSetRegistry::size()};
   sqlite3* db = nullptr;
-  BOOST_TEST_REQUIRE(!sqlite3_open(":memory:", &db));
+  REQUIRE(!sqlite3_open(":memory:", &db));
   throwOnSQLiteFailure(db);
   char* errMsg = nullptr;
   sqlite3_exec(db,
@@ -170,11 +167,11 @@ BOOST_AUTO_TEST_CASE(TestImport)
       });
     simultaneous_function_spawner sfs{tasks};
   }
-  BOOST_TEST_REQUIRE(ParameterSetRegistry::size() == expected_size);
+  REQUIRE(ParameterSetRegistry::size() == expected_size);
   ParameterSetRegistry::importFrom(db);
   // Make sure the registry didn't expand as a result of the insert.
-  BOOST_TEST_REQUIRE(ParameterSetRegistry::size() == expected_size);
-  BOOST_TEST_REQUIRE(sqlite3_close(db) == SQLITE_OK);
+  REQUIRE(ParameterSetRegistry::size() == expected_size);
+  REQUIRE(sqlite3_close(db) == SQLITE_OK);
   // Read from registry in parallel
   {
     std::recursive_mutex m{};
@@ -185,14 +182,14 @@ BOOST_AUTO_TEST_CASE(TestImport)
           // FIXME: Not thread-safe according to tsan!
           std::lock_guard sentry{m};
           // Should be in registry already.
-          BOOST_TEST_REQUIRE(ParameterSetRegistry::has(id));
+          REQUIRE(ParameterSetRegistry::has(id));
         }
       } else {
         {
           // FIXME: Not thread-safe according to tsan!
           std::lock_guard sentry{m};
           // Make sure the import didn't inject them into the registry.
-          BOOST_TEST_REQUIRE(!ParameterSetRegistry::has(id));
+          REQUIRE(!ParameterSetRegistry::has(id));
         }
         // We expect the get() call below to increase the size of the
         // registry by pulling the entry in from the backing DB.
@@ -202,7 +199,7 @@ BOOST_AUTO_TEST_CASE(TestImport)
         // FIXME: Not thread-safe according to tsan!
         std::lock_guard sentry{m};
         auto const& p2 = ParameterSetRegistry::get(id);
-        BOOST_TEST_REQUIRE(p2 == p.first);
+        REQUIRE(p2 == p.first);
       }
     };
     vector<function<void()>> tasks;
@@ -211,14 +208,14 @@ BOOST_AUTO_TEST_CASE(TestImport)
         return [read_from_registry, p] { read_from_registry(p); };
       });
     simultaneous_function_spawner sfs{tasks};
-    BOOST_TEST_REQUIRE(ParameterSetRegistry::size() == expected_size);
+    REQUIRE(ParameterSetRegistry::size() == expected_size);
   }
 }
 
-BOOST_AUTO_TEST_CASE(TestExport)
+TEST_CASE("ParameterSetRegistry_t/ParameterSetRegistry_t/TestExport")
 {
   sqlite3* db = nullptr;
-  BOOST_TEST_REQUIRE(!sqlite3_open(":memory:", &db));
+  REQUIRE(!sqlite3_open(":memory:", &db));
   // Check empty!
   sqlite3_stmt* stmt = nullptr;
   // Make sure we get our own fresh and empty DB.
@@ -228,17 +225,15 @@ BOOST_AUTO_TEST_CASE(TestExport)
     -1,
     &stmt,
     nullptr);
-  BOOST_TEST_REQUIRE(sqlite3_step(stmt) == SQLITE_DONE); // No rows.
+  REQUIRE(sqlite3_step(stmt) == SQLITE_DONE); // No rows.
   sqlite3_reset(stmt);
   ParameterSetRegistry::exportTo(db);
-  BOOST_TEST_REQUIRE(sqlite3_step(stmt) == SQLITE_ROW); // Found table.
+  REQUIRE(sqlite3_step(stmt) == SQLITE_ROW); // Found table.
   sqlite3_finalize(stmt);
   sqlite3_prepare_v2(
     db, "SELECT COUNT(*) from ParameterSets;", -1, &stmt, nullptr);
-  BOOST_TEST_REQUIRE(sqlite3_step(stmt) == SQLITE_ROW);
-  BOOST_TEST_REQUIRE(sqlite3_column_int64(stmt, 0) == 13l);
+  REQUIRE(sqlite3_step(stmt) == SQLITE_ROW);
+  REQUIRE(sqlite3_column_int64(stmt, 0) == 13l);
   sqlite3_finalize(stmt);
   sqlite3_close(db);
 }
-
-BOOST_AUTO_TEST_SUITE_END()

@@ -14,8 +14,6 @@
 namespace {
   std::string const fhicl_env_var{"FHICL_FILE_PATH"};
 
-  std::string const help{"Help"};
-  std::string const processing{"Processing"};
   std::string const config{"Configuration"};
   std::string const usage{"Usage error"};
 

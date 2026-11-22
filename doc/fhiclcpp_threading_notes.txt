@@ -97,6 +97,8 @@ ostream_helpers.cc
 ostream_helpers.h
 parse.cc
 parse.h
+parse_bison.cc
+parse_bison.h
 printing_helpers.cc
 printing_helpers.h
 stdmap_shims.h
@@ -107,6 +109,8 @@ try_blocks.h
 -----
 
 Thread-safety summary by subsystem and component.
+The Bison/Flex parser was added after this summary and has not been
+independently classified here.
 
 
 Parameter File Parsing
@@ -135,8 +139,8 @@ stdmap_shims.h
 intermediate_table.cc
 intermediate_table.h
 
-// The fhicl file parser, the stream parser,
-// and the string parser.
+// The hand-written Qi parser for files, streams,
+// and strings (the behavior-reference parser).
 // Note: For greater code isolation the
 // Note: public part (top-level parsing
 // Note: for strings, files, and streams)
@@ -145,17 +149,22 @@ intermediate_table.h
 // THREADING - Not thread-safe - can modify passed value.
 parse.cc
 parse.h
+// The alternative Bison/Flex parser. Its grammar,
+// scanner, and shared driver are in fhicl_parser.yy,
+// fhicl_scanner.ll, and FHiCLDriver.h.
+parse_bison.cc
+parse_bison.h
 // The tokens used by the fhicl parser.
-// Used only by parse.cc
+// Used by the hand-written parser in parse.cc.
 // THREADING - Is thread-safe.
 tokens.h
 // support for the fhicl parser,
 // handles protect clauses.
-// Used only by parse.cc and tokens.h
+// Used by both parsers and tokens.h.
 // THREADING - Is thread-safe.
 binding_modifier.h
-// Support snippet mode.  (what is that?)
-// Used only by parse.cc
+// Support for the hand-written parser's snippet mode.
+// Used only by parse.cc.
 // THREADING - Is thread-safe.
 parse_shims.cc
 parse_shims.h
@@ -398,4 +407,3 @@ exception.h
 
 // THREADING - Is thread-safe.
 type_traits.h
-

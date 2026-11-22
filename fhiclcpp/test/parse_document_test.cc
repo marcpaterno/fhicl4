@@ -4,12 +4,13 @@
 //
 // ======================================================================
 
-#define BOOST_TEST_MODULE (document test)
 
-#include "boost/test/unit_test.hpp"
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_predicate.hpp>
 #include "fhiclcpp/ParameterSet.h"
 #include "fhiclcpp/intermediate_table.h"
 #include "fhiclcpp/parse.h"
+#include "fhiclcpp/parse_bison.h"
 
 #include <ostream>
 #include <regex>
@@ -26,55 +27,90 @@ namespace fhicl {
 using namespace fhicl;
 using namespace std;
 
-BOOST_AUTO_TEST_SUITE(document_test)
+namespace {
+  using parse_fn = intermediate_table (*)(std::string const&);
 
-BOOST_AUTO_TEST_CASE(empty_document)
-{
-  std::string document;
-  auto const pset = ParameterSet::make(document);
-  BOOST_TEST(pset.is_empty());
+  struct named_parser {
+    char const* name;
+    parse_fn parse;
+  };
+
+  // Overloaded functions need the cast to select the string overload.
+  constexpr named_parser BOTH_PARSERS[] = {
+    {"qi", static_cast<parse_fn>(&fhicl::parse_document)},
+    {"bison", static_cast<parse_fn>(&fhicl::bison::parse_document)}};
 }
 
-BOOST_AUTO_TEST_CASE(nonempty_document)
+
+TEST_CASE("parse_document_test/document_test/empty_document")
+{
+  std::string document;
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto const tbl = parse(document);
+      auto const pset = ParameterSet::make(tbl);
+      CHECK(pset.is_empty());
+    }
+  }
+}
+
+TEST_CASE("parse_document_test/document_test/nonempty_document")
 {
   std::string document = "a: 1\n"
                          "b: 2\n";
-  auto const pset = ParameterSet::make(document);
-  BOOST_TEST(!pset.is_empty());
-  BOOST_TEST(pset.get<int>("a") == 1);
-  BOOST_TEST(pset.get<int>("b") == 2);
-  BOOST_TEST(pset.get<unsigned>("a") == 1u);
-  BOOST_TEST(pset.get<unsigned>("b") == 2u);
-  BOOST_TEST(pset.get<string>("a") == "1");
-  BOOST_TEST(pset.get<string>("b") == "2");
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto const tbl = parse(document);
+      auto const pset = ParameterSet::make(tbl);
+      CHECK(!pset.is_empty());
+      CHECK(pset.get<int>("a") == 1);
+      CHECK(pset.get<int>("b") == 2);
+      CHECK(pset.get<unsigned>("a") == 1u);
+      CHECK(pset.get<unsigned>("b") == 2u);
+      CHECK(pset.get<string>("a") == "1");
+      CHECK(pset.get<string>("b") == "2");
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(nested_document)
+TEST_CASE("parse_document_test/document_test/nested_document")
 {
   std::string document = "x.a: 1\n"
                          "x.b: 2\n";
-  auto const tbl = parse_document(document);
-  auto const pset = ParameterSet::make(tbl);
-  BOOST_TEST(!pset.is_empty());
-  BOOST_REQUIRE_NO_THROW(pset.get<ParameterSet>("x"));
-  BOOST_TEST_REQUIRE(!pset.get<ParameterSet>("x").is_empty());
-  BOOST_TEST(pset.get<int>("x.a") == 1);
-  BOOST_TEST(pset.get<int>("x.b") == 2);
-  BOOST_TEST(pset.get<unsigned>("x.a") == 1u);
-  BOOST_TEST(pset.get<unsigned>("x.b") == 2u);
-  BOOST_TEST(pset.get<string>("x.a") == "1");
-  BOOST_TEST(pset.get<string>("x.b") == "2");
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto const tbl = parse(document);
+      auto const pset = ParameterSet::make(tbl);
+      CHECK(!pset.is_empty());
+      REQUIRE_NOTHROW(pset.get<ParameterSet>("x"));
+      REQUIRE(!pset.get<ParameterSet>("x").is_empty());
+      CHECK(pset.get<int>("x.a") == 1);
+      CHECK(pset.get<int>("x.b") == 2);
+      CHECK(pset.get<unsigned>("x.a") == 1u);
+      CHECK(pset.get<unsigned>("x.b") == 2u);
+      CHECK(pset.get<string>("x.a") == "1");
+      CHECK(pset.get<string>("x.b") == "2");
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(badly_nested_document)
+TEST_CASE("parse_document_test/document_test/badly_nested_document")
 {
   std::string document = "{ x.a: 1\n"
                          "  x.b: 2\n"
                          "}\n";
-  BOOST_CHECK_THROW(parse_document(document), cet::exception);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      CHECK_THROWS_AS(parse(document), cet::exception);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(overridden_prolog_document)
+TEST_CASE("parse_document_test/document_test/overridden_prolog_document")
 {
   std::string document = "BEGIN_PROLOG\n"
                          "  a: 1\n"
@@ -84,15 +120,21 @@ BOOST_AUTO_TEST_CASE(overridden_prolog_document)
                          "END_PROLOG\n"
                          "a: 2\n"
                          "t.a: @local::t.b\n";
-  auto const pset = ParameterSet::make(document);
-  BOOST_TEST(pset.get<int>("a") == 2);
-  BOOST_REQUIRE_NO_THROW(pset.get<ParameterSet>("t"));
-  BOOST_TEST_REQUIRE(!pset.get<ParameterSet>("t").is_empty());
-  BOOST_TEST(pset.get<int>("t.a") == 12);
-  BOOST_CHECK_THROW(pset.get<int>("t.b"), cet::exception);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto const tbl = parse(document);
+      auto const pset = ParameterSet::make(tbl);
+      CHECK(pset.get<int>("a") == 2);
+      REQUIRE_NOTHROW(pset.get<ParameterSet>("t"));
+      REQUIRE(!pset.get<ParameterSet>("t").is_empty());
+      CHECK(pset.get<int>("t.a") == 12);
+      CHECK_THROWS_AS(pset.get<int>("t.b"), cet::exception);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(contiguous_prolog)
+TEST_CASE("parse_document_test/document_test/contiguous_prolog")
 {
   std::string document = "BEGIN_PROLOG\n"
                          "  a: 1\n"
@@ -103,11 +145,16 @@ BOOST_AUTO_TEST_CASE(contiguous_prolog)
                          "BEGIN_PROLOG\n"
                          "  c: 47\n"
                          "END_PROLOG\n";
-  auto const tbl = parse_document(document);
-  BOOST_TEST(tbl.exists("c"));
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto const tbl = parse(document);
+      CHECK(tbl.exists("c"));
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(noncontiguous_prolog)
+TEST_CASE("parse_document_test/document_test/noncontiguous_prolog")
 {
   std::string document = "BEGIN_PROLOG\n"
                          "  a: 1\n"
@@ -119,10 +166,15 @@ BOOST_AUTO_TEST_CASE(noncontiguous_prolog)
                          "BEGIN_PROLOG\n"
                          "  c: 47\n"
                          "END_PROLOG\n";
-  BOOST_REQUIRE_THROW(parse_document(document), cet::exception);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      REQUIRE_THROWS_AS(parse(document), cet::exception);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(overridden_toplevel_document)
+TEST_CASE("parse_document_test/document_test/overridden_toplevel_document")
 {
   std::string document = "a: 1\n"
                          "b: 2\n"
@@ -130,13 +182,19 @@ BOOST_AUTO_TEST_CASE(overridden_toplevel_document)
                          "c: 4\n"
                          "b: 5\n"
                          "a: 6\n";
-  auto const pset = ParameterSet::make(document);
-  BOOST_TEST(pset.get<int>("a") == 6);
-  BOOST_TEST(pset.get<int>("b") == 5);
-  BOOST_TEST(pset.get<int>("c") == 4);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto const tbl = parse(document);
+      auto const pset = ParameterSet::make(tbl);
+      CHECK(pset.get<int>("a") == 6);
+      CHECK(pset.get<int>("b") == 5);
+      CHECK(pset.get<int>("c") == 4);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(overridden_nested_document)
+TEST_CASE("parse_document_test/document_test/overridden_nested_document")
 {
   std::string document = "t: { a: 1\n"
                          "     b: 2\n"
@@ -145,13 +203,19 @@ BOOST_AUTO_TEST_CASE(overridden_nested_document)
                          "     b: 5\n"
                          "     a: 6\n"
                          "   }\n";
-  auto const pset = ParameterSet::make(document);
-  BOOST_TEST(pset.get<int>("t.a") == 6);
-  BOOST_TEST(pset.get<int>("t.b") == 5);
-  BOOST_TEST(pset.get<int>("t.c") == 4);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto const tbl = parse(document);
+      auto const pset = ParameterSet::make(tbl);
+      CHECK(pset.get<int>("t.a") == 6);
+      CHECK(pset.get<int>("t.b") == 5);
+      CHECK(pset.get<int>("t.c") == 4);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(nil_value)
+TEST_CASE("parse_document_test/document_test/nil_value")
 {
   std::string document = "a: @nil\n"
                          "b: nil\n"
@@ -162,24 +226,30 @@ BOOST_AUTO_TEST_CASE(nil_value)
                          "     c: \"@nil\"\n"
                          "     d: \"nil\"\n"
                          "   }\n";
-  auto const pset = ParameterSet::make(document);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto const tbl = parse(document);
+      auto const pset = ParameterSet::make(tbl);
 
-  using nil_t = std::nullptr_t;
-  BOOST_TEST(pset.get<nil_t>("a") == nil_t{});
-  BOOST_TEST(pset.get<nil_t>("t.a") == nil_t{});
-  BOOST_CHECK_THROW(pset.get<string>("a"), fhicl::exception);
-  BOOST_CHECK_THROW(pset.get<double>("a", 14.), fhicl::exception);
-  BOOST_CHECK_THROW(pset.get<string>("t.a"), fhicl::exception);
-  BOOST_CHECK_THROW(pset.get_if_present<string>("a"), fhicl::exception);
-  BOOST_TEST(pset.get<string>("b") == "nil");
-  BOOST_TEST(pset.get<string>("t.b") == "nil");
-  BOOST_TEST(pset.get<string>("c") == "@nil");
-  BOOST_TEST(pset.get<string>("t.c") == "@nil");
-  BOOST_TEST(pset.get<string>("d") == "nil");
-  BOOST_TEST(pset.get<string>("t.d") == "nil");
+      using nil_t = std::nullptr_t;
+      CHECK(pset.get<nil_t>("a") == nil_t{});
+      CHECK(pset.get<nil_t>("t.a") == nil_t{});
+      CHECK_THROWS_AS(pset.get<string>("a"), fhicl::exception);
+      CHECK_THROWS_AS(pset.get<double>("a", 14.), fhicl::exception);
+      CHECK_THROWS_AS(pset.get<string>("t.a"), fhicl::exception);
+      CHECK_THROWS_AS(pset.get_if_present<string>("a"), fhicl::exception);
+      CHECK(pset.get<string>("b") == "nil");
+      CHECK(pset.get<string>("t.b") == "nil");
+      CHECK(pset.get<string>("c") == "@nil");
+      CHECK(pset.get<string>("t.c") == "@nil");
+      CHECK(pset.get<string>("d") == "nil");
+      CHECK(pset.get<string>("t.d") == "nil");
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(erase_value)
+TEST_CASE("parse_document_test/document_test/erase_value")
 {
   std::string document = "BEGIN_PROLOG\n"
                          "x: 27\n"
@@ -191,19 +261,24 @@ BOOST_AUTO_TEST_CASE(erase_value)
                          "c: { x: 7 y: 12 x: @erase }\n"
                          "a: @erase\n"
                          "b.x: @erase\n";
-  auto const tbl = parse_document(document);
-  BOOST_TEST(tbl.exists("x"));
-  BOOST_TEST(!tbl.exists("z"));
-  BOOST_TEST(!tbl.exists("a"));
-  BOOST_TEST(tbl.exists("b"));
-  BOOST_TEST(!tbl.exists("b.x"));
-  BOOST_TEST(tbl.exists("b.y"));
-  BOOST_TEST(tbl.exists("c"));
-  BOOST_TEST(!tbl.exists("c.x"));
-  BOOST_TEST(tbl.exists("c.y"));
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto const tbl = parse(document);
+      CHECK(tbl.exists("x"));
+      CHECK(!tbl.exists("z"));
+      CHECK(!tbl.exists("a"));
+      CHECK(tbl.exists("b"));
+      CHECK(!tbl.exists("b.x"));
+      CHECK(tbl.exists("b.y"));
+      CHECK(tbl.exists("c"));
+      CHECK(!tbl.exists("c.x"));
+      CHECK(tbl.exists("c.y"));
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(expand_nested_tables)
+TEST_CASE("parse_document_test/document_test/expand_nested_tables")
 {
   std::string document = "BEGIN_PROLOG\n"
                          "A: { B: { x: foo } }\n"
@@ -214,11 +289,16 @@ BOOST_AUTO_TEST_CASE(expand_nested_tables)
                          "      B:{ @table::A.B x:bar }\n"
                          "   }\n"
                          "}\n";
-  auto tbl = parse_document(document);
-  BOOST_TEST(tbl.get<std::string>("modules.A.B.x") == std::string("bar"));
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto tbl = parse(document);
+      CHECK(tbl.get<std::string>("modules.A.B.x") == std::string("bar"));
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(expand_table)
+TEST_CASE("parse_document_test/document_test/expand_table")
 {
   std::string document = "BEGIN_PROLOG\n"
                          "fred: { bill: twelve charlie: 27 }\n"
@@ -227,19 +307,24 @@ BOOST_AUTO_TEST_CASE(expand_table)
                          "x: { ethel: 14 bill: 12 @table::fred }\n"
                          "@table::fred\n"
                          "y: @local::y\n";
-  auto tbl = parse_document(document);
-  BOOST_TEST(tbl.exists("x.ethel"));
-  BOOST_TEST(tbl.exists("x.charlie"));
-  BOOST_TEST(tbl.exists("bill"));
-  BOOST_TEST(tbl.exists("charlie"));
-  BOOST_TEST(tbl.exists("y.bill"));
-  BOOST_TEST(tbl.exists("y.charlie"));
-  BOOST_TEST(tbl.get<std::string>("x.bill") == std::string("twelve"));
-  BOOST_TEST(tbl.get<std::string>("bill") == std::string("twelve"));
-  BOOST_TEST(tbl.get<std::string>("y.bill") == std::string("one dozen"));
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto tbl = parse(document);
+      CHECK(tbl.exists("x.ethel"));
+      CHECK(tbl.exists("x.charlie"));
+      CHECK(tbl.exists("bill"));
+      CHECK(tbl.exists("charlie"));
+      CHECK(tbl.exists("y.bill"));
+      CHECK(tbl.exists("y.charlie"));
+      CHECK(tbl.get<std::string>("x.bill") == std::string("twelve"));
+      CHECK(tbl.get<std::string>("bill") == std::string("twelve"));
+      CHECK(tbl.get<std::string>("y.bill") == std::string("one dozen"));
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(expand_sequence)
+TEST_CASE("parse_document_test/document_test/expand_sequence")
 {
   std::string document = "BEGIN_PROLOG\n"
                          "fred: [ three, four, five ]\n"
@@ -247,65 +332,90 @@ BOOST_AUTO_TEST_CASE(expand_sequence)
                          "bill: [ one, two, @sequence::fred, six ]\n"
                          "charlie: @local::fred\n"
                          "ethel: [ @sequence::fred, six ]\n";
-  auto const tbl = parse_document(document);
-  BOOST_TEST(tbl.exists("fred"));
-  BOOST_TEST(tbl.exists("bill"));
-  BOOST_TEST(tbl.exists("charlie"));
-  BOOST_TEST(tbl.exists("ethel"));
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto const tbl = parse(document);
+      CHECK(tbl.exists("fred"));
+      CHECK(tbl.exists("bill"));
+      CHECK(tbl.exists("charlie"));
+      CHECK(tbl.exists("ethel"));
 
-  auto const pset = ParameterSet::make(tbl);
+      auto const pset = ParameterSet::make(tbl);
 
-  BOOST_TEST(pset.get<std::vector<std::string>>("charlie").size() == 3ul);
+      CHECK(pset.get<std::vector<std::string>>("charlie").size() == 3ul);
 
-  std::vector<std::string> const billref{
-    "one", "two", "three", "four", "five", "six"};
-  std::vector<std::string> const ethelref{"three", "four", "five", "six"};
+      std::vector<std::string> const billref{
+        "one", "two", "three", "four", "five", "six"};
+      std::vector<std::string> const ethelref{"three", "four", "five", "six"};
 
-  auto cmp = [](std::vector<std::string> const& seq,
-                std::vector<std::string> const& ref) {
-    BOOST_TEST(seq.size() == ref.size());
-    for (auto i = seq.cbegin(), e = seq.cend(), iref = ref.cbegin(); i != e;
-         ++i, ++iref) {
-      BOOST_TEST(*i == *iref);
+      auto cmp = [](std::vector<std::string> const& seq,
+                    std::vector<std::string> const& ref) {
+        CHECK(seq.size() == ref.size());
+        for (auto i = seq.cbegin(), e = seq.cend(), iref = ref.cbegin(); i != e;
+             ++i, ++iref) {
+          CHECK(*i == *iref);
+        }
+      };
+
+      cmp(pset.get<std::vector<std::string>>("bill"), billref);
+      cmp(pset.get<std::vector<std::string>>("ethel"), ethelref);
     }
-  };
-
-  cmp(pset.get<std::vector<std::string>>("bill"), billref);
-  cmp(pset.get<std::vector<std::string>>("ethel"), ethelref);
+  }
 }
 
-BOOST_AUTO_TEST_CASE(string_escaping)
+TEST_CASE("parse_document_test/document_test/string_escaping")
 {
-  BOOST_CHECK_THROW(parse_document(R"(x: "$\d+^")"), cet::exception);
-  BOOST_CHECK_NO_THROW(parse_document(R"(x: "$\\d+^")"));
-  BOOST_CHECK_NO_THROW(parse_document(R"(x: '$\d+^')"));
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      CHECK_THROWS_AS(parse(R"(x: "$\d+^")"), cet::exception);
+      CHECK_NOTHROW(parse(R"(x: "$\\d+^")"));
+      CHECK_NOTHROW(parse(R"(x: '$\d+^')"));
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(bad_lookup)
+TEST_CASE("parse_document_test/document_test/bad_lookup")
 {
   std::string document = "x: @local::dead\n";
-  BOOST_CHECK_THROW(parse_document(document), cet::exception);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      CHECK_THROWS_AS(parse(document), cet::exception);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(bad_expand_table)
+TEST_CASE("parse_document_test/document_test/bad_expand_table")
 {
   std::string document = "BEGIN_PROLOG\n"
                          "bad: John\n"
                          "END_PROLOG\n"
                          "@table::bad\n";
-  BOOST_CHECK_THROW(parse_document(document), cet::exception);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      CHECK_THROWS_AS(parse(document), cet::exception);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(bad_expand_sequence)
+TEST_CASE("parse_document_test/document_test/bad_expand_sequence")
 {
   std::string document = "BEGIN_PROLOG\n"
                          "bad: John\n"
                          "END_PROLOG\n"
                          "f: [ @sequence::bad ]\n";
-  BOOST_CHECK_THROW(parse_document(document), cet::exception);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      CHECK_THROWS_AS(parse(document), cet::exception);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(colon_spacing)
+TEST_CASE("parse_document_test/document_test/colon_spacing")
 {
   std::string const prolog = "BEGIN_PROLOG\n"
                              "t: { a: 7 b: 6}\n"
@@ -321,186 +431,272 @@ BOOST_AUTO_TEST_CASE(colon_spacing)
     "t1: { s1: [ 1, 2, 3, @sequence::s ] }\n",
     "t1: { a: @id::0001020304050607080910111213141516171819 }\n",
   };
-  for (auto const& ref : refs) {
-    BOOST_CHECK_NO_THROW(parse_document(prolog + ref));
-    auto const cpos = ref.find("::");
-    BOOST_TEST_REQUIRE(cpos != std::string::npos);
-    std::string bad1{ref};
-    std::string bad2{ref};
-    bad1.insert(cpos, " ");
-    BOOST_CHECK_THROW(parse_document(prolog + bad1), cet::exception);
-    bad2.insert(cpos + 2, " ");
-    BOOST_CHECK_THROW(parse_document(prolog + bad2), cet::exception);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      for (auto const& ref : refs) {
+        CHECK_NOTHROW(parse(prolog + ref));
+        auto const cpos = ref.find("::");
+        REQUIRE(cpos != std::string::npos);
+        std::string bad1{ref};
+        std::string bad2{ref};
+        bad1.insert(cpos, " ");
+        CHECK_THROWS_AS(parse(prolog + bad1), cet::exception);
+        bad2.insert(cpos + 2, " ");
+        CHECK_THROWS_AS(parse(prolog + bad2), cet::exception);
+      }
+    }
   }
 }
 
-BOOST_AUTO_TEST_CASE(protect_ignore_01)
+TEST_CASE("parse_document_test/document_test/protect_ignore_01")
 {
   std::string const doc = "x @protect_ignore: 29\n"
                           "x: 33\n"
                           "x: 37\n";
-  auto tbl = parse_document(doc);
-  BOOST_TEST(tbl.get<std::size_t>("x") == 29ul);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto tbl = parse(doc);
+      CHECK(tbl.get<std::size_t>("x") == 29ul);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(protect_ignore_02)
+TEST_CASE("parse_document_test/document_test/protect_ignore_02")
 {
   std::string const doc = "BEGIN_PROLOG\n"
                           "x @protect_ignore: 29\n"
                           "x: 33\n"
                           "END_PROLOG\n"
                           "x: 37\n";
-  auto tbl = parse_document(doc);
-  BOOST_TEST(tbl.get<std::size_t>("x") == 37ul);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto tbl = parse(doc);
+      CHECK(tbl.get<std::size_t>("x") == 37ul);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(protect_ignore_03)
+TEST_CASE("parse_document_test/document_test/protect_ignore_03")
 {
   std::string const doc = "BEGIN_PROLOG\n"
                           "x @protect_ignore: 29\n"
                           "END_PROLOG\n"
                           "x @protect_ignore: 33\n"
                           "x: 37\n";
-  auto tbl = parse_document(doc);
-  BOOST_TEST(tbl.get<std::size_t>("x") == 33ul);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto tbl = parse(doc);
+      CHECK(tbl.get<std::size_t>("x") == 33ul);
+    }
+  }
 }
 
 #define PV_EXCEPTION                                                           \
-  BOOST_CHECK_EXCEPTION(parse_document(doc),                                   \
-                        fhicl::exception,                                      \
-                        [](fhicl::exception const& e) -> bool {                \
-                          return e.categoryCode() ==                           \
-                                   fhicl::error::parse_error &&                \
-                                 e.root_cause() == "Protection violation";     \
-                        })
+  CHECK_THROWS_MATCHES(                                                        \
+    parse(doc),                                                                \
+    fhicl::exception,                                                          \
+    Catch::Matchers::Predicate<fhicl::exception>(                             \
+      [](fhicl::exception const& e) -> bool {                                  \
+        return e.categoryCode() == fhicl::error::parse_error &&                \
+               e.root_cause() == "Protection violation";                       \
+      }))
 
-BOOST_AUTO_TEST_CASE(protect_ignore_04)
+TEST_CASE("parse_document_test/document_test/protect_ignore_04")
 {
   std::string const doc = "x @protect_ignore: 29\n"
                           "x @protect_ignore: 33\n";
-  auto tbl = parse_document(doc);
-  BOOST_TEST(tbl.get<std::size_t>("x") == 29ul);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto tbl = parse(doc);
+      CHECK(tbl.get<std::size_t>("x") == 29ul);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(protect_ignore_05)
+TEST_CASE("parse_document_test/document_test/protect_ignore_05")
 {
   std::string const doc = "BEGIN_PROLOG\n"
                           "x @protect_ignore: 29\n"
                           "x @protect_ignore: 33\n"
                           "END_PROLOG\n";
-  auto tbl = parse_document(doc);
-  BOOST_TEST(tbl.get<std::size_t>("x") == 29ul);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto tbl = parse(doc);
+      CHECK(tbl.get<std::size_t>("x") == 29ul);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(protect_ignore_06)
+TEST_CASE("parse_document_test/document_test/protect_ignore_06")
 {
   std::string const doc = "a: { x @protect_ignore: 29 }\n"
                           "a.x: 33\n"
                           "a.x: 37\n";
-  auto tbl = parse_document(doc);
-  BOOST_TEST(tbl.get<std::size_t>("a.x") == 29ul);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto tbl = parse(doc);
+      CHECK(tbl.get<std::size_t>("a.x") == 29ul);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(protect_ignore_07)
+TEST_CASE("parse_document_test/document_test/protect_ignore_07")
 {
   std::string const doc = "BEGIN_PROLOG\n"
                           "a: { x @protect_ignore: 29 }\n"
                           "a.x: 33\n"
                           "END_PROLOG\n"
                           "a.x: 37\n";
-  auto tbl = parse_document(doc);
-  BOOST_TEST(tbl.get<std::size_t>("a.x") == 37ul);
-  BOOST_TEST(tbl.find("a.x").protection == fhicl::Protection::NONE);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto tbl = parse(doc);
+      CHECK(tbl.get<std::size_t>("a.x") == 37ul);
+      CHECK(tbl.find("a.x").protection == fhicl::Protection::NONE);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(protect_ignore_08)
+TEST_CASE("parse_document_test/document_test/protect_ignore_08")
 {
   std::string const doc = "BEGIN_PROLOG\n"
                           "a: { x @protect_ignore: 29 } \n"
                           "END_PROLOG\n"
                           "a.x @protect_ignore: 33\n"
                           "a.x: 37\n";
-  auto tbl = parse_document(doc);
-  BOOST_TEST(tbl.get<std::size_t>("a.x") == 33ul);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto tbl = parse(doc);
+      CHECK(tbl.get<std::size_t>("a.x") == 33ul);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(protect_ignore_09)
+TEST_CASE("parse_document_test/document_test/protect_ignore_09")
 {
   std::string const doc = "a: { x @protect_ignore: 29 }\n"
                           "a.x @protect_ignore: 33\n";
-  auto tbl = parse_document(doc);
-  BOOST_TEST(tbl.get<std::size_t>("a.x") == 29ul);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto tbl = parse(doc);
+      CHECK(tbl.get<std::size_t>("a.x") == 29ul);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(protect_ignore_10)
+TEST_CASE("parse_document_test/document_test/protect_ignore_10")
 {
   std::string const doc = "BEGIN_PROLOG\n"
                           "a: { x @protect_ignore: 29 }\n"
                           "a.x @protect_ignore: 33\n"
                           "END_PROLOG\n";
-  auto tbl = parse_document(doc);
-  BOOST_TEST(tbl.get<std::size_t>("a.x") == 29ul);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto tbl = parse(doc);
+      CHECK(tbl.get<std::size_t>("a.x") == 29ul);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(protect_ignore_11)
+TEST_CASE("parse_document_test/document_test/protect_ignore_11")
 {
   std::string const doc = "a @protect_ignore: { x: 29 }\n"
                           "a.x: 33\n"
                           "a.x: 37\n";
-  auto tbl = parse_document(doc);
-  BOOST_TEST(tbl.get<std::size_t>("a.x") == 29ul);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto tbl = parse(doc);
+      CHECK(tbl.get<std::size_t>("a.x") == 29ul);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(protect_ignore_12)
+TEST_CASE("parse_document_test/document_test/protect_ignore_12")
 {
   std::string const doc = "BEGIN_PROLOG\n"
                           "a @protect_ignore: { x: 29 }\n"
                           "a.x: 33\n"
                           "END_PROLOG\n"
                           "a.x: 37\n";
-  auto tbl = parse_document(doc);
-  BOOST_TEST(tbl.get<std::size_t>("a.x") == 37ul);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto tbl = parse(doc);
+      CHECK(tbl.get<std::size_t>("a.x") == 37ul);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(protect_ignore_13)
+TEST_CASE("parse_document_test/document_test/protect_ignore_13")
 {
   std::string const doc = "BEGIN_PROLOG\n"
                           "a @protect_ignore: { x: 29 }\n"
                           "END_PROLOG\n"
                           "a @protect_ignore: { x: 33 }\n"
                           "a.x: 37\n";
-  auto tbl = parse_document(doc);
-  BOOST_TEST(tbl.get<std::size_t>("a.x") == 33ul);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto tbl = parse(doc);
+      CHECK(tbl.get<std::size_t>("a.x") == 33ul);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(protect_ignore_14)
+TEST_CASE("parse_document_test/document_test/protect_ignore_14")
 {
   std::string const doc = "a @protect_ignore: { x: 29 }\n"
                           "a @protect_ignore: { x: 33 }\n";
-  auto tbl = parse_document(doc);
-  BOOST_TEST(tbl.get<std::size_t>("a.x") == 29ul);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto tbl = parse(doc);
+      CHECK(tbl.get<std::size_t>("a.x") == 29ul);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(protect_ignore_15)
+TEST_CASE("parse_document_test/document_test/protect_ignore_15")
 {
   std::string const doc = "BEGIN_PROLOG\n"
                           "a @protect_ignore: { x: 29 }\n"
                           "a @protect_ignore: { x: 33 }\n"
                           "END_PROLOG\n";
-  auto tbl = parse_document(doc);
-  BOOST_TEST(tbl.get<std::size_t>("a.x") == 29ul);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto tbl = parse(doc);
+      CHECK(tbl.get<std::size_t>("a.x") == 29ul);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(protect_ignore_16)
+TEST_CASE("parse_document_test/document_test/protect_ignore_16")
 {
   std::string const doc = "a: { b @protect_ignore: { x: 29 } }\n"
                           "a.b.x: 33\n"
                           "a.b.x: 37\n";
-  auto tbl = parse_document(doc);
-  BOOST_TEST(tbl.get<std::size_t>("a.b.x") == 29ul);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto tbl = parse(doc);
+      CHECK(tbl.get<std::size_t>("a.b.x") == 29ul);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(protect_ignore_17)
+TEST_CASE("parse_document_test/document_test/protect_ignore_17")
 {
   std::string const doc = "BEGIN_PROLOG\n"
                           "a: { b @protect_ignore: { x: 29 } }\n"
@@ -508,288 +704,453 @@ BOOST_AUTO_TEST_CASE(protect_ignore_17)
                           "END_PROLOG\n"
                           "a: { b @protect_ignore: { x: 37 } }\n"
                           "a.b.x: 41\n";
-  auto tbl = parse_document(doc);
-  BOOST_TEST(tbl.get<std::size_t>("a.b.x") == 37ul);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto tbl = parse(doc);
+      CHECK(tbl.get<std::size_t>("a.b.x") == 37ul);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(protect_ignore_18)
+TEST_CASE("parse_document_test/document_test/protect_ignore_18")
 {
   std::string const doc = "BEGIN_PROLOG\n"
                           "a: { b @protect_ignore: { x: 29 } }\n"
                           "END_PROLOG\n"
                           "a: { b @protect_ignore: { x: 33 } }\n"
                           "a.b.x: 37\n";
-  auto tbl = parse_document(doc);
-  BOOST_TEST(tbl.get<std::size_t>("a.b.x") == 33ul);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto tbl = parse(doc);
+      CHECK(tbl.get<std::size_t>("a.b.x") == 33ul);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(protect_ignore_19)
+TEST_CASE("parse_document_test/document_test/protect_ignore_19")
 {
   std::string const doc = "a: { b @protect_ignore: { x: 29 } }\n"
                           "a: { b @protect_ignore: { x: 33 } }\n";
-  auto tbl = parse_document(doc);
-  BOOST_TEST(tbl.get<std::size_t>("a.b.x") == 33ul);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto tbl = parse(doc);
+      CHECK(tbl.get<std::size_t>("a.b.x") == 33ul);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(protect_ignore_20)
+TEST_CASE("parse_document_test/document_test/protect_ignore_20")
 {
   std::string const doc = "BEGIN_PROLOG\n"
                           "a: { b @protect_ignore: { x: 29 } }\n"
                           "a: { b @protect_ignore: { x: 33 } }\n"
                           "END_PROLOG\n";
-  auto tbl = parse_document(doc);
-  BOOST_TEST(tbl.get<std::size_t>("a.b.x") == 33ul);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto tbl = parse(doc);
+      CHECK(tbl.get<std::size_t>("a.b.x") == 33ul);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(protect_ignore_21)
+TEST_CASE("parse_document_test/document_test/protect_ignore_21")
 {
   std::string const doc = "a: { x: 29 }\n"
                           "a.x @protect_ignore: 33\n";
-  PV_EXCEPTION;
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      PV_EXCEPTION;
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(protect_ignore_22)
+TEST_CASE("parse_document_test/document_test/protect_ignore_22")
 {
   std::string const doc = "BEGIN_PROLOG\n"
                           "a: { x: 29 }\n"
                           "a.x @protect_ignore: 33\n"
                           "END_PROLOG\n";
-  PV_EXCEPTION;
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      PV_EXCEPTION;
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(protect_ignore_23)
+TEST_CASE("parse_document_test/document_test/protect_ignore_23")
 {
   // Even though 'x' is nested inside of 'a', which has a protection
   // of PROTECT_IGNORE, the protection of 'x' is still NONE.
   std::string const doc = "a @protect_ignore: { x: 29 }\n"
                           "a.x: 33";
-  auto tbl = parse_document(doc);
-  BOOST_TEST(tbl.get<std::size_t>("a.x") == 29ul);
-  BOOST_TEST(tbl.find("a").protection == Protection::PROTECT_IGNORE);
-  BOOST_TEST(tbl.find("a.x").protection == Protection::NONE);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto tbl = parse(doc);
+      CHECK(tbl.get<std::size_t>("a.x") == 29ul);
+      CHECK(tbl.find("a").protection == Protection::PROTECT_IGNORE);
+      CHECK(tbl.find("a.x").protection == Protection::NONE);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(protect_error_01)
+TEST_CASE("parse_document_test/document_test/protect_error_01")
 {
   std::string const doc = "BEGIN_PROLOG\n"
                           "x @protect_error: 29\n"
                           "x: 37\n"
                           "END_PROLOG\n";
-  PV_EXCEPTION;
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      PV_EXCEPTION;
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(protect_error_02)
+TEST_CASE("parse_document_test/document_test/protect_error_02")
 {
   std::string const doc = "BEGIN_PROLOG\n"
                           "x @protect_error: 29\n"
                           "END_PROLOG\n"
                           "x: 33\n";
-  auto tbl = parse_document(doc);
-  BOOST_TEST(tbl.get<std::size_t>("x") == 33ul);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto tbl = parse(doc);
+      CHECK(tbl.get<std::size_t>("x") == 33ul);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(protect_error_03)
+TEST_CASE("parse_document_test/document_test/protect_error_03")
 {
   std::string const doc = "BEGIN_PROLOG\n"
                           "x @protect_error: 29\n"
                           "END_PROLOG\n"
                           "x @protect_error: 33\n"
                           "x: 37\n";
-  PV_EXCEPTION;
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      PV_EXCEPTION;
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(protect_error_04)
+TEST_CASE("parse_document_test/document_test/protect_error_04")
 {
   std::string const doc = "BEGIN_PROLOG\n"
                           "x @protect_ignore: 29\n"
                           "x @protect_error: 33\n"
                           "END_PROLOG\n";
-  PV_EXCEPTION;
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      PV_EXCEPTION;
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(protect_error_05)
+TEST_CASE("parse_document_test/document_test/protect_error_05")
 {
   std::string const doc = "x @protect_ignore: 29\n"
                           "x @protect_error: 33\n";
-  PV_EXCEPTION;
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      PV_EXCEPTION;
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(protect_error_06)
+TEST_CASE("parse_document_test/document_test/protect_error_06")
 {
   std::string const doc = "a: { x @protect_error: 29 }\n"
                           "a: { x @protect_error: 33 }\n";
-  auto tbl = parse_document(doc);
-  BOOST_TEST(tbl.get<std::size_t>("a.x") == 33ul);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto tbl = parse(doc);
+      CHECK(tbl.get<std::size_t>("a.x") == 33ul);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(protect_error_07)
+TEST_CASE("parse_document_test/document_test/protect_error_07")
 {
   std::string const doc = "BEGIN_PROLOG\n"
                           "a: { x @protect_error: 29 }\n"
                           "a: { x @protect_error: 33 }\n"
                           "END_PROLOG\n";
-  auto tbl = parse_document(doc);
-  BOOST_TEST(tbl.get<std::size_t>("a.x") == 33ul);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto tbl = parse(doc);
+      CHECK(tbl.get<std::size_t>("a.x") == 33ul);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(protect_error_08)
+TEST_CASE("parse_document_test/document_test/protect_error_08")
 {
   std::string const doc = "BEGIN_PROLOG\n"
                           "a: { x @protect_error: 29 }\n"
                           "a.x: 33\n"
                           "END_PROLOG\n";
-  PV_EXCEPTION;
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      PV_EXCEPTION;
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(protect_error_09)
+TEST_CASE("parse_document_test/document_test/protect_error_09")
 {
   std::string const doc = "a: { x @protect_error: 29 }\n"
                           "a.x: 33\n";
-  PV_EXCEPTION;
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      PV_EXCEPTION;
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(protect_error_10)
+TEST_CASE("parse_document_test/document_test/protect_error_10")
 {
   std::string const doc = "BEGIN_PROLOG\n"
                           "a: { b: { x @protect_error: 29 } } \n"
                           "a.b.x: 33\n"
                           "END_PROLOG\n";
-  PV_EXCEPTION;
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      PV_EXCEPTION;
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(protect_error_11)
+TEST_CASE("parse_document_test/document_test/protect_error_11")
 {
   std::string const doc = "BEGIN_PROLOG\n"
                           "a: { b @protect_error: { x: 29 } }\n"
                           "a.b: { x: 33 }\n"
                           "END_PROLOG\n";
-  PV_EXCEPTION;
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      PV_EXCEPTION;
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(erase_01)
+TEST_CASE("parse_document_test/document_test/erase_01")
 {
   std::string const doc = "x: 29\n"
                           "x: @erase";
-  auto const tbl = parse_document(doc);
-  BOOST_TEST(tbl.empty());
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto const tbl = parse(doc);
+      CHECK(tbl.empty());
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(erase_02)
+TEST_CASE("parse_document_test/document_test/erase_02")
 {
   std::string const doc = "BEGIN_PROLOG\n"
                           "x: 29\n"
                           "x: @erase"
                           "END_PROLOG\n";
-  auto const tbl = parse_document(doc);
-  BOOST_TEST(tbl.empty());
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto const tbl = parse(doc);
+      CHECK(tbl.empty());
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(erase_03)
+TEST_CASE("parse_document_test/document_test/erase_03")
 {
   std::string const doc = "x @protect_ignore: 29\n"
                           "x: @erase";
-  auto tbl = parse_document(doc);
-  BOOST_TEST(tbl.get<std::size_t>("x") == 29ul);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto tbl = parse(doc);
+      CHECK(tbl.get<std::size_t>("x") == 29ul);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(erase_04)
+TEST_CASE("parse_document_test/document_test/erase_04")
 {
   std::string const doc = "x @protect_error: 29\n"
                           "x: @erase";
-  PV_EXCEPTION;
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      PV_EXCEPTION;
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(erase_05)
+TEST_CASE("parse_document_test/document_test/erase_05")
 {
   std::string const doc = "a: { b @protect_ignore: { x: 29 } }\n"
                           "a: @erase\n";
-  auto const tbl = parse_document(doc);
-  BOOST_TEST(tbl.empty());
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto const tbl = parse(doc);
+      CHECK(tbl.empty());
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(erase_06)
+TEST_CASE("parse_document_test/document_test/erase_06")
 {
   std::string const doc = "a: { b @protect_ignore: { x: 29 } }\n"
                           "a.b: @erase\n";
-  auto tbl = parse_document(doc);
-  BOOST_TEST(tbl.get<std::size_t>("a.b.x") == 29ul);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto tbl = parse(doc);
+      CHECK(tbl.get<std::size_t>("a.b.x") == 29ul);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(erase_07)
+TEST_CASE("parse_document_test/document_test/erase_07")
 {
   std::string const doc = "a: { b @protect_ignore: { x: 29 } }\n"
                           "a.b.x: @erase\n";
-  auto tbl = parse_document(doc);
-  BOOST_TEST(tbl.get<std::size_t>("a.b.x") == 29ul);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto tbl = parse(doc);
+      CHECK(tbl.get<std::size_t>("a.b.x") == 29ul);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(erase_08)
+TEST_CASE("parse_document_test/document_test/erase_08")
 {
   std::string const doc = "a: { b @protect_ignore: { c: { x: 29 } } }\n"
                           "a.b.c: @erase\n";
-  auto tbl = parse_document(doc);
-  BOOST_TEST(tbl.get<std::size_t>("a.b.c.x") == 29ul);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto tbl = parse(doc);
+      CHECK(tbl.get<std::size_t>("a.b.c.x") == 29ul);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(erase_09)
+TEST_CASE("parse_document_test/document_test/erase_09")
 {
   std::string const doc = "a: { b @protect_error: { c: { x: 29 } } }\n"
                           "a.b.c: @erase\n";
-  PV_EXCEPTION;
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      PV_EXCEPTION;
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(erase_10)
+TEST_CASE("parse_document_test/document_test/erase_10")
 {
   std::string const doc = "a: { b @protect_error: { c: { x: 29 } } }\n"
                           "a.b: @erase\n";
-  PV_EXCEPTION;
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      PV_EXCEPTION;
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(erase_11)
+TEST_CASE("parse_document_test/document_test/erase_11")
 {
   std::string const doc = "a: { b @protect_error: { x: 29 } }\n"
                           "a: @erase\n";
-  auto const tbl = parse_document(doc);
-  BOOST_TEST(tbl.empty());
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto const tbl = parse(doc);
+      CHECK(tbl.empty());
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(protect_local_01)
+TEST_CASE("parse_document_test/document_test/protect_local_01")
 {
   std::string const doc = "a @protect_ignore: 42\n"
                           "b: @local::a\n";
-  auto tbl = parse_document(doc);
-  BOOST_TEST(tbl.find("b").protection == Protection::NONE);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto tbl = parse(doc);
+      CHECK(tbl.find("b").protection == Protection::NONE);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(protect_local_02)
+TEST_CASE("parse_document_test/document_test/protect_local_02")
 {
   std::string const doc = "a @protect_error: 42\n"
                           "b: 43\n"
                           "b: @local::a\n";
-  auto tbl = parse_document(doc);
-  BOOST_TEST(tbl.get<std::size_t>("b") == 42ul);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto tbl = parse(doc);
+      CHECK(tbl.get<std::size_t>("b") == 42ul);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(protect_local_03)
+TEST_CASE("parse_document_test/document_test/protect_local_03")
 {
   std::string const doc = "a @protect_ignore: 42\n"
                           "b: @local::a\n"
                           "b: @erase\n"
                           "b: 43\n";
-  auto tbl = parse_document(doc);
-  BOOST_TEST(tbl.get<std::size_t>("b") == 43ul);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto tbl = parse(doc);
+      CHECK(tbl.get<std::size_t>("b") == 43ul);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(protect_local_04)
+TEST_CASE("parse_document_test/document_test/protect_local_04")
 {
   std::string const doc = "a @protect_error: 42\n"
                           "b: @local::a\n"
                           "b: 43\n";
-  auto tbl = parse_document(doc);
-  BOOST_TEST(tbl.get<std::size_t>("b") == 43ul);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto tbl = parse(doc);
+      CHECK(tbl.get<std::size_t>("b") == 43ul);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(protect_local_05)
+TEST_CASE("parse_document_test/document_test/protect_local_05")
 {
   std::string const doc = "BEGIN_PROLOG\n"
                           "x @protect_ignore: 27\n"
@@ -797,12 +1158,17 @@ BOOST_AUTO_TEST_CASE(protect_local_05)
                           "END_PROLOG\n"
                           "a: @local::a\n"
                           "a.b.x: 29\n";
-  auto tbl = parse_document(doc);
-  BOOST_TEST(tbl.get<std::size_t>("a.b.x") == 29ul);
-  BOOST_TEST(tbl.find("a.b.x").protection == Protection::NONE);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto tbl = parse(doc);
+      CHECK(tbl.get<std::size_t>("a.b.x") == 29ul);
+      CHECK(tbl.find("a.b.x").protection == Protection::NONE);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(protect_local_06)
+TEST_CASE("parse_document_test/document_test/protect_local_06")
 {
   std::string const doc = "BEGIN_PROLOG\n"
                           "x @protect_ignore: 27\n"
@@ -810,10 +1176,15 @@ BOOST_AUTO_TEST_CASE(protect_local_06)
                           "END_PROLOG\n"
                           "a @protect_error: @local::a\n"
                           "a.b.x: 29\n";
-  PV_EXCEPTION;
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      PV_EXCEPTION;
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(protect_local_07)
+TEST_CASE("parse_document_test/document_test/protect_local_07")
 {
   std::string const doc = "BEGIN_PROLOG\n"
                           "x @protect_ignore: 27\n"
@@ -821,10 +1192,15 @@ BOOST_AUTO_TEST_CASE(protect_local_07)
                           "END_PROLOG\n"
                           "a @protect_ignore: @local::a\n"
                           "a.b.x: 29\n";
-  auto tbl = parse_document(doc);
-  BOOST_TEST(tbl.get<std::size_t>("a.b.x") == 27ul);
-  BOOST_TEST(tbl.find("a.b.x").protection == Protection::NONE);
-  BOOST_TEST(tbl.find("a").protection == Protection::PROTECT_IGNORE);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      auto tbl = parse(doc);
+      CHECK(tbl.get<std::size_t>("a.b.x") == 27ul);
+      CHECK(tbl.find("a.b.x").protection == Protection::NONE);
+      CHECK(tbl.find("a").protection == Protection::PROTECT_IGNORE);
+    }
+  }
 }
 
 namespace {
@@ -846,19 +1222,25 @@ namespace {
 }
 
 #define PARSE_ERROR(line, charpos)                                             \
-  BOOST_CHECK_EXCEPTION(                                                       \
-    parse_document(doc),                                                       \
+  CHECK_THROWS_MATCHES(                                                        \
+    parse(doc),                                                                \
     fhicl::exception,                                                          \
-    std::bind(&is_parse_error_at, std::placeholders::_1, line, charpos));
+    Catch::Matchers::Predicate<fhicl::exception>(                              \
+      std::bind(&is_parse_error_at, std::placeholders::_1, line, charpos)));
 
-BOOST_AUTO_TEST_CASE(bad_par_01)
+TEST_CASE("parse_document_test/document_test/bad_par_01")
 {
   std::string const doc = "x: 26\n"
                           "a 36\n";
-  PARSE_ERROR(2, 1);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      PARSE_ERROR(2, 1);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(bad_par_02)
+TEST_CASE("parse_document_test/document_test/bad_par_02")
 {
   std::string const doc = "BEGIN_PROLOG\n"
                           "x: 26\n"
@@ -866,16 +1248,44 @@ BOOST_AUTO_TEST_CASE(bad_par_02)
                           "END_PROLOG\n"
                           "y: 26\n"
                           "b 36\n";
-  PARSE_ERROR(6, 1);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      PARSE_ERROR(6, 1);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_CASE(bad_prolog)
+TEST_CASE("parse_document_test/document_test/bad_prolog")
 {
   std::string const doc = "BEGIN_PROLOG\n"
                           "x: 26\n"
                           "a 36\n"
                           "END_PROLOG\n";
-  PARSE_ERROR(3, 1);
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      PARSE_ERROR(3, 1);
+    }
+  }
 }
 
-BOOST_AUTO_TEST_SUITE_END()
+TEST_CASE("parse_document_test/document_test/parse_error_source_excerpt")
+{
+  std::string const doc = "x: 26\n"
+                          "  a 36\n";
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    {
+      INFO("parser: " << name);
+      CHECK_THROWS_MATCHES(
+        parse(doc),
+        fhicl::exception,
+        Catch::Matchers::Predicate<fhicl::exception>(
+          [](fhicl::exception const& e) {
+            std::string const message = e.what();
+            return is_parse_error_at(e, 2, 3) &&
+                   message.find("    a 36\n    ^") != std::string::npos;
+          }));
+    }
+  }
+}

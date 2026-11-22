@@ -57,7 +57,7 @@ foreach (test IN ITEMS
     searchAllowedConfiguration_t
     table_insertionOperator_t
 )
-  cet_test(${test} USE_BOOST_UNIT LIBRARIES PRIVATE fhiclcpp::types fhiclcpp::fhiclcpp)
+  cet_test(${test} USE_CATCH2_MAIN LIBRARIES PRIVATE fhiclcpp::types fhiclcpp::fhiclcpp)
 endforeach()
 
 foreach (test IN ITEMS
@@ -84,15 +84,16 @@ foreach (test IN ITEMS
     tableAs_t
     tupleAs_t
 )
-  cet_test(${test} USE_BOOST_UNIT LIBRARIES PRIVATE fhiclcpp::types
+  cet_test(${test} USE_CATCH2_MAIN LIBRARIES PRIVATE fhiclcpp::types
     DATAFILES "${test}.fcl"
   )
 endforeach()
 
-cet_test(conditional_t USE_BOOST_UNIT
+cet_test(conditional_t USE_CATCH2_MAIN
   LIBRARIES PRIVATE fhiclcpp::types fhiclcpp::fhiclcpp
   REF "${CMAKE_CURRENT_SOURCE_DIR}/conditional_t-ref.txt"
   OUTPUT_FILTERS cetlib::filter-output
+  TEST_ARGS --rng-seed 1
   DATAFILES cond_01_t.fcl cond_02_t.fcl cond_03_t.fcl
 )
 
@@ -159,3 +160,10 @@ foreach (bad_test IN ITEMS
     TEST_PROPERTIES PASS_REGULAR_EXPRESSION "${test_exp_tuple}"
   )
 endforeach()
+
+# Clang words constraint failures differently from GCC, so match its diagnostics.
+if (CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+  set_tests_properties(bad_tuple_delegated_t bad_tuple_op_atom_t bad_tuple_op_delegated_t bad_tuple_op_sequence_t bad_tuple_op_table_as_t bad_tuple_op_table_t bad_tuple_op_tuple_as_t bad_tuple_op_tuple_t bad_tuple_table_frag_t bad_op_tuple_delegated_t bad_op_tuple_op_atom_t bad_op_tuple_op_delegated_t bad_op_tuple_op_sequence_t bad_op_tuple_op_table_as_t bad_op_tuple_op_table_t bad_op_tuple_op_tuple_as_t bad_op_tuple_op_tuple_t bad_op_tuple_table_frag_t
+    PROPERTIES PASS_REGULAR_EXPRESSION
+    "error:.*(evaluated to false|constraints not satisfied|not satisfied|no matching)")
+endif()

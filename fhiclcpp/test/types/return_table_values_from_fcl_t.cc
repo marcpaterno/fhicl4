@@ -7,9 +7,9 @@
 //
 // ======================================================================
 
-#define BOOST_TEST_MODULE (return table values from fcl)
 
-#include "boost/test/unit_test.hpp"
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/catch_approx.hpp>
 
 #include "fhiclcpp/types/Atom.h"
 #include "fhiclcpp/types/Sequence.h"
@@ -108,27 +108,26 @@ namespace {
 }
 
 // provide use of 'Table<Configuration> config'
-BOOST_FIXTURE_TEST_SUITE(values_from_fcl, Fixture)
 
 // [14] Table<S>
-BOOST_AUTO_TEST_CASE(table_t)
+TEST_CASE_METHOD(Fixture, "return_table_values_from_fcl_t/values_from_fcl/table_t")
 {
   RefS ref(4, 3, 6, 8, "something", false);
-  BOOST_TEST(config().table() == ref);
+  CHECK(config().table() == ref);
 }
 
 // [15] Sequence< Table<S> >
-BOOST_AUTO_TEST_CASE(table_in_seq_t)
+TEST_CASE_METHOD(Fixture, "return_table_values_from_fcl_t/values_from_fcl/table_in_seq_t")
 {
   auto ref = {RefS{0, 10, 100, 0, "something0", true}};
   auto it = ref.begin();
 
   for (auto const& table : config().vecOfTable())
-    BOOST_TEST(table == *it++);
+    CHECK(table == *it++);
 }
 
 // [16] Sequence< Table<S>,2 >
-BOOST_AUTO_TEST_CASE(table_in_seq_2_t)
+TEST_CASE_METHOD(Fixture, "return_table_values_from_fcl_t/values_from_fcl/table_in_seq_2_t")
 {
   auto ref = {RefS{0, 10, 100, 0, "array0", true},
               RefS{1, 11, 101, 1, "array1", true}};
@@ -136,56 +135,56 @@ BOOST_AUTO_TEST_CASE(table_in_seq_2_t)
   auto it = ref.begin();
 
   for (auto const& table : config().arrOfTable())
-    BOOST_TEST(table == *it++);
+    CHECK(table == *it++);
 }
 
 // [17] Tuple< Table<S>, U... >
-BOOST_AUTO_TEST_CASE(table_in_tuple_t)
+TEST_CASE_METHOD(Fixture, "return_table_values_from_fcl_t/values_from_fcl/table_in_tuple_t")
 {
   RefS ref{3, 13, 103, 3, "tup0", true};
-  BOOST_TEST(config().tupWithTable.get<0>() == ref);
-  BOOST_TEST(config().tupWithTable.get<1>() == 981);
-  BOOST_TEST(config().tupWithTable.get<2>() == 581.1, tolerance);
+  CHECK(config().tupWithTable.get<0>() == ref);
+  CHECK(config().tupWithTable.get<1>() == 981);
+  CHECK(config().tupWithTable.get<2>() == Catch::Approx(581.1).epsilon(tolerance));
 }
 
 // [18] Tuple< Sequence< Table<S> >, U... >
-BOOST_AUTO_TEST_CASE(vec_table_in_tuple_t)
+TEST_CASE_METHOD(Fixture, "return_table_values_from_fcl_t/values_from_fcl/vec_table_in_tuple_t")
 {
   auto ref = {RefS{4, 14, 104, 4, "tup0", true}};
   auto it = ref.begin();
   for (auto const& table : config().tupWithVecTable.get<0>())
-    BOOST_TEST(table == *it++);
-  BOOST_TEST(config().tupWithVecTable.get<1>() == 345);
-  BOOST_TEST(config().tupWithVecTable.get<2>() == 234.14, tolerance);
+    CHECK(table == *it++);
+  CHECK(config().tupWithVecTable.get<1>() == 345);
+  CHECK(config().tupWithVecTable.get<2>() == Catch::Approx(234.14).epsilon(tolerance));
 }
 
 // [19] Tuple< Sequence< Table<S>, SZ >, U... >
-BOOST_AUTO_TEST_CASE(arr_table_in_tuple_t)
+TEST_CASE_METHOD(Fixture, "return_table_values_from_fcl_t/values_from_fcl/arr_table_in_tuple_t")
 {
   auto ref = {RefS{5, 15, 105, 5, "tup0", true},
               RefS{6, 16, 106, 6, "tup1", true}};
   auto it = ref.begin();
 
   for (auto const& table : config().tupWithArrTable.get<0>())
-    BOOST_TEST(table == *it++);
-  BOOST_TEST(config().tupWithArrTable.get<1>() == 789);
-  BOOST_TEST(config().tupWithArrTable.get<2>() == 17.06, tolerance);
+    CHECK(table == *it++);
+  CHECK(config().tupWithArrTable.get<1>() == 789);
+  CHECK(config().tupWithArrTable.get<2>() == Catch::Approx(17.06).epsilon(tolerance));
 }
 
 // [20] Sequence< Tuple< Table<S>, U... > >
-BOOST_AUTO_TEST_CASE(tup_table_in_vec_t)
+TEST_CASE_METHOD(Fixture, "return_table_values_from_fcl_t/values_from_fcl/tup_table_in_vec_t")
 {
   auto ref = RefS{7, 17, 107, 7, "tup0", true};
 
   for (auto const& tup : config().vecWithTupTable()) {
-    BOOST_TEST(std::get<0>(tup) == ref);
-    BOOST_TEST(std::get<1>(tup) == 4);
-    BOOST_TEST(std::get<2>(tup) == 1.0004, tolerance);
+    CHECK(std::get<0>(tup) == ref);
+    CHECK(std::get<1>(tup) == 4);
+    CHECK(std::get<2>(tup) == Catch::Approx(1.0004).epsilon(tolerance));
   }
 }
 
 // [21] Sequence< Tuple< Table<S>, U... >, SZ >
-BOOST_AUTO_TEST_CASE(tup_table_in_arr_t)
+TEST_CASE_METHOD(Fixture, "return_table_values_from_fcl_t/values_from_fcl/tup_table_in_arr_t")
 {
   auto ref_ts = {RefS{8, 18, 108, 8, "tup0", true},
                  RefS{9, 19, 109, 9, "tup1", true}};
@@ -197,17 +196,15 @@ BOOST_AUTO_TEST_CASE(tup_table_in_arr_t)
   auto it_ds = ref_ds.begin();
 
   for (auto const& tup : config().arrWithTupTable()) {
-    BOOST_TEST(std::get<0>(tup) == *it_ts++);
-    BOOST_TEST(std::get<1>(tup) == *it_is++);
-    BOOST_TEST(std::get<2>(tup) == *it_ds++, tolerance);
+    CHECK(std::get<0>(tup) == *it_ts++);
+    CHECK(std::get<1>(tup) == *it_is++);
+    CHECK(std::get<2>(tup) == Catch::Approx(*it_ds++).epsilon(tolerance));
   }
 }
 
 // [22] TableFragment<S>
-BOOST_AUTO_TEST_CASE(tableFragment_t)
+TEST_CASE_METHOD(Fixture, "return_table_values_from_fcl_t/values_from_fcl/tableFragment_t")
 {
   auto ref = RefS{10, 20, 200, 10, "tup", false};
-  BOOST_TEST(config().tFragment() == ref);
+  CHECK(config().tFragment() == ref);
 }
-
-BOOST_AUTO_TEST_SUITE_END()

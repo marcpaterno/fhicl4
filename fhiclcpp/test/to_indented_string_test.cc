@@ -4,9 +4,8 @@
 //
 // ======================================================================
 
-#define BOOST_TEST_MODULE (to_indented_string test)
 
-#include "boost/test/unit_test.hpp"
+#include <catch2/catch_test_macros.hpp>
 #include "fhiclcpp/ParameterSet.h"
 
 #include <numeric>
@@ -23,41 +22,40 @@ namespace {
   auto to_ind_str = [](auto const& pset) { return pset.to_indented_string(); };
 }
 
-BOOST_AUTO_TEST_SUITE(values_test)
 
-BOOST_AUTO_TEST_CASE(atoms)
+TEST_CASE("to_indented_string_test/values_test/atoms")
 {
   ParameterSet pset;
-  BOOST_TEST(pset.is_empty());
-  BOOST_TEST(to_ind_str(pset) == "");
+  CHECK(pset.is_empty());
+  CHECK(to_ind_str(pset) == "");
 
   pset.put<std::string>("a", "string1");
-  BOOST_TEST(to_ind_str(pset) == "a: \"string1\"\n");
+  CHECK(to_ind_str(pset) == "a: \"string1\"\n");
 
   pset.put<int>("b", -1234);
-  BOOST_TEST(to_ind_str(pset) == "a: \"string1\"\n"
+  CHECK(to_ind_str(pset) == "a: \"string1\"\n"
                                  "b: -1234\n");
 
   pset.put<bool>("c", false);
-  BOOST_TEST(to_ind_str(pset) == "a: \"string1\"\n"
+  CHECK(to_ind_str(pset) == "a: \"string1\"\n"
                                  "b: -1234\n"
                                  "c: false\n");
 }
 
-BOOST_AUTO_TEST_CASE(sequences)
+TEST_CASE("to_indented_string_test/values_test/sequences")
 {
   ParameterSet pset;
   pset.put<ints>("a", {});
-  BOOST_TEST(to_ind_str(pset) == "a: []\n");
+  CHECK(to_ind_str(pset) == "a: []\n");
 
   pset.put<ints>("b", {11});
-  BOOST_TEST(to_ind_str(pset) == "a: []\n"
+  CHECK(to_ind_str(pset) == "a: []\n"
                                  "b: [\n"
                                  "   11\n"
                                  "]\n");
 
   pset.put<ints>("c", {11, 12, 13});
-  BOOST_TEST(to_ind_str(pset) == "a: []\n"
+  CHECK(to_ind_str(pset) == "a: []\n"
                                  "b: [\n"
                                  "   11\n"
                                  "]\n"
@@ -68,24 +66,24 @@ BOOST_AUTO_TEST_CASE(sequences)
                                  "]\n");
 }
 
-BOOST_AUTO_TEST_CASE(tables)
+TEST_CASE("to_indented_string_test/values_test/tables")
 {
   ParameterSet pset;
 
   ParameterSet p;
   pset.put<ParameterSet>("p1", p);
-  BOOST_TEST(to_ind_str(pset) == "p1: {}\n");
+  CHECK(to_ind_str(pset) == "p1: {}\n");
 
   p.put<std::string>("a", "string1");
   pset.put<ParameterSet>("p2", p);
-  BOOST_TEST(to_ind_str(pset) == "p1: {}\n"
+  CHECK(to_ind_str(pset) == "p1: {}\n"
                                  "p2: {\n"
                                  "   a: \"string1\"\n"
                                  "}\n");
 
   p.put<int>("b", -1234);
   pset.put<ParameterSet>("p3", p);
-  BOOST_TEST(to_ind_str(pset) == "p1: {}\n"
+  CHECK(to_ind_str(pset) == "p1: {}\n"
                                  "p2: {\n"
                                  "   a: \"string1\"\n"
                                  "}\n"
@@ -96,7 +94,7 @@ BOOST_AUTO_TEST_CASE(tables)
 
   p.put<bool>("c", false);
   pset.put<ParameterSet>("p4", p);
-  BOOST_TEST(to_ind_str(pset) == "p1: {}\n"
+  CHECK(to_ind_str(pset) == "p1: {}\n"
                                  "p2: {\n"
                                  "   a: \"string1\"\n"
                                  "}\n"
@@ -111,14 +109,14 @@ BOOST_AUTO_TEST_CASE(tables)
                                  "}\n");
 }
 
-BOOST_AUTO_TEST_CASE(combo)
+TEST_CASE("to_indented_string_test/values_test/combo")
 {
   ParameterSet p;
   p.put<ints>("v", {11, 12, 13});
 
   ParameterSet pset;
   pset.put<ParameterSet>("p", p);
-  BOOST_TEST(to_ind_str(pset) == "p: {\n"
+  CHECK(to_ind_str(pset) == "p: {\n"
                                  "   v: [\n"
                                  "      11,\n"
                                  "      12,\n"
@@ -127,7 +125,7 @@ BOOST_AUTO_TEST_CASE(combo)
                                  "}\n");
 }
 
-BOOST_AUTO_TEST_CASE(sequence_printout)
+TEST_CASE("to_indented_string_test/values_test/sequence_printout")
 {
   ints v(20, 0);
   std::iota(v.begin(), v.end(), 1);
@@ -137,7 +135,7 @@ BOOST_AUTO_TEST_CASE(sequence_printout)
 
   ParameterSet pset;
   pset.put<ParameterSet>("p", p);
-  BOOST_TEST(to_ind_str(pset) == "p: {\n"
+  CHECK(to_ind_str(pset) == "p: {\n"
                                  "   v: [\n"
                                  "      1,\n"
                                  "      2,\n"
@@ -163,7 +161,7 @@ BOOST_AUTO_TEST_CASE(sequence_printout)
                                  "}\n");
 }
 
-BOOST_AUTO_TEST_CASE(nested_sequence_printout_empty)
+TEST_CASE("to_indented_string_test/values_test/nested_sequence_printout_empty")
 {
   nested_ints nested;
   ParameterSet p;
@@ -171,12 +169,12 @@ BOOST_AUTO_TEST_CASE(nested_sequence_printout_empty)
 
   ParameterSet pset;
   pset.put<ParameterSet>("p", p);
-  BOOST_TEST(to_ind_str(pset) == "p: {\n"
+  CHECK(to_ind_str(pset) == "p: {\n"
                                  "   empty: []\n"
                                  "}\n");
 }
 
-BOOST_AUTO_TEST_CASE(nested_sequence_printout)
+TEST_CASE("to_indented_string_test/values_test/nested_sequence_printout")
 {
   ints v(4, 0);
   std::iota(v.begin(), v.end(), 1);
@@ -189,7 +187,7 @@ BOOST_AUTO_TEST_CASE(nested_sequence_printout)
 
   ParameterSet pset;
   pset.put<ParameterSet>("p", p);
-  BOOST_TEST(to_ind_str(pset) == "p: {\n"
+  CHECK(to_ind_str(pset) == "p: {\n"
                                  "   nested: [\n"
                                  "      [\n"
                                  "         1,\n"
@@ -207,4 +205,3 @@ BOOST_AUTO_TEST_CASE(nested_sequence_printout)
                                  "   ]\n"
                                  "}\n");
 }
-BOOST_AUTO_TEST_SUITE_END()

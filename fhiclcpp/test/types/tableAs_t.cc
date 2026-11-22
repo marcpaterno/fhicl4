@@ -4,9 +4,9 @@
 //
 // ======================================================================
 
-#define BOOST_TEST_MODULE (tableAs test)
 
-#include "boost/test/unit_test.hpp"
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_range_equals.hpp>
 
 #include "FixtureBase.h"
 #include "fhiclcpp/types/OptionalTableAs.h"
@@ -107,31 +107,30 @@ namespace {
 }
 // provide use of 'Table<Config> config'
 
-BOOST_FIXTURE_TEST_SUITE(tableAs_test, Fixture)
 
-BOOST_AUTO_TEST_CASE(tableAs_simple)
+TEST_CASE_METHOD(Fixture, "tableAs_t/tableAs_test/tableAs_simple")
 {
   auto const mother = config().mother();
   auto const ref = Person{"Angela", 32};
-  BOOST_TEST(mother == ref);
+  CHECK(mother == ref);
 }
 
-BOOST_AUTO_TEST_CASE(tableAs_conversion)
+TEST_CASE_METHOD(Fixture, "tableAs_t/tableAs_test/tableAs_conversion")
 {
   detail::ParameterBase const& mother_pb = config().mother;
-  BOOST_TEST(mother_pb.name() == "mother");
+  CHECK(mother_pb.name() == "mother");
   detail::ParameterBase const& contact_info_pb = config().contact_info;
-  BOOST_TEST(contact_info_pb.name() == "contact_info");
+  CHECK(contact_info_pb.name() == "contact_info");
 }
 
-BOOST_AUTO_TEST_CASE(tableAs_default_simple)
+TEST_CASE_METHOD(Fixture, "tableAs_t/tableAs_test/tableAs_default_simple")
 {
   auto const father = config().father();
   auto const ref = Person{"John", 30};
-  BOOST_TEST(father == ref);
+  CHECK(father == ref);
 }
 
-BOOST_AUTO_TEST_CASE(tableAs_inSequence)
+TEST_CASE_METHOD(Fixture, "tableAs_t/tableAs_test/tableAs_inSequence")
 {
   auto const kids = config().kids();
   auto const ref = {Person{"Alice", 1},
@@ -139,15 +138,13 @@ BOOST_AUTO_TEST_CASE(tableAs_inSequence)
                     Person{"Charlie", 3},
                     Person{"Danielle", 4},
                     Person{"Edgar", 5}};
-  BOOST_TEST(kids == ref, boost::test_tools::per_element{});
+  CHECK_THAT(kids, Catch::Matchers::RangeEquals(ref));
 }
 
-BOOST_AUTO_TEST_CASE(optionalTableAs)
+TEST_CASE_METHOD(Fixture, "tableAs_t/tableAs_test/optionalTableAs")
 {
   ContactInfo info;
-  BOOST_TEST(config().contact_info(info));
+  CHECK(config().contact_info(info));
   auto const ref = ContactInfo{"123 S. 45th Ave.", "(123) 456-7890"};
-  BOOST_TEST(info == ref);
+  CHECK(info == ref);
 }
-
-BOOST_AUTO_TEST_SUITE_END()

@@ -1,6 +1,5 @@
-#define BOOST_TEST_MODULE (optionalDelegatedParameter test)
 
-#include "boost/test/unit_test.hpp"
+#include <catch2/catch_test_macros.hpp>
 
 #include "FixtureBase.h"
 #include "fhiclcpp/types/OptionalDelegatedParameter.h"
@@ -24,23 +23,20 @@ namespace {
   };
 }
 
-BOOST_FIXTURE_TEST_SUITE(optionalDelegatedParameter_t, Fixture)
 
-BOOST_AUTO_TEST_CASE(optional_delegation_check)
+TEST_CASE_METHOD(Fixture, "optionalDelegatedParameter_t/optionalDelegatedParameter_t/optional_delegation_check")
 {
   ParameterSet ps;
-  BOOST_TEST(config().dt.get_if_present(ps));
+  CHECK(config().dt.get_if_present(ps));
 
   std::vector<int> nums;
-  BOOST_TEST(config().ds.get_if_present(nums));
+  CHECK(config().ds.get_if_present(nums));
 
   std::string greeting;
-  BOOST_TEST(config().nested().nda.get_if_present(greeting));
-  BOOST_TEST(greeting == "Hello, Billy");
+  CHECK(config().nested().nda.get_if_present(greeting));
+  CHECK(greeting == "Hello, Billy");
 
   ps = ParameterSet{};
-  BOOST_TEST(not config().nested().ndt.get_if_present(ps));
-  BOOST_TEST(ps.is_empty());
+  CHECK(not config().nested().ndt.get_if_present(ps));
+  CHECK(ps.is_empty());
 }
-
-BOOST_AUTO_TEST_SUITE_END()

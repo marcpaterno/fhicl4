@@ -1,6 +1,5 @@
-#define BOOST_TEST_MODULE (database test)
 
-#include "boost/test/unit_test.hpp"
+#include <catch2/catch_test_macros.hpp>
 
 #include <string>
 #include <vector>
@@ -8,19 +7,18 @@
 #include "fhiclcpp/DatabaseSupport.h"
 #include "fhiclcpp/ParameterSet.h"
 
-BOOST_AUTO_TEST_SUITE(database_support_test)
 
-BOOST_AUTO_TEST_CASE(no_nesting)
+TEST_CASE("DatabaseSupport_t/database_support_test/no_nesting")
 {
   std::vector<std::string> records;
   std::vector<std::string> hashes;
 
-  BOOST_CHECK_NO_THROW(fhicl::decompose_fhicl("db_0.fcl", records, hashes));
-  BOOST_TEST(records.size() == hashes.size());
-  BOOST_TEST(records.size() == 1ul);
+  CHECK_NOTHROW(fhicl::decompose_fhicl("db_0.fcl", records, hashes));
+  CHECK(records.size() == hashes.size());
+  CHECK(records.size() == 1ul);
 }
 
-BOOST_AUTO_TEST_CASE(two_nested)
+TEST_CASE("DatabaseSupport_t/database_support_test/two_nested")
 {
   std::vector<std::string> records;
   std::vector<std::string> hashes;
@@ -33,12 +31,12 @@ BOOST_AUTO_TEST_CASE(two_nested)
   std::cout << "Non compact string:\n";
   std::cout << p.to_string() << std::endl;
 
-  BOOST_CHECK_NO_THROW(fhicl::decompose_fhicl("db_1.fcl", records, hashes));
-  BOOST_TEST(records.size() == hashes.size());
-  BOOST_TEST(records.size() == 3ul);
+  CHECK_NOTHROW(fhicl::decompose_fhicl("db_1.fcl", records, hashes));
+  CHECK(records.size() == hashes.size());
+  CHECK(records.size() == 3ul);
 }
 
-BOOST_AUTO_TEST_CASE(nested_vector)
+TEST_CASE("DatabaseSupport_t/database_support_test/nested_vector")
 {
   std::vector<std::string> records;
   std::vector<std::string> hashes;
@@ -48,11 +46,9 @@ BOOST_AUTO_TEST_CASE(nested_vector)
   auto const v = p.get<std::vector<fhicl::ParameterSet>>("a");
   std::cout << "\n";
   std::cout << p.to_compact_string() << std::endl;
-  BOOST_TEST(v.size() == 2ul);
+  CHECK(v.size() == 2ul);
 
-  BOOST_CHECK_NO_THROW(fhicl::decompose_fhicl("db_2.fcl", records, hashes));
-  BOOST_TEST(records.size() == hashes.size());
-  BOOST_TEST(records.size() == 3ul);
+  CHECK_NOTHROW(fhicl::decompose_fhicl("db_2.fcl", records, hashes));
+  CHECK(records.size() == hashes.size());
+  CHECK(records.size() == 3ul);
 }
-
-BOOST_AUTO_TEST_SUITE_END()

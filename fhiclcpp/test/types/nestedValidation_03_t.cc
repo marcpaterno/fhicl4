@@ -1,6 +1,5 @@
-#define BOOST_TEST_MODULE (Nested Validation)
 
-#include "boost/test/unit_test.hpp"
+#include <catch2/catch_test_macros.hpp>
 
 #include "fhiclcpp/ParameterSet.h"
 #include "fhiclcpp/types/Atom.h"
@@ -49,9 +48,8 @@ namespace {
   }
 }
 
-BOOST_AUTO_TEST_SUITE(Nested_Validation)
 
-BOOST_AUTO_TEST_CASE(GoodTuple1)
+TEST_CASE("nestedValidation_03_t/Nested_Validation/GoodTuple1")
 {
   string const good{"nested: { pars: [[A, [B]], [X, [Y, Z]]] }"s};
   std::vector<std::string> const ref1{"B"s};
@@ -59,18 +57,18 @@ BOOST_AUTO_TEST_CASE(GoodTuple1)
   std::vector<std::string> const ref3{"U"s, "V"s, "W"s};
   auto validatedConfig = validateConfig(good);
   auto const& pars = validatedConfig().nested().pars();
-  BOOST_TEST_REQUIRE(pars.size() == 2ull);
-  BOOST_TEST(std::get<0>(pars[0]) == "A"s);
-  BOOST_TEST(std::get<1>(pars[0]) == ref1);
-  BOOST_TEST(std::get<0>(pars[1]) == "X"s);
-  BOOST_TEST(std::get<1>(pars[1]) == ref2);
+  REQUIRE(pars.size() == 2ull);
+  CHECK(std::get<0>(pars[0]) == "A"s);
+  CHECK(std::get<1>(pars[0]) == ref1);
+  CHECK(std::get<0>(pars[1]) == "X"s);
+  CHECK(std::get<1>(pars[1]) == ref2);
   auto const& defaultedPars = validatedConfig().nestedWithDef().pars();
-  BOOST_TEST_REQUIRE(defaultedPars.size() == 1ull);
-  BOOST_TEST(std::get<0>(defaultedPars[0]) == "T"s);
-  BOOST_TEST(std::get<1>(defaultedPars[0]) == ref3);
+  REQUIRE(defaultedPars.size() == 1ull);
+  CHECK(std::get<0>(defaultedPars[0]) == "T"s);
+  CHECK(std::get<1>(defaultedPars[0]) == ref3);
 }
 
-BOOST_AUTO_TEST_CASE(GoodTuple2)
+TEST_CASE("nestedValidation_03_t/Nested_Validation/GoodTuple2")
 {
   string const good{"nested: { pars: [[A, [B]], [X, [Y, Z]]] }\n"s +
                     "nestedWithDef: { pars: [[M, [N, O, P, Q]], [R, [S]]] }"s};
@@ -80,46 +78,44 @@ BOOST_AUTO_TEST_CASE(GoodTuple2)
   std::vector<std::string> const ref4{"S"s};
   auto validatedConfig = validateConfig(good);
   auto const& pars = validatedConfig().nested().pars();
-  BOOST_TEST_REQUIRE(pars.size() == 2ull);
-  BOOST_TEST(std::get<0>(pars[0]) == "A"s);
-  BOOST_TEST(std::get<1>(pars[0]) == ref1);
-  BOOST_TEST(std::get<0>(pars[1]) == "X"s);
-  BOOST_TEST(std::get<1>(pars[1]) == ref2);
+  REQUIRE(pars.size() == 2ull);
+  CHECK(std::get<0>(pars[0]) == "A"s);
+  CHECK(std::get<1>(pars[0]) == ref1);
+  CHECK(std::get<0>(pars[1]) == "X"s);
+  CHECK(std::get<1>(pars[1]) == ref2);
   auto const& defaultedPars = validatedConfig().nestedWithDef().pars();
-  BOOST_TEST_REQUIRE(defaultedPars.size() == 2ull);
-  BOOST_TEST(std::get<0>(defaultedPars[0]) == "M"s);
-  BOOST_TEST(std::get<1>(defaultedPars[0]) == ref3);
-  BOOST_TEST(std::get<0>(defaultedPars[1]) == "R"s);
-  BOOST_TEST(std::get<1>(defaultedPars[1]) == ref4);
+  REQUIRE(defaultedPars.size() == 2ull);
+  CHECK(std::get<0>(defaultedPars[0]) == "M"s);
+  CHECK(std::get<1>(defaultedPars[0]) == ref3);
+  CHECK(std::get<0>(defaultedPars[1]) == "R"s);
+  CHECK(std::get<1>(defaultedPars[1]) == ref4);
 }
 
-BOOST_AUTO_TEST_CASE(BadTuple1)
+TEST_CASE("nestedValidation_03_t/Nested_Validation/BadTuple1")
 {
   string const bad{"nested: { pars: [[A], [X, [Y, Z]]] }"s};
-  BOOST_REQUIRE_THROW(validateConfig(bad), detail::validationException);
-  BOOST_TEST_REQUIRE(NameStackRegistry::empty());
+  REQUIRE_THROWS_AS(validateConfig(bad), detail::validationException);
+  REQUIRE(NameStackRegistry::empty());
 }
 
-BOOST_AUTO_TEST_CASE(BadTuple2)
+TEST_CASE("nestedValidation_03_t/Nested_Validation/BadTuple2")
 {
   string const bad{"nested: { pars: [[A]] }"s};
-  BOOST_REQUIRE_THROW(validateConfig(bad), detail::validationException);
-  BOOST_TEST_REQUIRE(NameStackRegistry::empty());
+  REQUIRE_THROWS_AS(validateConfig(bad), detail::validationException);
+  REQUIRE(NameStackRegistry::empty());
 }
 
-BOOST_AUTO_TEST_CASE(BadTuple3)
+TEST_CASE("nestedValidation_03_t/Nested_Validation/BadTuple3")
 {
   string const bad{"nested: { pars: [[A, 7]] }"s};
-  BOOST_REQUIRE_THROW(validateConfig(bad), fhicl::exception);
-  BOOST_TEST_REQUIRE(NameStackRegistry::empty());
+  REQUIRE_THROWS_AS(validateConfig(bad), fhicl::exception);
+  REQUIRE(NameStackRegistry::empty());
 }
 
-BOOST_AUTO_TEST_CASE(BadTuple4)
+TEST_CASE("nestedValidation_03_t/Nested_Validation/BadTuple4")
 {
   string const bad{"nested: { pars: [[A, [7]]] }\n"s +
                    "nestedWithDef: { pars: [[A]]}"s};
-  BOOST_REQUIRE_THROW(validateConfig(bad), detail::validationException);
-  BOOST_TEST_REQUIRE(NameStackRegistry::empty());
+  REQUIRE_THROWS_AS(validateConfig(bad), detail::validationException);
+  REQUIRE(NameStackRegistry::empty());
 }
-
-BOOST_AUTO_TEST_SUITE_END()

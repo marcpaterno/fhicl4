@@ -97,6 +97,8 @@ ostream_helpers.cc
 ostream_helpers.h
 parse.cc
 parse.h
+parse_bison.cc
+parse_bison.h
 printing_helpers.cc
 printing_helpers.h
 stdmap_shims.h
@@ -107,6 +109,8 @@ try_blocks.h
 -----
 
 Thread-safety summary by subsystem and component.
+The Bison/Flex parser was added after this summary and has not been
+independently classified here.
 
 
 Parameter File Parsing
@@ -135,8 +139,8 @@ stdmap_shims.h
 intermediate_table.cc
 intermediate_table.h
 
-// The fhicl file parser, the stream parser,
-// and the string parser.
+// The hand-written Qi parser for files, streams,
+// and strings (the behavior-reference parser).
 // Note: For greater code isolation the
 // Note: public part (top-level parsing
 // Note: for strings, files, and streams)
@@ -145,17 +149,24 @@ intermediate_table.h
 // THREADING - Not thread-safe - can modify passed value.
 parse.cc
 parse.h
-// The tokens used by the fhicl parser.
-// Used only by parse.cc
+// The alternative Bison/Flex parser and its grammar,
+// scanner, and shared driver.
+parse_bison.cc
+parse_bison.h
+fhicl_parser.yy
+fhicl_scanner.ll
+FHiCLDriver.h
+// The tokens used by the hand-written parser.
+// Used by parse.cc.
 // THREADING - Is thread-safe.
 tokens.h
 // support for the fhicl parser,
 // handles protect clauses.
-// Used only by parse.cc and tokens.h
+// Used by both parsers and tokens.h.
 // THREADING - Is thread-safe.
 binding_modifier.h
-// Support snippet mode.  (what is that?)
-// Used only by parse.cc
+// Support for the hand-written parser's snippet mode.
+// Used only by parse.cc.
 // THREADING - Is thread-safe.
 parse_shims.cc
 parse_shims.h
@@ -924,10 +935,18 @@ extended_value.h
 intermediate_table.cc
 intermediate_table.h
 
-// The fhicl file parser, the stream parser,
-// and the string parser.
+// The hand-written Qi parser for files, streams,
+// and strings (the behavior-reference parser).
 parse.cc
 parse.h
+
+// The alternative Bison/Flex parser and its grammar,
+// scanner, and shared driver.
+parse_bison.cc
+parse_bison.h
+fhicl_parser.yy
+fhicl_scanner.ll
+FHiCLDriver.h
 
 // Support snippet mode.  (what is that?)
 parse_shims.cc
@@ -1602,4 +1621,3 @@ public:
     }
 
 -----
-

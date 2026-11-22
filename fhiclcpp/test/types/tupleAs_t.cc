@@ -4,9 +4,9 @@
 //
 // ======================================================================
 
-#define BOOST_TEST_MODULE (tupleAs test)
 
-#include "boost/test/unit_test.hpp"
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_range_equals.hpp>
 
 #include "FixtureBase.h"
 #include "fhiclcpp/types/OptionalTupleAs.h"
@@ -85,32 +85,31 @@ namespace {
 }
 // provide use of 'Table<Config> config'
 
-BOOST_FIXTURE_TEST_SUITE(tupleAs_test, Fixture)
 
-BOOST_AUTO_TEST_CASE(tupleAs_simple)
+TEST_CASE_METHOD(Fixture, "tupleAs_t/tupleAs_test/tupleAs_simple")
 {
   ThreeNumbers const& tn1 = config().tn1();
-  BOOST_TEST(tn1.i_ == 1);
-  BOOST_TEST(tn1.j_ == 9);
-  BOOST_TEST(tn1.k_ == 17);
+  CHECK(tn1.i_ == 1);
+  CHECK(tn1.j_ == 9);
+  CHECK(tn1.k_ == 17);
 }
 
-BOOST_AUTO_TEST_CASE(tupleAs_default_value)
+TEST_CASE_METHOD(Fixture, "tupleAs_t/tupleAs_test/tupleAs_default_value")
 {
   ThreeNumbers const& tn2 = config().tn2();
-  BOOST_TEST(tn2.i_ == 1);
-  BOOST_TEST(tn2.j_ == 3);
-  BOOST_TEST(tn2.k_ == 5);
+  CHECK(tn2.i_ == 1);
+  CHECK(tn2.j_ == 3);
+  CHECK(tn2.k_ == 5);
 }
 
-BOOST_AUTO_TEST_CASE(tupleAs_toVector)
+TEST_CASE_METHOD(Fixture, "tupleAs_t/tupleAs_test/tupleAs_toVector")
 {
   ToVector const& v = config().toVector();
   auto const ref = {5, 10, 15, 20};
-  BOOST_TEST(v.value_ == ref, boost::test_tools::per_element{});
+  CHECK_THAT(v.value_, Catch::Matchers::RangeEquals(ref));
 }
 
-BOOST_AUTO_TEST_CASE(tupleAs_inSequence)
+TEST_CASE_METHOD(Fixture, "tupleAs_t/tupleAs_test/tupleAs_inSequence")
 {
   auto const& people = config().people();
   auto const ref = {Person{"Alice", 1},
@@ -118,14 +117,12 @@ BOOST_AUTO_TEST_CASE(tupleAs_inSequence)
                     Person{"Charlie", 3},
                     Person{"Danielle", 4},
                     Person{"Edgar", 5}};
-  BOOST_TEST(people == ref, boost::test_tools::per_element{});
+  CHECK_THAT(people, Catch::Matchers::RangeEquals(ref));
 }
 
-BOOST_AUTO_TEST_CASE(tupleAs_inSequence_2)
+TEST_CASE_METHOD(Fixture, "tupleAs_t/tupleAs_test/tupleAs_inSequence_2")
 {
   auto const& people = config().kids();
   auto const ref = {Person{"Billy", 10}, Person{"Susie", 14}};
-  BOOST_TEST(people == ref, boost::test_tools::per_element{});
+  CHECK_THAT(people, Catch::Matchers::RangeEquals(ref));
 }
-
-BOOST_AUTO_TEST_SUITE_END()

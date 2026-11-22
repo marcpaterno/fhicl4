@@ -4,9 +4,8 @@
 //
 // ======================================================================
 
-#define BOOST_TEST_MODULE (table_insertionOperator_t)
 
-#include "boost/test/unit_test.hpp"
+#include <catch2/catch_test_macros.hpp>
 
 #include "fhiclcpp/types/Atom.h"
 #include "fhiclcpp/types/OptionalTable.h"
@@ -67,38 +66,35 @@ namespace {
   }
 }
 
-BOOST_AUTO_TEST_SUITE(table_insertionOperator_test)
 
-BOOST_AUTO_TEST_CASE(simple)
+TEST_CASE("table_insertionOperator_t/table_insertionOperator_test/simple")
 {
   Table<Config> config{Name("config")};
   ostringstream oss;
   oss << config;
   auto const& test = oss.str();
   auto const& ref = reference();
-  BOOST_TEST(test == ref);
+  CHECK(test == ref);
 }
 
-BOOST_AUTO_TEST_CASE(logger)
+TEST_CASE("table_insertionOperator_t/table_insertionOperator_test/logger")
 {
   Table<Config> config{Name("config")};
   Logger logger;
   logger << config;
-  BOOST_TEST(logger.log == reference());
+  CHECK(logger.log == reference());
 
   Logger const logger2 = (Logger() << config);
-  BOOST_TEST(logger2.log == reference());
+  CHECK(logger2.log == reference());
 }
 
-BOOST_AUTO_TEST_CASE(loggerOptional)
+TEST_CASE("table_insertionOperator_t/table_insertionOperator_test/loggerOptional")
 {
   OptionalTable<Config> config{Name("config")};
   Logger logger;
   logger << config;
-  BOOST_TEST(logger.log == optional_reference());
+  CHECK(logger.log == optional_reference());
 
   Logger const logger2 = (Logger() << config);
-  BOOST_TEST(logger2.log == optional_reference());
+  CHECK(logger2.log == optional_reference());
 }
-
-BOOST_AUTO_TEST_SUITE_END()

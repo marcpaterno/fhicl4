@@ -1,5 +1,4 @@
-#define BOOST_TEST_MODULE (get via converter test)
-#include "boost/test/unit_test.hpp"
+#include <catch2/catch_test_macros.hpp>
 
 #include "cetlib/container_algorithms.h"
 #include "fhiclcpp/ParameterSet.h"
@@ -24,22 +23,19 @@ namespace {
   }
 }
 
-BOOST_AUTO_TEST_SUITE(via_test)
 
-BOOST_AUTO_TEST_CASE(via_test)
+TEST_CASE("get_via_t/via_test/via_test")
 {
   auto const config = "number: 5 "
                       "names: ['Esther', 'Julian', 'Bobby']"s;
   auto const pset = ParameterSet::make(config);
-  BOOST_TEST(pset.get<int>("number") == 5);
+  CHECK(pset.get<int>("number") == 5);
 
   auto check_value = [](int const& i) { return i == 5; };
   auto const supplied_5 = pset.get<bool, int>("number", check_value);
-  BOOST_TEST(supplied_5);
+  CHECK(supplied_5);
 
   auto const sorted_names = pset.get("names", to_sorted_names);
   std::vector const ref{"Bobby"s, "Esther"s, "Julian"s};
-  BOOST_TEST(sorted_names.names == ref);
+  CHECK(sorted_names.names == ref);
 }
-
-BOOST_AUTO_TEST_SUITE_END()

@@ -27,8 +27,6 @@ namespace {
   string const fhicl_env_var{"FHICL_FILE_PATH"};
 
   // Error categories
-  string const help{"Help"};
-  string const processing{"Processing"};
   string const config{"Configuration"};
 
   struct Help {

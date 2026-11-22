@@ -1,6 +1,6 @@
-#define BOOST_TEST_MODULE (delegatedParameter test)
 
-#include "boost/test/unit_test.hpp"
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_range_equals.hpp>
 
 #include "FixtureBase.h"
 #include "fhiclcpp/types/DelegatedParameter.h"
@@ -33,33 +33,30 @@ namespace {
     std::set<std::string> const ref{
       "everything", "everything[0]", "you", "imagine"};
     auto const& test = pset.get_all_keys();
-    BOOST_TEST(test == ref, boost::test_tools::per_element{});
+    CHECK_THAT(test, Catch::Matchers::RangeEquals(ref));
   }
 
   void
   receive_vector(std::vector<int> const& v)
   {
     std::vector const ref{1, 2, 3};
-    BOOST_TEST(v == ref);
+    CHECK(v == ref);
   }
 
   void
   receive_int(int const i)
   {
-    BOOST_TEST(i == 3);
+    CHECK(i == 3);
   }
 }
 
-BOOST_FIXTURE_TEST_SUITE(delegatedParameter_t, Fixture)
 
-BOOST_AUTO_TEST_CASE(delegation_check)
+TEST_CASE_METHOD(Fixture, "delegatedParameter_t/delegatedParameter_t/delegation_check")
 {
   receive_PSet(config().dt.get<ParameterSet>());
   receive_vector(config().ds.get<std::vector<int>>());
   receive_int(config().nested().da.get<int>());
   std::string maybe_string;
   config().nested().oda.get_if_present(maybe_string);
-  BOOST_TEST("Hello, Billy"s == maybe_string);
+  CHECK("Hello, Billy"s == maybe_string);
 }
-
-BOOST_AUTO_TEST_SUITE_END()

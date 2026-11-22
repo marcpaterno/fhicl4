@@ -1,6 +1,5 @@
-#define BOOST_TEST_MODULE (get sequence elements test)
 
-#include "boost/test/unit_test.hpp"
+#include <catch2/catch_test_macros.hpp>
 #include "fhiclcpp/ParameterSet.h"
 
 #include <vector>
@@ -20,27 +19,24 @@ SampleConfigFixture::SampleConfigFixture()
   pset = ParameterSet::make(cfg_in, policy);
 }
 
-BOOST_FIXTURE_TEST_SUITE(sampleConfig, SampleConfigFixture)
 
-BOOST_AUTO_TEST_CASE(element_lookup)
+TEST_CASE_METHOD(SampleConfigFixture, "get_sequence_elements_t/sampleConfig/element_lookup")
 {
-  BOOST_TEST(pset.get<int>("g[0]") == 1);
-  BOOST_TEST(pset.get<int>("h[0].h1") == 12);
-  BOOST_TEST(pset.get<int>("m[0]") == -1);
-  BOOST_TEST(pset.get<int>("vv[0][1]") == 2);
+  CHECK(pset.get<int>("g[0]") == 1);
+  CHECK(pset.get<int>("h[0].h1") == 12);
+  CHECK(pset.get<int>("m[0]") == -1);
+  CHECK(pset.get<int>("vv[0][1]") == 2);
 
-  BOOST_TEST(pset.get<std::string>("h[1].h2") == "h2");
+  CHECK(pset.get<std::string>("h[1].h2") == "h2");
 }
 
-BOOST_AUTO_TEST_CASE(element_container_lookup)
+TEST_CASE_METHOD(SampleConfigFixture, "get_sequence_elements_t/sampleConfig/element_container_lookup")
 {
   auto const vec0 = pset.get<std::vector<int>>("vv[0]");
   std::vector const ref0{1, 2, 3};
-  BOOST_TEST(vec0 == ref0);
+  CHECK(vec0 == ref0);
 
   auto vec1 = pset.get<std::vector<int>>("vv[1]");
   std::vector const ref1{2, 3, 4};
-  BOOST_TEST(vec1 == ref1);
+  CHECK(vec1 == ref1);
 }
-
-BOOST_AUTO_TEST_SUITE_END()

@@ -4,9 +4,9 @@
 //
 // ======================================================================
 
-#define BOOST_TEST_MODULE (keys_to_ignore)
 
-#include "boost/test/unit_test.hpp"
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_range_equals.hpp>
 
 #include "fhiclcpp/ParameterSet.h"
 #include "fhiclcpp/types/KeysToIgnore.h"
@@ -37,9 +37,8 @@ namespace {
   };
 }
 
-BOOST_AUTO_TEST_SUITE(keys_to_ignore_t)
 
-BOOST_AUTO_TEST_CASE(simple_case)
+TEST_CASE("keys_to_ignore_t/keys_to_ignore_t/simple_case")
 {
   std::string const config{"testing: \"it works\""};
   auto const pset = ParameterSet::make(config);
@@ -47,7 +46,7 @@ BOOST_AUTO_TEST_CASE(simple_case)
   test.print_allowed_configuration(std::cout);
 }
 
-BOOST_AUTO_TEST_CASE(simple_case_2)
+TEST_CASE("keys_to_ignore_t/keys_to_ignore_t/simple_case_2")
 {
   std::string const config{"testing: { if: \"it works\" }"};
   auto const pset = ParameterSet::make(config);
@@ -55,25 +54,23 @@ BOOST_AUTO_TEST_CASE(simple_case_2)
   test.print_allowed_configuration(std::cout);
 }
 
-BOOST_AUTO_TEST_CASE(template_test_1)
+TEST_CASE("keys_to_ignore_t/keys_to_ignore_t/template_test_1")
 {
   auto const& ref = Config::KeysToIgnore{}();
   auto const& test = fhicl::KeysToIgnore<Config::KeysToIgnore>{}();
-  BOOST_TEST(test == ref);
+  CHECK(test == ref);
 }
 
-BOOST_AUTO_TEST_CASE(template_test_2)
+TEST_CASE("keys_to_ignore_t/keys_to_ignore_t/template_test_2")
 {
   auto const& ref = {"a", "testing", "z"};
   auto const& test =
     fhicl::KeysToIgnore<Config::KeysToIgnore, KeysToIgnore2>{}();
-  BOOST_TEST(test == ref, boost::test_tools::per_element{});
+  CHECK_THAT(test, Catch::Matchers::RangeEquals(ref));
 }
 
-BOOST_AUTO_TEST_CASE(null_case)
+TEST_CASE("keys_to_ignore_t/keys_to_ignore_t/null_case")
 {
   auto const& test = fhicl::KeysToIgnore<>{}();
-  BOOST_TEST(test.empty());
+  CHECK(test.empty());
 }
-
-BOOST_AUTO_TEST_SUITE_END()

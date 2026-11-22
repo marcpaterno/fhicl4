@@ -1,6 +1,5 @@
-#define BOOST_TEST_MODULE (search allowed configuration test)
 
-#include "boost/test/unit_test.hpp"
+#include <catch2/catch_test_macros.hpp>
 
 #include "fhiclcpp/types/Atom.h"
 #include "fhiclcpp/types/Sequence.h"
@@ -29,28 +28,25 @@ namespace {
   };
 }
 
-BOOST_AUTO_TEST_SUITE(searchAllowedConfiguration_test)
 
-BOOST_AUTO_TEST_CASE(table_t)
+TEST_CASE("searchAllowedConfiguration_t/searchAllowedConfiguration_test/table_t")
 {
   Table<S> t{Name{"table"}};
-  BOOST_TEST(supports_key(t, "atom"));
-  BOOST_TEST(!supports_key(t, "table.atom"));
-  BOOST_TEST(!supports_key(t, "table.sequence"));
-  BOOST_TEST(supports_key(t, "sequence"));
-  BOOST_TEST(supports_key(t, "sequence[0]"));
-  BOOST_TEST(!supports_key(t, "[0]"));
-  BOOST_TEST(supports_key(t, "table2"));
-  BOOST_TEST(supports_key(t, "tuple2[0][1]"));
-  BOOST_TEST(supports_key(t, "tuple2[1]"));
+  CHECK(supports_key(t, "atom"));
+  CHECK(!supports_key(t, "table.atom"));
+  CHECK(!supports_key(t, "table.sequence"));
+  CHECK(supports_key(t, "sequence"));
+  CHECK(supports_key(t, "sequence[0]"));
+  CHECK(!supports_key(t, "[0]"));
+  CHECK(supports_key(t, "table2"));
+  CHECK(supports_key(t, "tuple2[0][1]"));
+  CHECK(supports_key(t, "tuple2[1]"));
 }
 
-BOOST_AUTO_TEST_CASE(seqInSeq_t)
+TEST_CASE("searchAllowedConfiguration_t/searchAllowedConfiguration_test/seqInSeq_t")
 {
   Sequence<Sequence<int, 2>> s{Name{"nestedSequence"}};
-  BOOST_TEST(supports_key(s, "[0]"));
-  BOOST_TEST(supports_key(s, "[0][0]"));
-  BOOST_TEST(supports_key(s, "[0][1]"));
+  CHECK(supports_key(s, "[0]"));
+  CHECK(supports_key(s, "[0][0]"));
+  CHECK(supports_key(s, "[0][1]"));
 }
-
-BOOST_AUTO_TEST_SUITE_END()

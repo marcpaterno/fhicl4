@@ -1,6 +1,5 @@
-#define BOOST_TEST_MODULE (KeyAssembler test)
 
-#include "boost/test/unit_test.hpp"
+#include <catch2/catch_test_macros.hpp>
 #include "fhiclcpp/ParameterSet.h"
 
 #include <set>
@@ -11,9 +10,8 @@ using namespace fhicl;
 
 // KeyAssembler is used by ParameterSet::get_all_keys()
 
-BOOST_AUTO_TEST_SUITE(key_assembler_test)
 
-BOOST_AUTO_TEST_CASE(t1)
+TEST_CASE("key_assembler_t/key_assembler_test/t1")
 {
   std::string const doc = "p1: {}\n"
                           "p3: {\n"
@@ -42,7 +40,5 @@ BOOST_AUTO_TEST_CASE(t1)
                     "p3.g[1]",
                     "p3.g[1].h2"};
   std::set<std::string> const sorted_ref{ref.begin(), ref.end()};
-  BOOST_TEST(sorted_keys == sorted_ref);
+  CHECK(sorted_keys == sorted_ref);
 }
-
-BOOST_AUTO_TEST_SUITE_END()

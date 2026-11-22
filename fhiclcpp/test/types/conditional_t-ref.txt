@@ -1,4 +1,4 @@
-Running 3 test cases...
+Randomness seeded to: 1
 Any parameters prefaced with '#' are optional.
 Missing parameters:
 
@@ -22,4 +22,7 @@ Missing parameters:
  -       material: <string>
  -    }
 
+
+<separator (=)>
+All tests passed (11 assertions in 3 test cases)
 

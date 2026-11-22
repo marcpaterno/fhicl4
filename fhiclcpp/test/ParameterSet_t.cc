@@ -1,8 +1,7 @@
-#define BOOST_TEST_MODULE (ParameterSet test)
 
-#include "boost/test/unit_test.hpp"
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_predicate.hpp>
 #include "fhiclcpp/ParameterSet.h"
-#include "fhiclcpp/test/boost_test_print_pset.h"
 
 #include <cstddef>
 #include <string>
@@ -23,94 +22,78 @@ SampleConfigFixture::SampleConfigFixture()
   pset = ParameterSet::make(cfg_in, policy);
 }
 
-BOOST_FIXTURE_TEST_SUITE(sampleConfig, SampleConfigFixture)
 
-BOOST_AUTO_TEST_CASE(Local)
+TEST_CASE_METHOD(SampleConfigFixture, "ParameterSet_t/sampleConfig/Local")
 {
   fhicl::ParameterSet j;
   j.put("y", -1);
   auto const orig = pset.get<fhicl::ParameterSet>("j");
-  BOOST_TEST(j == orig);
-  BOOST_TEST(orig.get<int>("y") == -1);
-  BOOST_TEST(pset.get<std::vector<int>>("m")[0] == -1);
+  CHECK(j == orig);
+  CHECK(orig.get<int>("y") == -1);
+  CHECK(pset.get<std::vector<int>>("m")[0] == -1);
   for (auto n : pset.get_names())
-    BOOST_TEST("x" != n);
+    CHECK("x" != n);
 }
 
-BOOST_AUTO_TEST_CASE(DeepInjection)
+TEST_CASE_METHOD(SampleConfigFixture, "ParameterSet_t/sampleConfig/DeepInjection")
 {
   fhicl::ParameterSet l;
   l.put("zz", -2);
   fhicl::ParameterSet k;
   k.put("l", l);
   auto const orig = pset.get<fhicl::ParameterSet>("k");
-  BOOST_TEST(k == orig);
-  BOOST_TEST(orig.get<fhicl::ParameterSet>("l").get<int>("zz") == -2);
-  BOOST_TEST(orig.get<int>("l.zz") == -2);
+  CHECK(k == orig);
+  CHECK(orig.get<fhicl::ParameterSet>("l").get<int>("zz") == -2);
+  CHECK(orig.get<int>("l.zz") == -2);
 }
 
-BOOST_AUTO_TEST_CASE(DoubleStringMismatchDefaulted)
+TEST_CASE_METHOD(SampleConfigFixture, "ParameterSet_t/sampleConfig/DoubleStringMismatchDefaulted")
 {
   std::string s;
-  BOOST_TEST(pset.get_if_present("e", s));
-  BOOST_TEST(s == "rain");
+  CHECK(pset.get_if_present("e", s));
+  CHECK(s == "rain");
 
-  try {
-    pset.get<double>("e", 2.0);
-    BOOST_FAIL("Failed to throw an exception as expected");
-  }
-  catch (fhicl::exception& e) {
-    BOOST_TEST(e.categoryCode() == type_mismatch);
-  }
-  catch (...) {
-    BOOST_FAIL("Wrong exception type thrown");
-  }
+  REQUIRE_THROWS_MATCHES(
+    pset.get<double>("e", 2.0),
+    fhicl::exception,
+    Catch::Matchers::Predicate<fhicl::exception>(
+      [](auto const& e) { return e.categoryCode() == type_mismatch; }));
 }
 
-BOOST_AUTO_TEST_CASE(DoubleStringMismatchNoDefault)
+TEST_CASE_METHOD(SampleConfigFixture, "ParameterSet_t/sampleConfig/DoubleStringMismatchNoDefault")
 {
-  try {
-    pset.get<double>("e");
-    BOOST_FAIL("Failed to throw an exception as expected");
-  }
-  catch (fhicl::exception& e) {
-    BOOST_TEST(e.categoryCode() == type_mismatch);
-  }
-  catch (...) {
-    BOOST_FAIL("Wrong exception type thrown");
-  }
+  REQUIRE_THROWS_MATCHES(
+    pset.get<double>("e"),
+    fhicl::exception,
+    Catch::Matchers::Predicate<fhicl::exception>(
+      [](auto const& e) { return e.categoryCode() == type_mismatch; }));
 }
 
-BOOST_AUTO_TEST_CASE(StringSuccess)
+TEST_CASE_METHOD(SampleConfigFixture, "ParameterSet_t/sampleConfig/StringSuccess")
 {
-  BOOST_TEST("rain" == pset.get<std::string>("e"));
+  CHECK("rain" == pset.get<std::string>("e"));
 }
 
-BOOST_AUTO_TEST_CASE(NotFound)
+TEST_CASE_METHOD(SampleConfigFixture, "ParameterSet_t/sampleConfig/NotFound")
 {
-  try {
-    pset.get<double>("zz");
-    BOOST_FAIL("Failed to throw an exception as expected");
-  }
-  catch (fhicl::exception& e) {
-    BOOST_TEST(e.categoryCode() == cant_find);
-  }
-  catch (...) {
-    BOOST_FAIL("Wrong exception type thrown");
-  }
+  REQUIRE_THROWS_MATCHES(
+    pset.get<double>("zz"),
+    fhicl::exception,
+    Catch::Matchers::Predicate<fhicl::exception>(
+      [](auto const& e) { return e.categoryCode() == cant_find; }));
 }
 
-BOOST_AUTO_TEST_CASE(DeepVector)
+TEST_CASE_METHOD(SampleConfigFixture, "ParameterSet_t/sampleConfig/DeepVector")
 {
   using vv_t = std::vector<std::vector<uint32_t>>;
   vv_t vv;
-  BOOST_CHECK_NO_THROW(vv = pset.get<vv_t>("vv"));
-  BOOST_TEST(vv.front().back() == 3u);
-  BOOST_TEST(vv.back().front() == 2u);
-  BOOST_TEST(vv.back().back() == 4u);
+  CHECK_NOTHROW(vv = pset.get<vv_t>("vv"));
+  CHECK(vv.front().back() == 3u);
+  CHECK(vv.back().front() == 2u);
+  CHECK(vv.back().back() == 4u);
 }
 
-BOOST_AUTO_TEST_CASE(is_key_to)
+TEST_CASE_METHOD(SampleConfigFixture, "ParameterSet_t/sampleConfig/is_key_to")
 {
   // p1: {
   //    p2: {
@@ -130,153 +113,155 @@ BOOST_AUTO_TEST_CASE(is_key_to)
   fhicl::ParameterSet ps;
   ps.put("p", p);
 
-  BOOST_TEST(ps.is_key_to_atom("p.i"));
-  BOOST_TEST(ps.is_key_to_sequence("p.js"));
-  BOOST_TEST(ps.is_key_to_atom("p.js[2]"));
-  BOOST_TEST(ps.is_key_to_table("p.t"));
+  CHECK(ps.is_key_to_atom("p.i"));
+  CHECK(ps.is_key_to_sequence("p.js"));
+  CHECK(ps.is_key_to_atom("p.js[2]"));
+  CHECK(ps.is_key_to_table("p.t"));
 }
 
-BOOST_AUTO_TEST_CASE(put)
+TEST_CASE_METHOD(SampleConfigFixture, "ParameterSet_t/sampleConfig/put")
 {
   std::string const sval = "friendly";
   std::string const sval2 = "unfriendly";
-  BOOST_CHECK_NO_THROW(pset.put("putTest", sval));
-  BOOST_TEST(pset.get<std::string>("putTest") == sval);
-  BOOST_CHECK_EXCEPTION(
-    pset.put("putTest", sval2), fhicl::exception, [](auto const& e) {
+  CHECK_NOTHROW(pset.put("putTest", sval));
+  CHECK(pset.get<std::string>("putTest") == sval);
+  CHECK_THROWS_MATCHES(
+    pset.put("putTest", sval2),
+    fhicl::exception,
+    Catch::Matchers::Predicate<fhicl::exception>([](auto const& e) {
       return e.categoryCode() == fhicl::error::cant_insert;
-    });
+    }));
 }
 
-BOOST_AUTO_TEST_CASE(put_or_replace)
+TEST_CASE_METHOD(SampleConfigFixture, "ParameterSet_t/sampleConfig/put_or_replace")
 {
   std::string const sval = "friendly";
   std::string const sval2 = "superfriendly";
-  BOOST_CHECK_NO_THROW(pset.put_or_replace("putOrReplaceTest", sval));
-  BOOST_TEST(pset.get<std::string>("putOrReplaceTest") == sval);
-  BOOST_CHECK_NO_THROW(pset.put_or_replace("putOrReplaceTest", sval2));
-  BOOST_TEST(pset.get<std::string>("putOrReplaceTest") == sval2);
+  CHECK_NOTHROW(pset.put_or_replace("putOrReplaceTest", sval));
+  CHECK(pset.get<std::string>("putOrReplaceTest") == sval);
+  CHECK_NOTHROW(pset.put_or_replace("putOrReplaceTest", sval2));
+  CHECK(pset.get<std::string>("putOrReplaceTest") == sval2);
 }
 
-BOOST_AUTO_TEST_CASE(put_or_replace_compatible_nil)
+TEST_CASE_METHOD(SampleConfigFixture, "ParameterSet_t/sampleConfig/put_or_replace_compatible_nil")
 {
   std::string const sval = "friendly";
   std::vector<int> vval{1, 2, 3, 5, 7, 11, 13};
   fhicl::ParameterSet psval;
   psval.put("junk", 3);
-  BOOST_CHECK_NO_THROW(
+  CHECK_NOTHROW(
     pset.put_or_replace("putOrReplaceCompatibleTest")); // Nil.
-  BOOST_CHECK_NO_THROW(
+  CHECK_NOTHROW(
     pset.put_or_replace_compatible("putOrReplaceCompatibleTest", sval));
-  BOOST_TEST(pset.get<std::string>("putOrReplaceCompatibleTest") == sval);
-  BOOST_CHECK_NO_THROW(
+  CHECK(pset.get<std::string>("putOrReplaceCompatibleTest") == sval);
+  CHECK_NOTHROW(
     pset.put_or_replace("putOrReplaceCompatibleTest")); // Nil.
-  BOOST_CHECK_NO_THROW(
+  CHECK_NOTHROW(
     pset.put_or_replace_compatible("putOrReplaceCompatibleTest", vval.front()));
-  BOOST_TEST(pset.get<int>("putOrReplaceCompatibleTest") == vval.front());
-  BOOST_CHECK_NO_THROW(
+  CHECK(pset.get<int>("putOrReplaceCompatibleTest") == vval.front());
+  CHECK_NOTHROW(
     pset.put_or_replace("putOrReplaceCompatibleTest")); // Nil.
-  BOOST_CHECK_NO_THROW(
+  CHECK_NOTHROW(
     pset.put_or_replace_compatible("putOrReplaceCompatibleTest", vval));
-  BOOST_TEST(pset.get<decltype(vval)>("putOrReplaceCompatibleTest") == vval);
-  BOOST_CHECK_NO_THROW(
+  CHECK(pset.get<decltype(vval)>("putOrReplaceCompatibleTest") == vval);
+  CHECK_NOTHROW(
     pset.put_or_replace("putOrReplaceCompatibleTest")); // Nil.
-  BOOST_CHECK_NO_THROW(
+  CHECK_NOTHROW(
     pset.put_or_replace_compatible("putOrReplaceCompatibleTest", psval));
-  BOOST_TEST(pset.get<decltype(psval)>("putOrReplaceCompatibleTest") == psval);
+  CHECK(pset.get<decltype(psval)>("putOrReplaceCompatibleTest") == psval);
 }
 
-BOOST_AUTO_TEST_CASE(put_or_replace_compatible_atom)
+TEST_CASE_METHOD(SampleConfigFixture, "ParameterSet_t/sampleConfig/put_or_replace_compatible_atom")
 {
   std::string const sval = "friendly";
   std::string const sval2 = "superfriendly";
   std::vector<int> vval{1, 2, 3, 5, 7, 11, 13};
   fhicl::ParameterSet psval;
-  BOOST_CHECK_NO_THROW(
+  CHECK_NOTHROW(
     pset.put_or_replace("putOrReplaceCompatibleTest")); // Nil.
-  BOOST_CHECK_NO_THROW(
+  CHECK_NOTHROW(
     pset.put_or_replace_compatible("putOrReplaceCompatibleTest", sval));
-  BOOST_TEST(pset.get<std::string>("putOrReplaceCompatibleTest") == sval);
-  BOOST_CHECK_NO_THROW(
+  CHECK(pset.get<std::string>("putOrReplaceCompatibleTest") == sval);
+  CHECK_NOTHROW(
     pset.put_or_replace_compatible("putOrReplaceCompatibleTest", sval2));
-  BOOST_TEST(pset.get<std::string>("putOrReplaceCompatibleTest") == sval2);
-  BOOST_CHECK_EXCEPTION(
+  CHECK(pset.get<std::string>("putOrReplaceCompatibleTest") == sval2);
+  CHECK_THROWS_MATCHES(
     pset.put_or_replace_compatible("putOrReplaceCompatibleTest", vval),
     fhicl::exception,
-    [](auto const& e) {
+    Catch::Matchers::Predicate<fhicl::exception>([](auto const& e) {
       return e.categoryCode() == fhicl::error::cant_insert;
-    });
-  BOOST_CHECK_EXCEPTION(
+    }));
+  CHECK_THROWS_MATCHES(
     pset.put_or_replace_compatible("putOrReplaceCompatibleTest", psval),
     fhicl::exception,
-    [](auto const& e) {
+    Catch::Matchers::Predicate<fhicl::exception>([](auto const& e) {
       return e.categoryCode() == fhicl::error::cant_insert;
-    });
-  BOOST_CHECK_NO_THROW(
+    }));
+  CHECK_NOTHROW(
     pset.put_or_replace_compatible("putOrReplaceCompatibleTest", vval.front()));
-  BOOST_TEST(pset.get<int>("putOrReplaceCompatibleTest") == vval.front());
-  BOOST_CHECK_NO_THROW(
+  CHECK(pset.get<int>("putOrReplaceCompatibleTest") == vval.front());
+  CHECK_NOTHROW(
     pset.put_or_replace("putOrReplaceCompatibleTest")); // Nil.
 }
 
-BOOST_AUTO_TEST_CASE(put_or_replace_compatible_sequence)
+TEST_CASE_METHOD(SampleConfigFixture, "ParameterSet_t/sampleConfig/put_or_replace_compatible_sequence")
 {
   std::string const sval = "friendly";
   std::vector<int> vval{1, 2, 3, 5, 7, 11, 13};
   std::vector<int> vval2{4, 6, 8, 9, 10, 12, 14};
   fhicl::ParameterSet psval;
-  BOOST_CHECK_NO_THROW(
+  CHECK_NOTHROW(
     pset.put_or_replace("putOrReplaceCompatibleTest")); // Nil.
-  BOOST_CHECK_NO_THROW(
+  CHECK_NOTHROW(
     pset.put_or_replace_compatible("putOrReplaceCompatibleTest", vval));
-  BOOST_TEST(pset.get<decltype(vval)>("putOrReplaceCompatibleTest") == vval);
-  BOOST_CHECK_NO_THROW(
+  CHECK(pset.get<decltype(vval)>("putOrReplaceCompatibleTest") == vval);
+  CHECK_NOTHROW(
     pset.put_or_replace_compatible("putOrReplaceCompatibleTest", vval2));
-  BOOST_TEST(pset.get<decltype(vval)>("putOrReplaceCompatibleTest") == vval2);
-  BOOST_CHECK_EXCEPTION(
+  CHECK(pset.get<decltype(vval)>("putOrReplaceCompatibleTest") == vval2);
+  CHECK_THROWS_MATCHES(
     pset.put_or_replace_compatible("putOrReplaceCompatibleTest", sval),
     fhicl::exception,
-    [](auto const& e) {
+    Catch::Matchers::Predicate<fhicl::exception>([](auto const& e) {
       return e.categoryCode() == fhicl::error::cant_insert;
-    });
-  BOOST_CHECK_EXCEPTION(
+    }));
+  CHECK_THROWS_MATCHES(
     pset.put_or_replace_compatible("putOrReplaceCompatibleTest", psval),
     fhicl::exception,
-    [](auto const& e) {
+    Catch::Matchers::Predicate<fhicl::exception>([](auto const& e) {
       return e.categoryCode() == fhicl::error::cant_insert;
-    });
-  BOOST_CHECK_NO_THROW(
+    }));
+  CHECK_NOTHROW(
     pset.put_or_replace("putOrReplaceCompatibleTest")); // Nil.
 }
 
-BOOST_AUTO_TEST_CASE(put_or_replace_compatible_table)
+TEST_CASE_METHOD(SampleConfigFixture, "ParameterSet_t/sampleConfig/put_or_replace_compatible_table")
 {
   std::string const sval = "friendly";
   std::vector<int> vval{1, 2, 3, 5, 7, 11, 13};
   fhicl::ParameterSet psval, psval2;
   psval.put("junk", 3);
   psval.put("ethel", 3);
-  BOOST_CHECK_NO_THROW(
+  CHECK_NOTHROW(
     pset.put_or_replace("putOrReplaceCompatibleTest")); // Nil.
-  BOOST_CHECK_NO_THROW(
+  CHECK_NOTHROW(
     pset.put_or_replace_compatible("putOrReplaceCompatibleTest", psval));
-  BOOST_TEST(pset.get<decltype(psval)>("putOrReplaceCompatibleTest") == psval);
-  BOOST_CHECK_NO_THROW(
+  CHECK(pset.get<decltype(psval)>("putOrReplaceCompatibleTest") == psval);
+  CHECK_NOTHROW(
     pset.put_or_replace_compatible("putOrReplaceCompatibleTest", psval2));
-  BOOST_TEST(pset.get<decltype(psval)>("putOrReplaceCompatibleTest") == psval2);
-  BOOST_CHECK_EXCEPTION(
+  CHECK(pset.get<decltype(psval)>("putOrReplaceCompatibleTest") == psval2);
+  CHECK_THROWS_MATCHES(
     pset.put_or_replace_compatible("putOrReplaceCompatibleTest", sval),
     fhicl::exception,
-    [](auto const& e) {
+    Catch::Matchers::Predicate<fhicl::exception>([](auto const& e) {
       return e.categoryCode() == fhicl::error::cant_insert;
-    });
-  BOOST_CHECK_EXCEPTION(
+    }));
+  CHECK_THROWS_MATCHES(
     pset.put_or_replace_compatible("putOrReplaceCompatibleTest", vval),
     fhicl::exception,
-    [](auto const& e) {
+    Catch::Matchers::Predicate<fhicl::exception>([](auto const& e) {
       return e.categoryCode() == fhicl::error::cant_insert;
-    });
-  BOOST_CHECK_NO_THROW(
+    }));
+  CHECK_NOTHROW(
     pset.put_or_replace("putOrReplaceCompatibleTest")); // Nil.
 }
 
@@ -328,14 +313,12 @@ hex(std::string const& from)
   return result;
 }
 
-BOOST_AUTO_TEST_CASE(Custom)
+TEST_CASE_METHOD(SampleConfigFixture, "ParameterSet_t/sampleConfig/Custom")
 {
-  BOOST_TEST(pset.get<std::string>("n") == "0x123");
+  CHECK(pset.get<std::string>("n") == "0x123");
   unsigned u{};
-  BOOST_TEST(pset.get_if_present("n", u, hex));
-  BOOST_TEST(pset.get<unsigned>("n", hex) == u);
-  BOOST_TEST(pset.get<unsigned>("n", hex), (((1u) * 16u + 2u) * 16u + 3u));
-  BOOST_CHECK_THROW(pset.get_if_present("e", u, hex), std::string);
+  CHECK(pset.get_if_present("n", u, hex));
+  CHECK(pset.get<unsigned>("n", hex) == u);
+  CHECK(pset.get<unsigned>("n", hex) == (((1u) * 16u + 2u) * 16u + 3u));
+  CHECK_THROWS_AS(pset.get_if_present("e", u, hex), std::string);
 }
-
-BOOST_AUTO_TEST_SUITE_END()

@@ -1,7 +1,7 @@
-#define BOOST_TEST_MODULE (keymap test)
 
 #include "CondConfig.h"
-#include "boost/test/unit_test.hpp"
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_range_equals.hpp>
 #include "fhiclcpp/ParameterSet.h"
 #include "fhiclcpp/types/Table.h"
 #include "fhiclcpp/types/detail/validationException.h"
@@ -21,9 +21,8 @@ namespace {
   }
 }
 
-BOOST_AUTO_TEST_SUITE(types_keymap_test)
 
-BOOST_AUTO_TEST_CASE(cond_01_t)
+TEST_CASE("conditional_t/types_keymap_test/cond_01_t")
 {
   std::string const file{"cond_01_t.fcl"};
   Table<CondConfig> table{Name("pset")};
@@ -35,33 +34,31 @@ BOOST_AUTO_TEST_CASE(cond_01_t)
   }
 }
 
-BOOST_AUTO_TEST_CASE(cond_02_t)
+TEST_CASE("conditional_t/types_keymap_test/cond_02_t")
 {
   std::string const file{"cond_02_t.fcl"};
   Table<CondConfig> table{Name("pset")};
   table.validate(create_PSet(file).get<fhicl::ParameterSet>("pset"));
-  BOOST_TEST(table().flag() == false);
-  BOOST_TEST(table().num2() == 4);
-  BOOST_TEST(table().shape() == "sphere");
-  BOOST_TEST(table().sphereParams().radius() == 7);
+  CHECK(table().flag() == false);
+  CHECK(table().num2() == 4);
+  CHECK(table().shape() == "sphere");
+  CHECK(table().sphereParams().radius() == 7);
 }
 
-BOOST_AUTO_TEST_CASE(cond_03_t)
+TEST_CASE("conditional_t/types_keymap_test/cond_03_t")
 {
   std::string const file{"cond_03_t.fcl"};
   Table<CondConfig> table{Name("pset")};
   table.validate(create_PSet(file).get<fhicl::ParameterSet>("pset"));
-  BOOST_TEST(table().flag() == true);
+  CHECK(table().flag() == true);
   int number{16};
-  BOOST_TEST(table().num1(number) == false);
-  BOOST_TEST(table().shape() == "box");
+  CHECK(table().num1(number) == false);
+  CHECK(table().shape() == "box");
   auto ref = {4, 9, 2};
   auto hls = table().boxParams().halfLengths();
-  BOOST_TEST(hls() == ref, boost::test_tools::per_element{});
-  BOOST_TEST(table().boxParams().material() == "Wood");
+  CHECK_THAT(hls(), Catch::Matchers::RangeEquals(ref));
+  CHECK(table().boxParams().material() == "Wood");
   std::string name;
-  BOOST_TEST(table().boxParams().boxName(name) == true);
-  BOOST_TEST(name == "Stan");
+  CHECK(table().boxParams().boxName(name) == true);
+  CHECK(name == "Stan");
 }
-
-BOOST_AUTO_TEST_SUITE_END()

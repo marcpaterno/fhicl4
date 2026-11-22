@@ -4,8 +4,7 @@
 //
 // ======================================================================
 
-#define BOOST_TEST_MODULE (document test)
-#include "boost/test/unit_test.hpp"
+#include <catch2/catch_test_macros.hpp>
 
 #include "fhiclcpp/extended_value.h"
 #include "fhiclcpp/parse.h"
@@ -44,85 +43,82 @@ namespace {
   }
 }
 
-BOOST_AUTO_TEST_SUITE(document_test)
 
-BOOST_AUTO_TEST_CASE(symbols)
+TEST_CASE("parse_value_string_test/document_test/symbols")
 {
-  BOOST_CHECK(parse_as("@nil") == nil);
-  BOOST_CHECK(parse_as(" @nil") == nil);
-  BOOST_CHECK(parse_as(" @nil ") == nil);
-  BOOST_CHECK(parse_as(" true or false ") == failed);
-  BOOST_CHECK(parse_as(" TRUE or FALSE ") == failed);
-  BOOST_CHECK(parse_as("infinity") == "+infinity");
-  BOOST_CHECK(parse_as(" -infinity") == "-infinity");
-  BOOST_CHECK(parse_as("+ infinity") == failed);
-  BOOST_CHECK(parse_as("nil_") == dquoted("nil_"));
+  CHECK(parse_as("@nil") == nil);
+  CHECK(parse_as(" @nil") == nil);
+  CHECK(parse_as(" @nil ") == nil);
+  CHECK(parse_as(" true or false ") == failed);
+  CHECK(parse_as(" TRUE or FALSE ") == failed);
+  CHECK(parse_as("infinity") == "+infinity");
+  CHECK(parse_as(" -infinity") == "-infinity");
+  CHECK(parse_as("+ infinity") == failed);
+  CHECK(parse_as("nil_") == dquoted("nil_"));
 }
 
-BOOST_AUTO_TEST_CASE(numbers)
+TEST_CASE("parse_value_string_test/document_test/numbers")
 {
-  BOOST_CHECK(parse_as("0") == "0");
-  BOOST_CHECK(parse_as("000") == "0");
-  BOOST_CHECK(parse_as("123456") == "123456");
-  BOOST_CHECK(parse_as("1234567") == "1.234567e6");
-  BOOST_CHECK(parse_as("0.0") == "0");
-  BOOST_CHECK(parse_as("0.") == "0");
+  CHECK(parse_as("0") == "0");
+  CHECK(parse_as("000") == "0");
+  CHECK(parse_as("123456") == "123456");
+  CHECK(parse_as("1234567") == "1.234567e6");
+  CHECK(parse_as("0.0") == "0");
+  CHECK(parse_as("0.") == "0");
 
-  BOOST_CHECK(parse_as("+0") == "0");
-  BOOST_CHECK(parse_as("+000") == "0");
-  BOOST_CHECK(parse_as("+123456") == "123456");
-  BOOST_CHECK(parse_as("+1234567") == "1.234567e6");
-  BOOST_CHECK(parse_as("-0") == "0");
-  BOOST_CHECK(parse_as("-000") == "0");
-  BOOST_CHECK(parse_as("-123456") == "-123456");
-  BOOST_CHECK(parse_as("-1234567") == "-1.234567e6");
-  BOOST_CHECK(parse_as("1.23e-4") == "1.23e-4");
+  CHECK(parse_as("+0") == "0");
+  CHECK(parse_as("+000") == "0");
+  CHECK(parse_as("+123456") == "123456");
+  CHECK(parse_as("+1234567") == "1.234567e6");
+  CHECK(parse_as("-0") == "0");
+  CHECK(parse_as("-000") == "0");
+  CHECK(parse_as("-123456") == "-123456");
+  CHECK(parse_as("-1234567") == "-1.234567e6");
+  CHECK(parse_as("1.23e-4") == "1.23e-4");
 
-  BOOST_CHECK(parse_as("+0.0E0") == "0");
-  BOOST_CHECK(parse_as("+00.") == "0");
-  BOOST_CHECK(parse_as("-0e99") == "0");
-  BOOST_CHECK(parse_as("-.00") == "0");
-  BOOST_CHECK(parse_as("+123456e0") == "123456");
-  BOOST_CHECK(parse_as("+1234567e-0") == "1.234567e6");
+  CHECK(parse_as("+0.0E0") == "0");
+  CHECK(parse_as("+00.") == "0");
+  CHECK(parse_as("-0e99") == "0");
+  CHECK(parse_as("-.00") == "0");
+  CHECK(parse_as("+123456e0") == "123456");
+  CHECK(parse_as("+1234567e-0") == "1.234567e6");
 }
 
-BOOST_AUTO_TEST_CASE(everything_else)
+TEST_CASE("parse_value_string_test/document_test/everything_else")
 {
-  BOOST_CHECK(parse_as("Hello") == dquoted("Hello"));
-  BOOST_CHECK(parse_as("_123") == dquoted("_123"));
-  BOOST_CHECK(parse_as("_123Aa_") == dquoted("_123Aa_"));
-  BOOST_CHECK(parse_as("X...") == failed);
-  BOOST_CHECK(parse_as("3a4B5c") == dquoted("3a4B5c"));
-  BOOST_CHECK(parse_as("0123Aa_") == dquoted("0123Aa_"));
-  BOOST_CHECK(parse_as("9...") == failed);
-  BOOST_CHECK(parse_as("nil") == dquoted("nil"));
-  BOOST_CHECK(parse_as(R"($\d+^)") == failed);
+  CHECK(parse_as("Hello") == dquoted("Hello"));
+  CHECK(parse_as("_123") == dquoted("_123"));
+  CHECK(parse_as("_123Aa_") == dquoted("_123Aa_"));
+  CHECK(parse_as("X...") == failed);
+  CHECK(parse_as("3a4B5c") == dquoted("3a4B5c"));
+  CHECK(parse_as("0123Aa_") == dquoted("0123Aa_"));
+  CHECK(parse_as("9...") == failed);
+  CHECK(parse_as("nil") == dquoted("nil"));
+  CHECK(parse_as(R"($\d+^)") == failed);
 
-  BOOST_CHECK(parse_as(" ( 1 , 2.3 ) ") == "(1,2.3)");
-  BOOST_CHECK(parse_as(" ( infinity , -infinity ) ") ==
+  CHECK(parse_as(" ( 1 , 2.3 ) ") == "(1,2.3)");
+  CHECK(parse_as(" ( infinity , -infinity ) ") ==
               "(+infinity,-infinity)");
-  BOOST_CHECK(parse_as(dquoted("Hi, there!")) == dquoted("Hi, there!"));
-  BOOST_CHECK(parse_as(dquoted("\\t\\n")) == dquoted("\\t\\n"));
-  BOOST_CHECK(parse_as(squoted("Hi, there!")) == dquoted("Hi, there!"));
-  BOOST_CHECK(parse_as(squoted("\\t\\n")) == dquoted("\\\\t\\\\n"));
-  BOOST_CHECK(parse_as("infinityx") == dquoted("infinityx"));
-  BOOST_CHECK(parse_as(dquoted("Hi, \\\"Tom\\\"")) ==
+  CHECK(parse_as(dquoted("Hi, there!")) == dquoted("Hi, there!"));
+  CHECK(parse_as(dquoted("\\t\\n")) == dquoted("\\t\\n"));
+  CHECK(parse_as(squoted("Hi, there!")) == dquoted("Hi, there!"));
+  CHECK(parse_as(squoted("\\t\\n")) == dquoted("\\\\t\\\\n"));
+  CHECK(parse_as("infinityx") == dquoted("infinityx"));
+  CHECK(parse_as(dquoted("Hi, \\\"Tom\\\"")) ==
               dquoted("Hi, \\\"Tom\\\""));
-  BOOST_CHECK(parse_as(dquoted("@Nil")) == dquoted("@Nil"));
+  CHECK(parse_as(dquoted("@Nil")) == dquoted("@Nil"));
 
-  BOOST_CHECK(parse_as(" [1,2.3] ") == "[1,2.3]");
-  BOOST_CHECK(parse_as(" [ 1 , 2.3 ] ") == "[1,2.3]");
-  BOOST_CHECK(parse_as(" [hello,there] ") ==
+  CHECK(parse_as(" [1,2.3] ") == "[1,2.3]");
+  CHECK(parse_as(" [ 1 , 2.3 ] ") == "[1,2.3]");
+  CHECK(parse_as(" [hello,there] ") ==
               "[" + dquoted("hello") + "," + dquoted("there") + "]");
-  BOOST_CHECK(parse_as("[ hello,\nthere\t] ") ==
+  CHECK(parse_as("[ hello,\nthere\t] ") ==
               "[" + dquoted("hello") + "," + dquoted("there") + "]");
-  BOOST_CHECK(parse_as(" [ ] ") == "[]");
+  CHECK(parse_as(" [ ] ") == "[]");
 
-  BOOST_CHECK(parse_as("{ }") == "{}");
-  BOOST_CHECK(parse_as("{a : 1.2 }") == "{a:1.2}");
-  BOOST_CHECK(parse_as("{a : 1.2 b: hello}") ==
+  CHECK(parse_as("{ }") == "{}");
+  CHECK(parse_as("{a : 1.2 }") == "{a:1.2}");
+  CHECK(parse_as("{a : 1.2 b: hello}") ==
               "{a:1.2 b:" + dquoted("hello") + "}");
-  BOOST_CHECK(parse_as("{a : 3 b: 7 a: @erase}") == "{b:7}");
+  CHECK(parse_as("{a : 3 b: 7 a: @erase}") == "{b:7}");
 }
-
-BOOST_AUTO_TEST_SUITE_END()

@@ -5,9 +5,9 @@
 //
 // ======================================================================
 
-#define BOOST_TEST_MODULE (keymap test)
 
-#include "boost/test/unit_test.hpp"
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_range_equals.hpp>
 
 #include "KeyMap.h"
 #include "fhiclcpp/types/Atom.h"
@@ -20,76 +20,75 @@ using namespace fhicl;
 using namespace fhicl::detail;
 using namespace std;
 
-BOOST_AUTO_TEST_SUITE(types_keymap_test)
 
 // [1] Atom<T>
-BOOST_AUTO_TEST_CASE(one_atom_t)
+TEST_CASE("keymap_t/types_keymap_test/one_atom_t")
 {
   auto map = KeyMap::get<Atom<int>>("atom");
   auto ref = {"atom"};
-  BOOST_TEST(map == ref, boost::test_tools::per_element{});
+  CHECK_THAT(map, Catch::Matchers::RangeEquals(ref));
 }
 
 // [2] Sequence<T>
-BOOST_AUTO_TEST_CASE(one_sequence_t)
+TEST_CASE("keymap_t/types_keymap_test/one_sequence_t")
 {
   auto map = KeyMap::get<Sequence<int>>("sequence");
   auto ref = {"sequence", "sequence[0]"};
-  BOOST_TEST(map == ref, boost::test_tools::per_element{});
+  CHECK_THAT(map, Catch::Matchers::RangeEquals(ref));
 }
 
 // [3] Sequence<T,SZ>
-BOOST_AUTO_TEST_CASE(one_sequence_2_t)
+TEST_CASE("keymap_t/types_keymap_test/one_sequence_2_t")
 {
   auto map = KeyMap::get<Sequence<int, 2>>("sequence");
   auto ref = {"sequence", "sequence[0]", "sequence[1]"};
-  BOOST_TEST(map == ref, boost::test_tools::per_element{});
+  CHECK_THAT(map, Catch::Matchers::RangeEquals(ref));
 }
 
 // [4] Tuple<T...>
-BOOST_AUTO_TEST_CASE(one_tuple_t)
+TEST_CASE("keymap_t/types_keymap_test/one_tuple_t")
 {
   auto map = KeyMap::get<Tuple<int, double, bool>>("tuple");
   auto ref = {"tuple", "tuple[0]", "tuple[1]", "tuple[2]"};
-  BOOST_TEST(map == ref, boost::test_tools::per_element{});
+  CHECK_THAT(map, Catch::Matchers::RangeEquals(ref));
 }
 
 // [5] Tuple< Sequence<T>, U...>
-BOOST_AUTO_TEST_CASE(seq_in_tuple_t)
+TEST_CASE("keymap_t/types_keymap_test/seq_in_tuple_t")
 {
   auto map = KeyMap::get<Tuple<Sequence<int>, double, bool>>("tuple");
   auto ref = {"tuple", "tuple[0]", "tuple[0][0]", "tuple[1]", "tuple[2]"};
-  BOOST_TEST(map == ref, boost::test_tools::per_element{});
+  CHECK_THAT(map, Catch::Matchers::RangeEquals(ref));
 }
 
 // [6] Tuple< Sequence<T,SZ>, U...>
-BOOST_AUTO_TEST_CASE(bounded_seq_in_tuple_t)
+TEST_CASE("keymap_t/types_keymap_test/bounded_seq_in_tuple_t")
 {
   auto map = KeyMap::get<Tuple<Sequence<int, 2>, double, bool>>("tuple");
   auto ref = {
     "tuple", "tuple[0]", "tuple[0][0]", "tuple[0][1]", "tuple[1]", "tuple[2]"};
-  BOOST_TEST(map == ref, boost::test_tools::per_element{});
+  CHECK_THAT(map, Catch::Matchers::RangeEquals(ref));
 }
 
 // [7] Tuple< Tuple<T...>, U...>
-BOOST_AUTO_TEST_CASE(tuple_in_tuple_t)
+TEST_CASE("keymap_t/types_keymap_test/tuple_in_tuple_t")
 {
   auto map = KeyMap::get<Tuple<Tuple<int, float>, double, bool>>("tuple");
   auto ref = {
     "tuple", "tuple[0]", "tuple[0][0]", "tuple[0][1]", "tuple[1]", "tuple[2]"};
-  BOOST_TEST(map == ref, boost::test_tools::per_element{});
+  CHECK_THAT(map, Catch::Matchers::RangeEquals(ref));
 }
 
 // [8] Sequence< Tuple<T...> >
-BOOST_AUTO_TEST_CASE(tuple_in_seq_t)
+TEST_CASE("keymap_t/types_keymap_test/tuple_in_seq_t")
 {
   auto map = KeyMap::get<Sequence<Tuple<int, float>>>("seqtuple");
   auto ref = {"seqtuple", "seqtuple[0]", "seqtuple[0][0]", "seqtuple[0][1]"};
-  BOOST_TEST(map == ref, boost::test_tools::per_element{});
+  CHECK_THAT(map, Catch::Matchers::RangeEquals(ref));
 }
 
 // [9] Sequence< Tuple<T...>, SZ >
-BOOST_AUTO_TEST_CASE(tuple_in_seq_2_t)
+TEST_CASE("keymap_t/types_keymap_test/tuple_in_seq_2_t")
 {
   auto map = KeyMap::get<Sequence<Tuple<int, float>, 2>>("seqtuple");
   auto ref = {"seqtuple",
@@ -99,36 +98,36 @@ BOOST_AUTO_TEST_CASE(tuple_in_seq_2_t)
               "seqtuple[1]",
               "seqtuple[1][0]",
               "seqtuple[1][1]"};
-  BOOST_TEST(map == ref, boost::test_tools::per_element{});
+  CHECK_THAT(map, Catch::Matchers::RangeEquals(ref));
 }
 
 // [10] Sequence< Sequence<T> >
-BOOST_AUTO_TEST_CASE(seq_in_seq_t)
+TEST_CASE("keymap_t/types_keymap_test/seq_in_seq_t")
 {
   auto map = KeyMap::get<Sequence<Sequence<int>>>("seqseq");
   auto ref = {"seqseq", "seqseq[0]", "seqseq[0][0]"};
-  BOOST_TEST(map == ref, boost::test_tools::per_element{});
+  CHECK_THAT(map, Catch::Matchers::RangeEquals(ref));
 }
 
 // [11] Sequence< Sequence<T,SZ> >
-BOOST_AUTO_TEST_CASE(seq_2_in_seq_t)
+TEST_CASE("keymap_t/types_keymap_test/seq_2_in_seq_t")
 {
   auto map = KeyMap::get<Sequence<Sequence<int, 2>>>("seqseq");
   auto ref = {"seqseq", "seqseq[0]", "seqseq[0][0]", "seqseq[0][1]"};
-  BOOST_TEST(map == ref, boost::test_tools::per_element{});
+  CHECK_THAT(map, Catch::Matchers::RangeEquals(ref));
 }
 
 // [12] Sequence< Sequence<T,SZ> >
-BOOST_AUTO_TEST_CASE(seq_in_seq_2_t)
+TEST_CASE("keymap_t/types_keymap_test/seq_in_seq_2_t")
 {
   auto map = KeyMap::get<Sequence<Sequence<int>, 2>>("seqseq");
   auto ref = {
     "seqseq", "seqseq[0]", "seqseq[0][0]", "seqseq[1]", "seqseq[1][0]"};
-  BOOST_TEST(map == ref, boost::test_tools::per_element{});
+  CHECK_THAT(map, Catch::Matchers::RangeEquals(ref));
 }
 
 // [13] Sequence< Sequence<T,SZ>, SZ >
-BOOST_AUTO_TEST_CASE(seq_2_in_seq_2_t)
+TEST_CASE("keymap_t/types_keymap_test/seq_2_in_seq_2_t")
 {
   auto map = KeyMap::get<Sequence<Sequence<int, 2>, 2>>("seqseq");
   auto ref = {"seqseq",
@@ -138,7 +137,5 @@ BOOST_AUTO_TEST_CASE(seq_2_in_seq_2_t)
               "seqseq[1]",
               "seqseq[1][0]",
               "seqseq[1][1]"};
-  BOOST_TEST(map == ref, boost::test_tools::per_element{});
+  CHECK_THAT(map, Catch::Matchers::RangeEquals(ref));
 }
-
-BOOST_AUTO_TEST_SUITE_END()

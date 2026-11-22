@@ -7,9 +7,9 @@
 //
 // ======================================================================
 
-#define BOOST_TEST_MODULE (keymap test with tables)
 
-#include "boost/test/unit_test.hpp"
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_range_equals.hpp>
 
 #include "KeyMap.h"
 #include "fhiclcpp/types/Atom.h"
@@ -32,10 +32,9 @@ namespace {
   };
 }
 
-BOOST_AUTO_TEST_SUITE(types_keymap_test)
 
 // [14] Table<S>
-BOOST_AUTO_TEST_CASE(table_t)
+TEST_CASE("keymap_table_t/types_keymap_test/table_t")
 {
   auto map = KeyMap::get<Table<S>>("table");
   auto ref = {"table",
@@ -47,11 +46,11 @@ BOOST_AUTO_TEST_CASE(table_t)
               "table.tuple[0]",
               "table.tuple[1]",
               "table.tuple[2]"};
-  BOOST_TEST(map == ref, boost::test_tools::per_element{});
+  CHECK_THAT(map, Catch::Matchers::RangeEquals(ref));
 }
 
 // [15] Sequence< Table<S> >
-BOOST_AUTO_TEST_CASE(table_in_seq_t)
+TEST_CASE("keymap_table_t/types_keymap_test/table_in_seq_t")
 {
   auto map = KeyMap::get<Sequence<Table<S>>>("seqtable");
 
@@ -65,11 +64,11 @@ BOOST_AUTO_TEST_CASE(table_in_seq_t)
               "seqtable[0].tuple[0]",
               "seqtable[0].tuple[1]",
               "seqtable[0].tuple[2]"};
-  BOOST_TEST(map == ref, boost::test_tools::per_element{});
+  CHECK_THAT(map, Catch::Matchers::RangeEquals(ref));
 }
 
 // [16] Sequence< Table<S>,2 >
-BOOST_AUTO_TEST_CASE(table_in_seq_2_t)
+TEST_CASE("keymap_table_t/types_keymap_test/table_in_seq_2_t")
 {
   auto map = KeyMap::get<Sequence<Table<S>, 2>>("seqtable");
   auto ref = {"seqtable",
@@ -91,11 +90,11 @@ BOOST_AUTO_TEST_CASE(table_in_seq_2_t)
               "seqtable[1].tuple[0]",
               "seqtable[1].tuple[1]",
               "seqtable[1].tuple[2]"};
-  BOOST_TEST(map == ref, boost::test_tools::per_element{});
+  CHECK_THAT(map, Catch::Matchers::RangeEquals(ref));
 }
 
 // [17] Tuple< Table<S>, U... >
-BOOST_AUTO_TEST_CASE(table_in_tuple_t)
+TEST_CASE("keymap_table_t/types_keymap_test/table_in_tuple_t")
 {
   auto map = KeyMap::get<Tuple<Table<S>, int, double>>("tuptable");
   auto ref = {"tuptable",
@@ -110,11 +109,11 @@ BOOST_AUTO_TEST_CASE(table_in_tuple_t)
               "tuptable[0].tuple[2]",
               "tuptable[1]",
               "tuptable[2]"};
-  BOOST_TEST(map == ref, boost::test_tools::per_element{});
+  CHECK_THAT(map, Catch::Matchers::RangeEquals(ref));
 }
 
 // [18] Tuple< Sequence< Table<S> >, U... >
-BOOST_AUTO_TEST_CASE(seqtable_in_tuple_t)
+TEST_CASE("keymap_table_t/types_keymap_test/seqtable_in_tuple_t")
 {
   auto map = KeyMap::get<Tuple<Sequence<Table<S>>, int, double>>("seqtuptable");
   auto ref = {"seqtuptable",
@@ -130,11 +129,11 @@ BOOST_AUTO_TEST_CASE(seqtable_in_tuple_t)
               "seqtuptable[0][0].tuple[2]",
               "seqtuptable[1]",
               "seqtuptable[2]"};
-  BOOST_TEST(map == ref, boost::test_tools::per_element{});
+  CHECK_THAT(map, Catch::Matchers::RangeEquals(ref));
 }
 
 // [19] Tuple< Sequence< Table<S>, SZ >, U... >
-BOOST_AUTO_TEST_CASE(seqtable_2_in_tuple_t)
+TEST_CASE("keymap_table_t/types_keymap_test/seqtable_2_in_tuple_t")
 {
   auto map =
     KeyMap::get<Tuple<Sequence<Table<S>, 2>, int, double>>("seqtuptable");
@@ -160,11 +159,11 @@ BOOST_AUTO_TEST_CASE(seqtable_2_in_tuple_t)
               "seqtuptable[0][1].tuple[2]",
               "seqtuptable[1]",
               "seqtuptable[2]"};
-  BOOST_TEST(map == ref, boost::test_tools::per_element{});
+  CHECK_THAT(map, Catch::Matchers::RangeEquals(ref));
 }
 
 // [20] Sequence< Tuple< Table<S>, U... > >
-BOOST_AUTO_TEST_CASE(tuptable_in_seq_t)
+TEST_CASE("keymap_table_t/types_keymap_test/tuptable_in_seq_t")
 {
   auto map = KeyMap::get<Sequence<Tuple<Table<S>, int, double>>>("tupseqtable");
   auto ref = {"tupseqtable",
@@ -180,11 +179,11 @@ BOOST_AUTO_TEST_CASE(tuptable_in_seq_t)
               "tupseqtable[0][0].tuple[2]",
               "tupseqtable[0][1]",
               "tupseqtable[0][2]"};
-  BOOST_TEST(map == ref, boost::test_tools::per_element{});
+  CHECK_THAT(map, Catch::Matchers::RangeEquals(ref));
 }
 
 // [21] Sequence< Tuple< Table<S>, U... >, SZ >
-BOOST_AUTO_TEST_CASE(tuptable_in_seq_2_t)
+TEST_CASE("keymap_table_t/types_keymap_test/tuptable_in_seq_2_t")
 {
   auto map =
     KeyMap::get<Sequence<Tuple<Table<S>, int, double>, 2>>("tupseqtable");
@@ -213,21 +212,21 @@ BOOST_AUTO_TEST_CASE(tuptable_in_seq_2_t)
               "tupseqtable[1][0].tuple[2]",
               "tupseqtable[1][1]",
               "tupseqtable[1][2]"};
-  BOOST_TEST(map == ref, boost::test_tools::per_element{});
+  CHECK_THAT(map, Catch::Matchers::RangeEquals(ref));
 }
 
 // [21] Sequence< Tuple< Table<S>, U... >, SZ >
-BOOST_AUTO_TEST_CASE(tablefragment_t)
+TEST_CASE("keymap_table_t/types_keymap_test/tablefragment_t")
 {
   TableFragment<S> tf;
-  BOOST_TEST(tf().test.key() == "atom");
+  CHECK(tf().test.key() == "atom");
 
   {
     KeyMap km;
     km.walk_over(tf().seq);
     auto mapseq = km.result();
     auto refseq = {"sequence", "sequence[0]", "sequence[1]"};
-    BOOST_TEST(mapseq == refseq, boost::test_tools::per_element{});
+    CHECK_THAT(mapseq, Catch::Matchers::RangeEquals(refseq));
   }
 
   {
@@ -235,8 +234,6 @@ BOOST_AUTO_TEST_CASE(tablefragment_t)
     km.walk_over(tf().tuple);
     auto maptup = km.result();
     auto reftup = {"tuple", "tuple[0]", "tuple[1]", "tuple[2]"};
-    BOOST_TEST(maptup == reftup, boost::test_tools::per_element{});
+    CHECK_THAT(maptup, Catch::Matchers::RangeEquals(reftup));
   }
 }
-
-BOOST_AUTO_TEST_SUITE_END()
