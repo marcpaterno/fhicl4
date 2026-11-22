@@ -1,6 +1,6 @@
 #include "fhiclcpp/detail/KeyAssembler.h"
-#include "cetlib/container_algorithms.h"
-
+#include <algorithm>
+#include <iterator>
 #include <sstream>
 
 using namespace fhicl;
@@ -10,7 +10,7 @@ std::string
 KeyAssembler::full_key_(name_t const& name) const
 {
   std::ostringstream os;
-  cet::copy_all(name_stack_, std::ostream_iterator<std::string>{os, "."});
+  std::ranges::copy(name_stack_, std::ostream_iterator<std::string>{os, "."});
   os << name;
   return os.str();
 }

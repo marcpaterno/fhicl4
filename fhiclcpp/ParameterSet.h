@@ -7,10 +7,10 @@
 //
 // ======================================================================
 
-#include "cetlib_except/demangle.h"
 #include "fhiclcpp/ParameterSetID.h"
 #include "fhiclcpp/coding.h"
 #include "fhiclcpp/detail/ParameterSetImplHelpers.h"
+#include "fhiclcpp/detail/demangle.h"
 #include "fhiclcpp/detail/encode_extended_value.h"
 #include "fhiclcpp/detail/print_mode.h"
 #include "fhiclcpp/detail/try_blocks.h"
@@ -29,7 +29,7 @@
 
 // ----------------------------------------------------------------------
 
-namespace cetlib {
+namespace cet {
   class filepath_maker;
 }
 
@@ -385,7 +385,7 @@ fhicl::ParameterSet::get_one_(std::string const& key) const
   catch (fhicl::exception const& e) {
     std::ostringstream errmsg;
     errmsg << "\nUnsuccessful attempt to convert FHiCL parameter '" << key
-           << "' to type '" << cet::demangle_symbol(typeid(value).name())
+           << "' to type '" << detail::demangle_symbol(typeid(value).name())
            << "'.\n\n"
            << "[Specific error:]";
     throw fhicl::exception(type_mismatch, errmsg.str(), e);
@@ -393,7 +393,7 @@ fhicl::ParameterSet::get_one_(std::string const& key) const
   catch (std::exception const& e) {
     std::ostringstream errmsg;
     errmsg << "\nUnsuccessful attempt to convert FHiCL parameter '" << key
-           << "' to type '" << cet::demangle_symbol(typeid(value).name())
+           << "' to type '" << detail::demangle_symbol(typeid(value).name())
            << "'.\n\n"
            << "[Specific error:]\n"
            << e.what() << "\n\n";

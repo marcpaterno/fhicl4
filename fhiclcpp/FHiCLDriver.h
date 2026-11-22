@@ -5,11 +5,10 @@
 //               fhicl::intermediate_table.
 // ======================================================================
 
-#include "cetlib/canonical_number.h"
-#include "cetlib/canonical_string.h"
 #include "cetlib/includer.h"
 #include "fhiclcpp/Protection.h"
 #include "fhiclcpp/detail/binding_modifier.h"
+#include "fhiclcpp/detail/canonical_value.h"
 #include "fhiclcpp/exception.h"
 #include "fhiclcpp/extended_value.h"
 #include "fhiclcpp/intermediate_table.h"
@@ -55,7 +54,7 @@ public:
   canon_num(std::string const& num)
   {
     std::string result;
-    if (cet::canonical_number(num, result))
+    if (detail::canonical_number(num, result))
       return result;
     throw exception(error::parse_error)
       << "'" << num << "' is not representable as a canonical number.";
@@ -65,7 +64,7 @@ public:
   canon_str(std::string const& str)
   {
     std::string result;
-    if (cet::canonical_string(str, result))
+    if (detail::canonical_string(str, result))
       return result;
     throw exception(error::parse_error)
       << str << " is not representable as a canonical string.\n"

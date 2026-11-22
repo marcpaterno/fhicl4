@@ -5,7 +5,6 @@
 // ======================================================================
 
 #include "fhiclcpp/ParameterSet.h"
-#include "cetlib/container_algorithms.h"
 #include "fhiclcpp/ParameterSetRegistry.h"
 #include "fhiclcpp/ParameterSetWalker.h"
 #include "fhiclcpp/detail/KeyAssembler.h"
@@ -16,7 +15,9 @@
 #include "fhiclcpp/intermediate_table.h"
 #include "fhiclcpp/parse.h"
 
+#include <algorithm>
 #include <cstddef>
+#include <iterator>
 #include <stack>
 
 using namespace fhicl;
@@ -179,7 +180,7 @@ vector<string>
 ParameterSet::get_names() const
 {
   vector<string> keys;
-  cet::transform_all(mapping_, std::back_inserter(keys), [](auto const& pr) {
+  std::ranges::transform(mapping_, std::back_inserter(keys), [](auto const& pr) {
     return pr.first;
   });
   return keys;

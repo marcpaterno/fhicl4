@@ -6,10 +6,9 @@
 
 #include "fhiclcpp/coding.h"
 
-#include "cetlib/canonical_number.h"
-#include "cetlib/canonical_string.h"
 #include "fhiclcpp/ParameterSet.h"
 #include "fhiclcpp/ParameterSetRegistry.h"
+#include "fhiclcpp/detail/canonical_value.h"
 
 #include <cstddef>
 #include <cstdlib>
@@ -155,7 +154,7 @@ fhicl::detail::encode(ldbl value)
     return encode(chopped);
 
   std::string result;
-  cet::canonical_number(lexical_cast<std::string>(value), result);
+  canonical_number(lexical_cast<std::string>(value), result);
   return result;
 }
 
@@ -169,7 +168,7 @@ fhicl::detail::decode(any const& a, std::string& result)
     throw fhicl::exception(type_mismatch, "can't obtain string from nil");
 
   if (result.size() >= 2 && result[0] == '\"' && result.end()[-1] == '\"')
-    result = cet::unescape(result.substr(1, result.size() - 2));
+    result = unescape(std::string_view{result}.substr(1, result.size() - 2));
 }
 
 void // nil

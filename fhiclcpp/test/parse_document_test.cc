@@ -8,6 +8,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_predicate.hpp>
 #include "fhiclcpp/ParameterSet.h"
+#include "fhiclcpp/exception.h"
 #include "fhiclcpp/intermediate_table.h"
 #include "fhiclcpp/parse.h"
 #include "fhiclcpp/parse_bison.h"
@@ -105,7 +106,7 @@ TEST_CASE("parse_document_test/document_test/badly_nested_document")
   for (auto const& [name, parse] : BOTH_PARSERS) {
     {
       INFO("parser: " << name);
-      CHECK_THROWS_AS(parse(document), cet::exception);
+      CHECK_THROWS_AS(parse(document), fhicl::exception);
     }
   }
 }
@@ -129,7 +130,7 @@ TEST_CASE("parse_document_test/document_test/overridden_prolog_document")
       REQUIRE_NOTHROW(pset.get<ParameterSet>("t"));
       REQUIRE(!pset.get<ParameterSet>("t").is_empty());
       CHECK(pset.get<int>("t.a") == 12);
-      CHECK_THROWS_AS(pset.get<int>("t.b"), cet::exception);
+      CHECK_THROWS_AS(pset.get<int>("t.b"), fhicl::exception);
     }
   }
 }
@@ -169,7 +170,7 @@ TEST_CASE("parse_document_test/document_test/noncontiguous_prolog")
   for (auto const& [name, parse] : BOTH_PARSERS) {
     {
       INFO("parser: " << name);
-      REQUIRE_THROWS_AS(parse(document), cet::exception);
+      REQUIRE_THROWS_AS(parse(document), fhicl::exception);
     }
   }
 }
@@ -369,7 +370,7 @@ TEST_CASE("parse_document_test/document_test/string_escaping")
   for (auto const& [name, parse] : BOTH_PARSERS) {
     {
       INFO("parser: " << name);
-      CHECK_THROWS_AS(parse(R"(x: "$\d+^")"), cet::exception);
+      CHECK_THROWS_AS(parse(R"(x: "$\d+^")"), fhicl::exception);
       CHECK_NOTHROW(parse(R"(x: "$\\d+^")"));
       CHECK_NOTHROW(parse(R"(x: '$\d+^')"));
     }
@@ -382,7 +383,7 @@ TEST_CASE("parse_document_test/document_test/bad_lookup")
   for (auto const& [name, parse] : BOTH_PARSERS) {
     {
       INFO("parser: " << name);
-      CHECK_THROWS_AS(parse(document), cet::exception);
+      CHECK_THROWS_AS(parse(document), fhicl::exception);
     }
   }
 }
@@ -396,7 +397,7 @@ TEST_CASE("parse_document_test/document_test/bad_expand_table")
   for (auto const& [name, parse] : BOTH_PARSERS) {
     {
       INFO("parser: " << name);
-      CHECK_THROWS_AS(parse(document), cet::exception);
+      CHECK_THROWS_AS(parse(document), fhicl::exception);
     }
   }
 }
@@ -410,7 +411,7 @@ TEST_CASE("parse_document_test/document_test/bad_expand_sequence")
   for (auto const& [name, parse] : BOTH_PARSERS) {
     {
       INFO("parser: " << name);
-      CHECK_THROWS_AS(parse(document), cet::exception);
+      CHECK_THROWS_AS(parse(document), fhicl::exception);
     }
   }
 }
@@ -441,9 +442,9 @@ TEST_CASE("parse_document_test/document_test/colon_spacing")
         std::string bad1{ref};
         std::string bad2{ref};
         bad1.insert(cpos, " ");
-        CHECK_THROWS_AS(parse(prolog + bad1), cet::exception);
+        CHECK_THROWS_AS(parse(prolog + bad1), fhicl::exception);
         bad2.insert(cpos + 2, " ");
-        CHECK_THROWS_AS(parse(prolog + bad2), cet::exception);
+        CHECK_THROWS_AS(parse(prolog + bad2), fhicl::exception);
       }
     }
   }

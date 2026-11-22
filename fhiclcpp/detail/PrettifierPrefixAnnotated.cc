@@ -1,9 +1,11 @@
 #include "fhiclcpp/detail/PrettifierPrefixAnnotated.h"
-#include "cetlib/container_algorithms.h"
 #include "fhiclcpp/ParameterSet.h"
 #include "fhiclcpp/coding.h"
 #include "fhiclcpp/detail/Indentation.h"
 #include "fhiclcpp/detail/printing_helpers.h"
+
+#include <algorithm>
+#include <iterator>
 
 using namespace fhicl;
 using namespace fhicl::detail;
@@ -90,7 +92,7 @@ PrettifierPrefixAnnotated::print_full_key_(name_t const& name) const
 {
   std::ostringstream os;
   os << "#KEY|";
-  cet::copy_all(name_stack_, std::ostream_iterator<std::string>{os, "."});
+  std::ranges::copy(name_stack_, std::ostream_iterator<std::string>{os, "."});
   os << name << "|";
   return os.str();
 }

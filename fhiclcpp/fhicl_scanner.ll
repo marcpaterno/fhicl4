@@ -14,7 +14,7 @@
 #include <string>
 #include <utility>
 
-#include "cetlib/canonical_number.h"
+#include "fhiclcpp/detail/canonical_value.h"
 
 /* Bison-generated header — must come before the YY_DECL below. */
 #include "fhicl_parser.tab.h"
@@ -141,7 +141,7 @@ ALNUM       [a-zA-Z_0-9]
 0[xX]{HEXDIG}+             {
                              std::string raw(yytext);
                              std::string result;
-                             if (!cet::canonical_number(raw, result)) {
+                             if (!fhicl::detail::canonical_number(raw, result)) {
                                FHICL_RESET_LOCATION;
                                REJECT;
                              }
@@ -152,7 +152,7 @@ ALNUM       [a-zA-Z_0-9]
 0[bB][01]+                 {
                              std::string raw(yytext);
                              std::string result;
-                             if (!cet::canonical_number(raw, result)) {
+                             if (!fhicl::detail::canonical_number(raw, result)) {
                                FHICL_RESET_LOCATION;
                                REJECT;
                              }
@@ -177,7 +177,7 @@ ALNUM       [a-zA-Z_0-9]
 [+-]{DIGIT}+              {
                              std::string raw(yytext);
                              std::string result;
-                             if (!cet::canonical_number(raw, result)) {
+                             if (!fhicl::detail::canonical_number(raw, result)) {
                                FHICL_RESET_LOCATION;
                                REJECT;
                              }

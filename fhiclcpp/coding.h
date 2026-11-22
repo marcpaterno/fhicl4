@@ -15,7 +15,7 @@
 //   exceptions are thrown using std::exception-derived classes since
 //   fhicl::ParameterSet::get_one_ rethrows whatever exception it
 //   receives.  If a fhicl::exception is rethrown with a
-//   fhicl::exception, then the cetlib::exception class includes two
+//   fhicl::exception, then the nested diagnostic includes two
 //   prolog/epilog statements instead of one.
 //
 // ======================================================================

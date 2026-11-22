@@ -9,9 +9,9 @@
 
 #include "boost/spirit/home/support/terminal.hpp"
 #include "boost/spirit/include/qi.hpp"
-#include "cetlib/canonical_number.h"
 #include "fhiclcpp/ParameterSetID.h"
 #include "fhiclcpp/detail/binding_modifier.h"
+#include "fhiclcpp/detail/canonical_value.h"
 
 #include <cctype>
 #include <cstddef>
@@ -136,7 +136,7 @@ namespace fhicl {
         return false;
 
       Attribute result;
-      if (!cet::canonical_number(raw, result))
+      if (!fhicl::detail::canonical_number(raw, result))
         return false;
 
       first = it;
@@ -250,7 +250,7 @@ namespace fhicl {
         return false;
 
       Attribute result;
-      if (!cet::canonical_number(raw, result))
+      if (!fhicl::detail::canonical_number(raw, result))
         return false;
 
       first = it;
@@ -365,7 +365,7 @@ namespace fhicl {
         return false;
 
       Attribute result;
-      if (!cet::canonical_number(raw, result))
+      if (!fhicl::detail::canonical_number(raw, result))
         return false;
 
       first = it;

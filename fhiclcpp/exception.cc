@@ -6,10 +6,75 @@
 
 #include "fhiclcpp/exception.h"
 
+#include <cctype>
+
 // ----------------------------------------------------------------------
 
+fhicl::exception::exception(error const code)
+  : code_{code}, categories_{codeToString(code)}
+{}
+
+fhicl::exception::exception(error const code, std::string const& message)
+  : exception{code}
+{
+  message_ << message;
+  if (!message.empty() &&
+      !std::isspace(static_cast<unsigned char>(message.back())))
+    message_ << ' ';
+}
+
+fhicl::exception::exception(error const code,
+                            std::string const& message,
+                            exception const& cause)
+  : exception{code}
+{
+  if (!message.empty())
+    message_ << message << '\n';
+  categories_.insert(
+    categories_.end(), cause.history().begin(), cause.history().end());
+  message_ << cause;
+}
+
+fhicl::exception::exception(exception const& other)
+  : std::exception{other}, code_{other.code_}, categories_{other.categories_}
+{
+  message_ << other.message_.str();
+}
+
+char const*
+fhicl::exception::what() const noexcept
+try {
+  what_ = explain_self();
+  return what_.c_str();
+}
+catch (...) {
+  return categories_.front().c_str();
+}
+
 std::string
-fhicl::detail::translate(error const code)
+fhicl::exception::explain_self() const
+{
+  auto const& label = categories_.front();
+  std::string result = "---- " + label + " BEGIN\n  ";
+  auto const body = message_.view();
+  for (std::size_t i = 0; i < body.size(); ++i) {
+    result += body[i];
+    if (body[i] == '\n' && i + 1 != body.size())
+      result += "  ";
+  }
+  if (!result.ends_with('\n'))
+    result += '\n';
+  return result + "---- " + label + " END\n";
+}
+
+std::ostream&
+fhicl::operator<<(std::ostream& os, exception const& e)
+{
+  return os << e.explain_self();
+}
+
+std::string
+fhicl::exception::codeToString(error const code)
 {
   switch (code) {
   case cant_find:

@@ -1,11 +1,11 @@
 #include "fhiclcpp/detail/ParameterSetImplHelpers.h"
 #include "boost/algorithm/string.hpp"
-#include "cetlib/container_algorithms.h"
-#include "cetlib/split_by_regex.h"
 #include "fhiclcpp/coding.h"
+#include "fhiclcpp/detail/string_helpers.h"
 #include "fhiclcpp/exception.h"
 
 #include <algorithm>
+#include <iterator>
 #include <regex>
 
 namespace {
@@ -79,13 +79,13 @@ namespace fhicl::detail {
   {
     // Split "name[0][5][1]" according to delimiters "][", "[", and "]"
     // to give {"name","0","5","1"};
-    auto tokens = cet::split_by_regex(key, reBrackets);
+    auto tokens = split_by_regex(key, reBrackets);
 
     auto const name = tokens.front();
     tokens.erase(tokens.begin());
 
     std::vector<std::size_t> indices;
-    cet::transform_all(
+    std::ranges::transform(
       tokens, std::back_inserter(indices), [](std::string const& index) {
         return std::stoul(index);
       });
