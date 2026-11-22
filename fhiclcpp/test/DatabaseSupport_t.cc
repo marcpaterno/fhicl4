@@ -1,12 +1,13 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <iostream>
 #include <string>
 #include <vector>
 
 #include "fhiclcpp/DatabaseSupport.h"
 #include "fhiclcpp/ParameterSet.h"
-
+#include "fhiclcpp/lookup_policy.h"
 
 TEST_CASE("DatabaseSupport_t/database_support_test/no_nesting")
 {
@@ -23,7 +24,7 @@ TEST_CASE("DatabaseSupport_t/database_support_test/two_nested")
   std::vector<std::string> records;
   std::vector<std::string> hashes;
 
-  cet::filepath_maker fpm;
+  fhicl::lookup_policy fpm;
   auto const p = fhicl::ParameterSet::make("db_1.fcl", fpm);
   std::cout << "\n";
   std::cout << "Compact string:\n";
@@ -41,7 +42,7 @@ TEST_CASE("DatabaseSupport_t/database_support_test/nested_vector")
   std::vector<std::string> records;
   std::vector<std::string> hashes;
 
-  cet::filepath_maker fpm;
+  fhicl::lookup_policy fpm;
   auto const p = fhicl::ParameterSet::make("db_2.fcl", fpm);
   auto const v = p.get<std::vector<fhicl::ParameterSet>>("a");
   std::cout << "\n";

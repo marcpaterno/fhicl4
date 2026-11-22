@@ -1,8 +1,8 @@
 #include "fhiclcpp/DatabaseSupport.h"
 
-#include "cetlib/filepath_maker.h"
 #include "fhiclcpp/ParameterSet.h"
 #include "fhiclcpp/ParameterSetRegistry.h"
+#include "fhiclcpp/lookup_policy.h"
 
 #include <cassert>
 
@@ -12,7 +12,7 @@ fhicl::decompose_fhicl(std::string const& filename,
                        std::vector<std::string>& hashes)
 {
   // Parse file into a ParameterSet.
-  cet::filepath_maker fpm;
+  lookup_policy fpm;
   auto const top = ParameterSet::make(filename, fpm);
   decompose_parameterset(top, records, hashes);
 }
@@ -51,7 +51,7 @@ fhicl::decompose_parameterset(fhicl::ParameterSet const& top,
 void
 fhicl::parse_file_and_fill_db(std::string const& filename, sqlite3* out)
 {
-  cet::filepath_maker fpm;
+  lookup_policy fpm;
   auto const top = ParameterSet::make(filename, fpm);
   fhicl::ParameterSetRegistry::put(top);
   fhicl::ParameterSetRegistry::exportTo(out);

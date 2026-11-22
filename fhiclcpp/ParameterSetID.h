@@ -7,10 +7,10 @@
 //
 // ======================================================================
 
-#include "cetlib/sha1.h"
 #include "fhiclcpp/fwd.h"
 
-#include <cstdlib>
+#include <array>
+#include <cstddef>
 #include <ostream>
 #include <string>
 
@@ -46,8 +46,9 @@ public:
   bool operator>=(ParameterSetID const&) const noexcept;
 
 private:
+  using digest_type = std::array<unsigned char, 20>;
   bool valid_;
-  cet::sha1::digest_t id_;
+  digest_type id_;
 
 }; // ParameterSetID
 
@@ -55,7 +56,7 @@ inline constexpr std::size_t
 fhicl::ParameterSetID::max_str_size() noexcept
 {
   // Two hex digits per byte.
-  return 2 * cet::sha1::digest_sz;
+  return 2 * digest_type{}.size();
 }
 
 // ======================================================================

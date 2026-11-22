@@ -1,39 +1,140 @@
 #include "fhiclcpp/ParameterSetRegistry.h"
 
-#include "cetlib/container_algorithms.h"
-#include "cetlib/sqlite/Transaction.h"
-#include "cetlib/sqlite/column.h"
-#include "cetlib/sqlite/create_table.h"
-#include "cetlib/sqlite/exec.h"
-#include "cetlib/sqlite/query_result.h"
-#include "cetlib/sqlite/select.h"
 #include "fhiclcpp/ParameterSetID.h"
+#include "fhiclcpp/detail/sqlite_db.h"
 #include "fhiclcpp/exception.h"
 
-#include "sqlite3.h"
-
+#include <algorithm>
 #include <cassert>
-#include <iostream>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
 
 using fhicl::detail::throwOnSQLiteFailure;
 
 std::recursive_mutex fhicl::ParameterSetRegistry::mutex_{};
 
 namespace {
+  void
+  check(sqlite3* db, int rc, int expected = SQLITE_OK)
+  {
+    if (rc != expected) {
+      throw fhicl::exception{fhicl::error::sql_error, "SQLite error:"}
+        << sqlite3_errmsg(db) << " (" << rc << ')';
+    }
+  }
+
+  void
+  createSchema(sqlite3* db, char const* ddl)
+  {
+    auto const exec = [db](char const* sql) {
+      check(db, sqlite3_exec(db, sql, nullptr, nullptr, nullptr));
+    };
+    exec("BEGIN;");
+    try {
+      exec(ddl);
+    }
+    catch (...) {
+      sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
+      throw;
+    }
+    // As before, leave a failed commit for the connection's caller to handle.
+    exec("COMMIT;");
+  }
+
   sqlite3*
   openPrimaryDB()
   {
     sqlite3* result = nullptr;
-    sqlite3_open(":memory:", &result);
-    throwOnSQLiteFailure(result);
-    using namespace cet::sqlite;
-    Transaction txn{result};
-    create_table(result,
-                 "ParameterSets",
-                 column<std::string, primary_key>{"ID"},
-                 column<std::string>{"PSetBlob"});
-    txn.commit();
-    return result;
+    auto const rc = sqlite3_open(":memory:", &result);
+    fhicl::detail::sqlite_db db{result};
+    if (!db) {
+      throwOnSQLiteFailure(result);
+    }
+    check(result, rc);
+    createSchema(
+      result,
+      "CREATE TABLE ParameterSets(ID TEXT PRIMARY KEY, PSetBlob TEXT);");
+    return db.release();
+  }
+
+  using statement = std::unique_ptr<sqlite3_stmt, decltype(&sqlite3_finalize)>;
+
+  struct reset_statement {
+    sqlite3_stmt* stmt;
+    ~reset_statement() { sqlite3_reset(stmt); }
+  };
+
+  statement
+  prepare(sqlite3* db, char const* sql)
+  {
+    sqlite3_stmt* raw = nullptr;
+    auto const rc = sqlite3_prepare_v2(db, sql, -1, &raw, nullptr);
+    statement stmt{raw, sqlite3_finalize};
+    check(db, rc);
+    return stmt;
+  }
+
+  void
+  bindText(sqlite3_stmt* stmt, int column, std::string const& text)
+  {
+    // Existing databases store the terminating NUL as part of the SQL TEXT.
+    check(sqlite3_db_handle(stmt),
+          sqlite3_bind_text64(stmt,
+                              column,
+                              text.c_str(),
+                              text.size() + 1,
+                              SQLITE_TRANSIENT,
+                              SQLITE_UTF8));
+  }
+
+  std::string
+  readText(sqlite3_stmt* stmt, int column)
+  {
+    // Legacy readers treated these values as C strings.
+    auto const* text = sqlite3_column_text(stmt, column);
+    if (!text) {
+      throw fhicl::exception{fhicl::error::sql_error, "SQLite error:"}
+        << "Unable to read ParameterSets text column " << column << '.';
+    }
+    return reinterpret_cast<char const*>(text);
+  }
+
+  std::vector<std::pair<std::string, std::string>>
+  readRows(sqlite3* db)
+  {
+    // Read the two legacy columns by position, as the old importer did.
+    auto const stmt = prepare(db, "SELECT * FROM ParameterSets;");
+    std::vector<std::pair<std::string, std::string>> rows;
+    int rc;
+    while ((rc = sqlite3_step(stmt.get())) == SQLITE_ROW) {
+      if (sqlite3_column_count(stmt.get()) != 2) {
+        throw fhicl::exception{fhicl::error::sql_error, "SQLite error:"}
+          << "Expected two columns in ParameterSets.";
+      }
+      rows.emplace_back(readText(stmt.get(), 0), readText(stmt.get(), 1));
+    }
+    check(db, rc, SQLITE_DONE);
+    return rows;
+  }
+
+  statement
+  prepareInsert(sqlite3* db)
+  {
+    // The index constraint on ID prevents duplicates.
+    return prepare(
+      db, "INSERT OR IGNORE INTO ParameterSets(ID, PSetBlob) VALUES(?, ?);");
+  }
+
+  void
+  insertRow(sqlite3_stmt* stmt, std::string const& id, std::string const& blob)
+  {
+    bindText(stmt, 1, id);
+    bindText(stmt, 2, blob);
+    auto* db = sqlite3_db_handle(stmt);
+    check(db, sqlite3_step(stmt), SQLITE_DONE);
+    check(db, sqlite3_reset(stmt));
   }
 }
 
@@ -65,18 +166,7 @@ fhicl::detail::throwOnSQLiteFailure(sqlite3* db, char* msg)
 fhicl::ParameterSetRegistry::~ParameterSetRegistry()
 {
   sqlite3_finalize(stmt_);
-  try {
-    throwOnSQLiteFailure(primaryDB_);
-  }
-  catch (fhicl::exception const& e) {
-    std::cerr << e.what() << '\n';
-  }
-  catch (...) {
-  }
-  int retcode;
-  do {
-    retcode = sqlite3_close(primaryDB_);
-  } while (retcode == SQLITE_BUSY);
+  sqlite3_close_v2(primaryDB_);
 }
 
 void
@@ -87,40 +177,10 @@ fhicl::ParameterSetRegistry::importFrom(sqlite3* db)
 
   // This does *not* cause anything new to be imported into the
   // registry itself, just its backing DB.
-  sqlite3_stmt* oStmt = nullptr;
-  sqlite3* primaryDB = instance_().primaryDB_;
-
-  // Index constraint on ID will prevent duplicates via INSERT OR IGNORE.
-  sqlite3_prepare_v2(
-    primaryDB,
-    "INSERT OR IGNORE INTO ParameterSets(ID, PSetBlob) VALUES(?, ?);",
-    -1,
-    &oStmt,
-    nullptr);
-  throwOnSQLiteFailure(primaryDB);
-
-  using namespace cet::sqlite;
-  query_result<std::string, std::string> inputPSes;
-  inputPSes << select("*").from(db, "ParameterSets");
-
-  for (auto const& [idString, psBlob] : inputPSes) {
-    sqlite3_bind_text(
-      oStmt, 1, idString.c_str(), idString.size() + 1, SQLITE_STATIC);
-    throwOnSQLiteFailure(primaryDB);
-    sqlite3_bind_text(
-      oStmt, 2, psBlob.c_str(), psBlob.size() + 1, SQLITE_STATIC);
-    throwOnSQLiteFailure(primaryDB);
-    switch (sqlite3_step(oStmt)) {
-    case SQLITE_DONE:
-      break; // OK
-    default:
-      throwOnSQLiteFailure(primaryDB);
-    }
-    sqlite3_reset(oStmt);
-    throwOnSQLiteFailure(primaryDB);
+  auto const stmt = prepareInsert(instance_().primaryDB_);
+  for (auto const& [id, blob] : readRows(db)) {
+    insertRow(stmt.get(), id, blob);
   }
-  sqlite3_finalize(oStmt);
-  throwOnSQLiteFailure(primaryDB);
 }
 
 void
@@ -129,27 +189,17 @@ fhicl::ParameterSetRegistry::exportTo(sqlite3* db)
   assert(db);
   std::lock_guard sentry{mutex_};
 
-  cet::sqlite::Transaction txn{db};
-  cet::sqlite::exec(db,
-                    "DROP TABLE IF EXISTS ParameterSets;"
-                    "CREATE TABLE ParameterSets(ID PRIMARY KEY, PSetBlob);");
-  txn.commit();
-
-  sqlite3_stmt* oStmt = nullptr;
-  sqlite3_prepare_v2(
-    db,
-    "INSERT OR IGNORE INTO ParameterSets(ID, PSetBlob) VALUES(?, ?);",
-    -1,
-    &oStmt,
-    nullptr);
-  throwOnSQLiteFailure(db);
+  createSchema(db,
+               "DROP TABLE IF EXISTS ParameterSets;"
+               "CREATE TABLE ParameterSets(ID PRIMARY KEY, PSetBlob);");
+  auto const stmt = prepareInsert(db);
 
   // Calling to_compact_string() can insert entries into the registry
   // container.  If that insertion causes a rehash, the iterators are
   // invalidated.  We therefore need to start over in that case and
   // make sure we can get through the entire list without causing a
   // rehash.
-  while (std::any_of(get().begin(), get().end(), [oStmt, db](auto const& p) {
+  while (std::any_of(get().begin(), get().end(), [&stmt](auto const& p) {
     // The rehash threshold is defined by the STL
     //    [container.requirements.unord.req.general]
     auto const current_rehash_threshold =
@@ -159,46 +209,14 @@ fhicl::ParameterSetRegistry::exportTo(sqlite3* db)
     if (get().size() > current_rehash_threshold) {
       return true;
     }
-    sqlite3_bind_text(oStmt, 1, id.c_str(), id.size() + 1, SQLITE_STATIC);
-    throwOnSQLiteFailure(db);
-    sqlite3_bind_text(
-      oStmt, 2, psBlob.c_str(), psBlob.size() + 1, SQLITE_STATIC);
-    throwOnSQLiteFailure(db);
-    switch (sqlite3_step(oStmt)) {
-    case SQLITE_DONE:
-      sqlite3_reset(oStmt);
-      throwOnSQLiteFailure(db);
-      break; // OK
-    default:
-      throwOnSQLiteFailure(db);
-    }
+    insertRow(stmt.get(), id, psBlob);
     return false;
   })) {
   }
 
-  sqlite3* const primaryDB{instance_().primaryDB_};
-  using namespace cet::sqlite;
-  query_result<std::string, std::string> regPSes;
-  regPSes << select("*").from(primaryDB, "ParameterSets");
-
-  for (auto const& [idString, psBlob] : regPSes) {
-    sqlite3_bind_text(
-      oStmt, 1, idString.c_str(), idString.size() + 1, SQLITE_STATIC);
-    throwOnSQLiteFailure(db);
-    sqlite3_bind_text(
-      oStmt, 2, psBlob.c_str(), psBlob.size() + 1, SQLITE_STATIC);
-    throwOnSQLiteFailure(db);
-    switch (sqlite3_step(oStmt)) {
-    case SQLITE_DONE:
-      sqlite3_reset(oStmt);
-      throwOnSQLiteFailure(db);
-      break; // OK
-    default:
-      throwOnSQLiteFailure(db);
-    }
+  for (auto const& [id, blob] : readRows(instance_().primaryDB_)) {
+    insertRow(stmt.get(), id, blob);
   }
-  sqlite3_finalize(oStmt);
-  throwOnSQLiteFailure(db);
 }
 
 void
@@ -206,19 +224,11 @@ fhicl::ParameterSetRegistry::stageIn()
 {
   std::lock_guard sentry{mutex_};
 
-  sqlite3* primaryDB = instance_().primaryDB_;
-  auto& registry = instance_().registry_;
-  using namespace cet::sqlite;
-  query_result<std::string, std::string> entriesToStageIn;
-  entriesToStageIn << select("*").from(primaryDB, "ParameterSets");
-
-  cet::transform_all(entriesToStageIn,
-                     std::inserter(registry, std::begin(registry)),
-                     [](auto const& row) {
-                       auto const& [idString, psBlob] = row;
-                       auto const pset = ParameterSet::make(psBlob);
-                       return std::make_pair(ParameterSetID{idString}, pset);
-                     });
+  auto& self = instance_();
+  for (auto const& [id, blob] : readRows(self.primaryDB_)) {
+    auto const pset = ParameterSet::make(blob);
+    self.registry_.emplace(ParameterSetID{id}, pset);
+  }
 }
 
 fhicl::ParameterSetRegistry::ParameterSetRegistry()
@@ -233,32 +243,25 @@ fhicl::ParameterSetRegistry::find_(ParameterSetID const& id) -> const_iterator
   if (it == registry_.cend()) {
     // Look in primary DB for this ID and its contained IDs.
     if (stmt_ == nullptr) {
-      sqlite3_prepare_v2(primaryDB_,
-                         "SELECT PSetBlob FROM ParameterSets WHERE ID = ?;",
-                         -1,
-                         &stmt_,
-                         nullptr);
-      throwOnSQLiteFailure(primaryDB_);
+      stmt_ =
+        prepare(primaryDB_, "SELECT PSetBlob FROM ParameterSets WHERE ID = ?;")
+          .release();
     }
-    auto idString = id.to_string();
-    auto result = sqlite3_bind_text(
-      stmt_, 1, idString.c_str(), idString.size() + 1, SQLITE_STATIC);
-    throwOnSQLiteFailure(primaryDB_);
-    result = sqlite3_step(stmt_);
-    switch (result) {
-    case SQLITE_ROW: // Found the ID in the DB.
+    std::string blob;
     {
-      auto const pset = ParameterSet::make(
-        reinterpret_cast<char const*>(sqlite3_column_text(stmt_, 0)));
-      // Put into the registry without triggering ParameterSet::id().
-      it = registry_.emplace(id, pset).first;
-    } break;
-    case SQLITE_DONE:
-      break; // Not here.
-    default:
-      throwOnSQLiteFailure(primaryDB_);
+      // Reset before parsing, which can recursively look up another ID.
+      reset_statement const reset{stmt_};
+      bindText(stmt_, 1, id.to_string());
+      auto const rc = sqlite3_step(stmt_);
+      if (rc == SQLITE_DONE) {
+        return it;
+      }
+      check(primaryDB_, rc, SQLITE_ROW);
+      blob = readText(stmt_, 0);
     }
-    sqlite3_reset(stmt_);
+    auto const pset = ParameterSet::make(blob);
+    // Put into the registry without triggering ParameterSet::id().
+    it = registry_.emplace(id, pset).first;
   }
   return it;
 }
