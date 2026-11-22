@@ -247,9 +247,7 @@ fcldir	-
 #
 ####################################
 product		version		qual	flags		<table_format=2>
-cetlib		v3_19_00
 tbb		v2021_9_0
-hep_concurrency	v1_10_00	-	only_for_build
 cetmodules	v3_25_00	-	only_for_build
 end_product_list
 ####################################
@@ -305,9 +303,9 @@ end_product_list
 #   case it is optional.
 #
 ####################################
-qualifier	tbb	cetlib		hep_concurrency	notes
-e28:debug	e28	e28:debug       e28:debug
-e28:prof	e28	e28:prof	e28:prof
+qualifier	tbb	notes
+e28:debug	e28
+e28:prof	e28
 end_qualifier_list
 ####################################
 
