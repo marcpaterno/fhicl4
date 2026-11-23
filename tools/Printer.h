@@ -1,9 +1,9 @@
 #ifndef tools_Printer_h
 #define tools_Printer_h
 
-#include "fhiclcpp/ParameterSet.h"
-#include "fhiclcpp/detail/demangle.h"
-#include "fhiclcpp/exception.h"
+#include "fhiclcpp4/ParameterSet.h"
+#include "fhiclcpp4/detail/demangle.h"
+#include "fhiclcpp4/exception.h"
 
 #include <iostream>
 #include <map>
@@ -12,40 +12,41 @@
 #include <typeinfo>
 #include <vector>
 
-namespace fhicl {
+namespace fhicl4 {
   class Printer {
   public:
     virtual ~Printer() = default;
     void
-    print_as_atom(fhicl::ParameterSet const& pset, std::string const& key) const
+    print_as_atom(fhicl4::ParameterSet const& pset,
+                  std::string const& key) const
     {
       do_atomic_print(pset, key);
     }
     void
-    print_as_sequence(fhicl::ParameterSet const& pset,
+    print_as_sequence(fhicl4::ParameterSet const& pset,
                       std::string const& key) const
     {
       do_sequence_print(pset, key);
     }
 
   private:
-    virtual void do_atomic_print(fhicl::ParameterSet const& pset,
+    virtual void do_atomic_print(fhicl4::ParameterSet const& pset,
                                  std::string const& key) const = 0;
-    virtual void do_sequence_print(fhicl::ParameterSet const& pset,
+    virtual void do_sequence_print(fhicl4::ParameterSet const& pset,
                                    std::string const& key) const = 0;
   };
 
   template <typename T>
   class PrinterFor : public Printer {
     void
-    do_atomic_print(fhicl::ParameterSet const& pset,
+    do_atomic_print(fhicl4::ParameterSet const& pset,
                     std::string const& key) const
     {
       std::cout << pset.get<T>(key) << '\n';
     }
 
     void
-    do_sequence_print(fhicl::ParameterSet const& pset,
+    do_sequence_print(fhicl4::ParameterSet const& pset,
                       std::string const& key) const
     {
       auto const entries = pset.get<std::vector<T>>(key);
@@ -94,7 +95,7 @@ namespace fhicl {
     }
 
     void
-    value_for_atom(fhicl::ParameterSet const& pset,
+    value_for_atom(fhicl4::ParameterSet const& pset,
                    std::string const& cpp_type,
                    std::string const& key) const
     {
@@ -102,7 +103,7 @@ namespace fhicl {
     }
 
     void
-    value_for_sequence(fhicl::ParameterSet const& pset,
+    value_for_sequence(fhicl4::ParameterSet const& pset,
                        std::string const& cpp_type,
                        std::string const& key) const
     {
@@ -115,9 +116,9 @@ namespace fhicl {
       if (auto it = printers_.find(cpp_type); it != cend(printers_)) {
         return it->second.get();
       }
-      throw fhicl::exception{fhicl::other} << "The specified type '" << cpp_type
-                                           << "' is not supported.\n"
-                                           << help_message();
+      throw fhicl4::exception{fhicl4::other}
+        << "The specified type '" << cpp_type << "' is not supported.\n"
+        << help_message();
     }
 
     std::map<std::string, std::unique_ptr<Printer>> printers_;

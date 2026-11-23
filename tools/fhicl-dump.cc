@@ -4,10 +4,10 @@
 //
 // ======================================================================
 
-#include "fhiclcpp/ParameterSet.h"
-#include "fhiclcpp/detail/print_mode.h"
-#include "fhiclcpp/exception.h"
-#include "fhiclcpp/lookup_policy.h"
+#include "fhiclcpp4/ParameterSet.h"
+#include "fhiclcpp4/detail/print_mode.h"
+#include "fhiclcpp4/exception.h"
+#include "fhiclcpp4/lookup_policy.h"
 #include "tools/detail/program_options.h"
 
 #include <fstream>
@@ -16,8 +16,8 @@
 #include <string>
 #include <variant>
 
-using namespace fhicl;
-using namespace fhicl::detail;
+using namespace fhicl4;
+using namespace fhicl4::detail;
 
 using std::string;
 
@@ -54,7 +54,8 @@ main(int argc, char** argv)
   }
 
   auto& opts = std::get<Options>(opts_or_help);
-  auto const pset = fhicl::ParameterSet::make(opts.input_filename, opts.policy);
+  auto const pset =
+    fhicl4::ParameterSet::make(opts.input_filename, opts.policy);
 
   if (opts.quiet)
     return 0;

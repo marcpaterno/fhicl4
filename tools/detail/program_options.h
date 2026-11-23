@@ -1,11 +1,11 @@
 #ifndef tools_detail_program_options_h
 #define tools_detail_program_options_h
 
-#include "fhiclcpp/exception.h"
+#include "fhiclcpp4/exception.h"
 
 #include <boost/program_options.hpp>
 
-namespace fhicl::detail {
+namespace fhicl4::detail {
   inline boost::program_options::variables_map
   parsed_program_options(
     int argc,
@@ -26,9 +26,9 @@ namespace fhicl::detail {
     return result;
   }
   catch (boost::program_options::error const& error) {
-    throw fhicl::exception{fhicl::other} << "Error processing command line in "
-                                         << argv[0] << ": " << error.what()
-                                         << '\n';
+    throw fhicl4::exception{fhicl4::other}
+      << "Error processing command line in " << argv[0] << ": " << error.what()
+      << '\n';
   }
 }
 

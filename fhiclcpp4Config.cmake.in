@@ -1,0 +1,4 @@
+@PACKAGE_INIT@
+
+include("@PACKAGE_fhicl4_CONFIG_DIR@/fhicl4Config.cmake")
+check_required_components(fhiclcpp4)

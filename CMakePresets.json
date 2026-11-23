@@ -14,7 +14,7 @@
                "type" : "BOOL",
                "value" : "ON"
             },
-            "fhiclcpp_FHICL_DIR_INIT" : {
+            "fhicl4_FHICL_DIR_INIT" : {
                "type" : "STRING",
                "value" : ""
             }
@@ -70,23 +70,23 @@
                "type" : "BOOL",
                "value" : true
             },
-            "fhiclcpp_EXEC_PREFIX_INIT" : {
+            "fhicl4_EXEC_PREFIX_INIT" : {
                "type" : "STRING",
                "value" : "$env{CETPKG_FQ_DIR}"
             },
-            "fhiclcpp_UPS_BUILD_ONLY_DEPENDENCIES_INIT" : {
+            "fhicl4_UPS_BUILD_ONLY_DEPENDENCIES_INIT" : {
                "type" : "STRING",
                 "value" : "cetmodules"
             },
-            "fhiclcpp_UPS_PRODUCT_FLAVOR_INIT" : {
+            "fhicl4_UPS_PRODUCT_FLAVOR_INIT" : {
                "type" : "STRING",
                "value" : "$env{CETPKG_FLAVOR}"
             },
-            "fhiclcpp_UPS_PRODUCT_NAME_INIT" : {
+            "fhicl4_UPS_PRODUCT_NAME_INIT" : {
                "type" : "STRING",
-               "value" : "fhiclcpp"
+               "value" : "fhicl4"
             },
-            "fhiclcpp_UPS_QUALIFIER_STRING_INIT" : {
+            "fhicl4_UPS_QUALIFIER_STRING_INIT" : {
                "type" : "STRING",
                "value" : "$env{CETPKG_QUALSPEC}"
             }

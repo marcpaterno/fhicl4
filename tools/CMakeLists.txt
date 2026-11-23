@@ -5,28 +5,28 @@ include(InstallSource)
 
 cet_make_library(SOURCE fhicl_get_impl.cc
   LIBRARIES PRIVATE
-    fhiclcpp::fhiclcpp
+    fhiclcpp4::fhiclcpp4
     Boost::program_options
 )
 
 cet_make_exec(NAME fhicl-dump
   LIBRARIES PRIVATE
-    fhiclcpp::fhiclcpp
+    fhiclcpp4::fhiclcpp4
     Boost::program_options
 )
 
 cet_make_exec(NAME fhicl-expand
   LIBRARIES PRIVATE
-    fhiclcpp::fhiclcpp
+    fhiclcpp4::fhiclcpp4
     Boost::program_options
 )
 
 cet_make_exec(NAME fhicl-get
-  LIBRARIES PRIVATE fhiclcpp::tools
+  LIBRARIES PRIVATE fhiclcpp4::tools
 )
 
 cet_make_exec(NAME fhicl-write-db
-  LIBRARIES PRIVATE fhiclcpp::fhiclcpp SQLite::SQLite3)
+  LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4 SQLite::SQLite3)
 
 cet_make_completions(fhicl-dump)
 cet_make_completions(fhicl-expand)

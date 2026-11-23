@@ -15,9 +15,9 @@
 //  used to send output to the named files.
 //  ======================================================================
 
-#include "fhiclcpp/detail/document_source.h"
-#include "fhiclcpp/exception.h"
-#include "fhiclcpp/lookup_policy.h"
+#include "fhiclcpp4/detail/document_source.h"
+#include "fhiclcpp4/exception.h"
+#include "fhiclcpp4/lookup_policy.h"
 #include "tools/detail/program_options.h"
 
 #include <fstream>
@@ -39,14 +39,14 @@ namespace {
     string error_filename;
     string output_filename;
     strings input_filenames;
-    fhicl::lookup_policy policy;
+    fhicl4::lookup_policy policy;
     string lookup_path;
   };
 
   std::variant<Options, Help> process_arguments(int argc, char** argv);
 
   int do_including(std::string const& starting_filename,
-                   fhicl::lookup_policy& lookup_policy,
+                   fhicl4::lookup_policy& lookup_policy,
                    std::ostream& to,
                    std::ostream& err);
 }
@@ -60,7 +60,7 @@ main(int argc, char** argv)
   try {
     result = process_arguments(argc, argv);
   }
-  catch (fhicl::exception const& e) {
+  catch (fhicl4::exception const& e) {
     std::cerr << e.what();
     return 1;
   }
@@ -116,7 +116,8 @@ namespace {
     bpo::positional_options_description pd;
     pd.add("inputs", -1);
 
-    auto const vm = fhicl::detail::parsed_program_options(argc, argv, desc, pd);
+    auto const vm =
+      fhicl4::detail::parsed_program_options(argc, argv, desc, pd);
 
     // Interpret options:
 
@@ -126,12 +127,12 @@ namespace {
     }
 
     if (vm.count("supported-policies")) {
-      std::cout << fhicl::lookup_policy::help_message();
+      std::cout << fhicl4::lookup_policy::help_message();
       return Help{};
     }
 
     if (vm.count("lookup-policy") > 0) {
-      opts.policy = fhicl::lookup_policy::from_name(
+      opts.policy = fhicl4::lookup_policy::from_name(
         vm["lookup-policy"].as<std::string>(), opts.lookup_path);
     }
 
@@ -143,15 +144,15 @@ namespace {
 
   int
   do_including(std::string const& starting_filename,
-               fhicl::lookup_policy& lookup_policy,
+               fhicl4::lookup_policy& lookup_policy,
                std::ostream& to,
                std::ostream& err)
   try {
-    fhicl::detail::document_source inc{starting_filename, lookup_policy};
+    fhicl4::detail::document_source inc{starting_filename, lookup_policy};
     to << inc.text();
     return 0;
   }
-  catch (fhicl::exception const& e) {
+  catch (fhicl4::exception const& e) {
     err << "Error for file: " << starting_filename << '\n' << e.what() << '\n';
     return 1;
   }

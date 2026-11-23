@@ -1,7 +1,7 @@
 #include <iostream>
 
-#include "fhiclcpp/DatabaseSupport.h"
-#include "fhiclcpp/detail/sqlite_db.h"
+#include "fhiclcpp4/DatabaseSupport.h"
+#include "fhiclcpp4/detail/sqlite_db.h"
 
 using namespace std;
 
@@ -21,13 +21,13 @@ main(int argc, char* argv[])
 
   int rc = sqlite3_open_v2(
     dbname, &raw, SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE, nullptr);
-  fhicl::detail::sqlite_db db{raw};
+  fhicl4::detail::sqlite_db db{raw};
   if (rc != SQLITE_OK) {
     cerr << argv[0] << ": unable to open SQLite3 file " << dbname << '\n';
     return 2;
   }
 
-  fhicl::parse_file_and_fill_db(fhiclfile, db.get());
+  fhicl4::parse_file_and_fill_db(fhiclfile, db.get());
   rc = sqlite3_close(db.release());
   if (rc != SQLITE_OK) {
     db.reset(raw); // A failed close leaves the connection open.

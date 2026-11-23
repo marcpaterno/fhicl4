@@ -75,7 +75,7 @@ content-addressing mechanism, not an authentication mechanism.
 ## Language and parser authority
 
 Flex and Bison are the sole parser implementation. The public parser
-interface is `fhicl::parse_document`; Boost.Spirit/Qi and a parallel
+interface is `fhicl4::parse_document`; Boost.Spirit/Qi and a parallel
 alternate parser interface do not belong in the package.
 
 The Flex/Bison parser's current accepted behavior is the compatibility
@@ -141,7 +141,7 @@ the package, rather than merely a convenience layered on the parser.
 
 ### Exceptions and diagnostics
 
-`fhicl::exception` is owned by `fhicl-cpp`. FHiCL error categories and
+`fhicl4::exception` is owned by `fhicl-cpp`. FHiCL error categories and
 relevant error information remain stable enough for callers to distinguish
 configuration, parse, lookup, type, protection, database, and SQL failures.
 
@@ -195,10 +195,22 @@ Installed non-`detail` headers and documented CMake targets are the public
 interface. The package preserves existing behavior and unaffected public
 interfaces.
 
-Targeted source or binary interface breaks are permitted where they are
-necessary to remove a dependency-exposed type, adopt the specified
+Targeted source or binary interface breaks are permitted to adopt the
+versioned C++ and package identities, or where they are necessary to remove a
+dependency-exposed type, adopt the specified
 `ParameterSetID` format, or retire SQLite-backed interfaces.
 Such breaks must be explicit and tested at affected use sites.
+
+### Migration to version 4
+
+The version 4 interface intentionally breaks source and binary compatibility:
+replace the C++ namespace `fhicl` with `fhicl4`, the `fhiclcpp/` include
+prefix with `fhiclcpp4/`, and `find_package(fhiclcpp CONFIG REQUIRED)` with
+`find_package(fhiclcpp4 CONFIG REQUIRED)`. Replace `fhiclcpp::fhiclcpp`,
+`fhiclcpp::types`, and `fhiclcpp::tools` with
+`fhiclcpp4::fhiclcpp4`, `fhiclcpp4::types`, and `fhiclcpp4::tools` as
+needed. No compatibility namespace, old include prefix, or old CMake targets
+are provided. Configuration language syntax and command names are unchanged.
 
 Installed `detail` headers and generated parser headers are available for
 implementation and integration convenience, but they are not a stable

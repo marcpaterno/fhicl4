@@ -86,7 +86,7 @@
 #
 #>  define_pythonpath
 ####################################
-parent		fhiclcpp
+parent		fhicl4
 defaultqual	e28
 ####################################
 
@@ -314,9 +314,9 @@ end_qualifier_list
 #
 ####################################
 table_fragment_begin
-    sourceRequired(${FHICLCPP_FQ_DIR}/bin/fhicl-dump_completions, NO_UPS_ENV)
-    sourceRequired(${FHICLCPP_FQ_DIR}/bin/fhicl-expand_completions, NO_UPS_ENV)
-    sourceRequired(${FHICLCPP_FQ_DIR}/bin/fhicl-get_completions, NO_UPS_ENV)
+    sourceRequired(${FHICL4_FQ_DIR}/bin/fhicl-dump_completions, NO_UPS_ENV)
+    sourceRequired(${FHICL4_FQ_DIR}/bin/fhicl-expand_completions, NO_UPS_ENV)
+    sourceRequired(${FHICL4_FQ_DIR}/bin/fhicl-get_completions, NO_UPS_ENV)
 table_fragment_end
 ####################################
 

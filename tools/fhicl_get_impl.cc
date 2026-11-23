@@ -1,7 +1,7 @@
 #include "tools/fhicl_get_impl.h"
-#include "fhiclcpp/ParameterSet.h"
-#include "fhiclcpp/exception.h"
-#include "fhiclcpp/lookup_policy.h"
+#include "fhiclcpp4/ParameterSet.h"
+#include "fhiclcpp4/exception.h"
+#include "fhiclcpp4/lookup_policy.h"
 #include "tools/Printer.h"
 #include "tools/detail/program_options.h"
 
@@ -26,12 +26,12 @@ namespace {
     bool names_in{false};
     bool allow_missing{false};
     std::string parameter_key{};
-    fhicl::lookup_policy policy;
+    fhicl4::lookup_policy policy;
     std::string lookup_path;
   };
 
   using supported_types_t =
-    fhicl::PrinterForTypes<bool, int, double, std::string>;
+    fhicl4::PrinterForTypes<bool, int, double, std::string>;
   using strings_t = std::vector<std::string>;
 
   std::variant<Options, Help>
@@ -99,7 +99,7 @@ namespace {
     bpo::options_description all;
     all.add(desc).add(positional_desc);
 
-    auto const vm = fhicl::detail::parsed_program_options(argc, argv, all, p);
+    auto const vm = fhicl4::detail::parsed_program_options(argc, argv, all, p);
 
     if (vm.count("help")) {
       std::ostringstream oss;
@@ -135,13 +135,13 @@ interpreted according to the user-specified command-line.
     }
 
     if (vm.count("supported-policies")) {
-      return Help{fhicl::lookup_policy::help_message()};
+      return Help{fhicl4::lookup_policy::help_message()};
     }
 
     if (empty(opts.input_filename)) {
       std::ostringstream err_stream;
       err_stream << "\nMissing input configuration file.\n\n" << desc << '\n';
-      throw fhicl::exception{fhicl::other} << err_stream.str();
+      throw fhicl4::exception{fhicl4::other} << err_stream.str();
     }
 
     opts.names_in = vm.count("names-in") == 1;
@@ -149,42 +149,42 @@ interpreted according to the user-specified command-line.
                                static_cast<unsigned>(opts.names_in);
 
     if (options_count == 0) {
-      throw fhicl::exception{fhicl::other}
+      throw fhicl4::exception{fhicl4::other}
         << "One of the 'atom-as', 'sequence-of', and 'names-in' program "
            "options must be specified.\n";
     }
     if (options_count > 1) {
-      throw fhicl::exception{fhicl::other}
+      throw fhicl4::exception{fhicl4::other}
         << "The 'atom-as', 'sequence-of', and 'names-in' program options "
            "are mutually exclusive and may only appear once in the command "
            "line.\n";
     }
 
     if (not opts.names_in and empty(opts.parameter_key)) {
-      throw fhicl::exception{fhicl::other}
+      throw fhicl4::exception{fhicl4::other}
         << "A key must be specified unless the '--names-in' option is used.\n";
     }
 
     opts.allow_missing = vm.count("allow-missing");
     if (opts.allow_missing) {
       if (not opts.names_in) {
-        throw fhicl::exception{fhicl::other}
+        throw fhicl4::exception{fhicl4::other}
           << "The 'allow-missing' program option may be used only with the "
              "'names-in' option.\n";
       }
       if (empty(opts.parameter_key)) {
-        throw fhicl::exception{fhicl::other}
+        throw fhicl4::exception{fhicl4::other}
           << "The 'allow-missing' program option may be used only when a "
              "fully-qualified key is also specified.\n";
       }
     }
-    opts.policy = fhicl::lookup_policy::from_name(
+    opts.policy = fhicl4::lookup_policy::from_name(
       vm["lookup-policy"].as<std::string>(), opts.lookup_path);
     return opts;
   }
 
   void
-  print_names(fhicl::ParameterSet const& pset)
+  print_names(fhicl4::ParameterSet const& pset)
   {
     auto const names = pset.get_names();
     for (auto const& name : names) {
@@ -193,7 +193,7 @@ interpreted according to the user-specified command-line.
   }
 
   void
-  print_table_names(fhicl::ParameterSet const& pset,
+  print_table_names(fhicl4::ParameterSet const& pset,
                     std::string const& key,
                     bool const allow_missing)
   {
@@ -207,22 +207,22 @@ interpreted according to the user-specified command-line.
       if (allow_missing) {
         return;
       }
-      throw fhicl::exception{fhicl::other}
+      throw fhicl4::exception{fhicl4::other}
         << "A parameter with the fully-qualified key '" << key
         << "' does not exist.";
     }
 
     if (not pset.is_key_to_table(key)) {
-      throw fhicl::exception{fhicl::other} << "The parameter named '" << key
-                                           << "' does not have a table value.";
+      throw fhicl4::exception{fhicl4::other}
+        << "The parameter named '" << key << "' does not have a table value.";
     }
 
-    print_names(pset.get<fhicl::ParameterSet>(key));
+    print_names(pset.get<fhicl4::ParameterSet>(key));
   }
 }
 
 int
-fhicl::detail::fhicl_get_impl(int argc, char** argv)
+fhicl4::detail::fhicl_get_impl(int argc, char** argv)
 try {
   supported_types_t const printer_for_types{};
   auto maybe_opts = process_arguments(argc, argv, printer_for_types);
@@ -234,7 +234,8 @@ try {
 
   auto& opts = std::get<Options>(maybe_opts);
 
-  auto const pset = fhicl::ParameterSet::make(opts.input_filename, opts.policy);
+  auto const pset =
+    fhicl4::ParameterSet::make(opts.input_filename, opts.policy);
 
   auto const& key = opts.parameter_key;
 
@@ -244,7 +245,7 @@ try {
   }
 
   if (not pset.has_key(key)) {
-    throw fhicl::exception{fhicl::other}
+    throw fhicl4::exception{fhicl4::other}
       << "A parameter with the fully-qualified key '" << key
       << "' does not exist.";
   }

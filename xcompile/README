@@ -1,5 +1,6 @@
 
-Cross-compile Message Facility Extension package for LinuxPPC
+ Historical LinuxPPC recipe for the Message Facility Extension package.
+ These commands apply to the legacy UPS releases listed below, not fhicl4.
 
 1. setup cmake
 2. setup boost v1_42_0 -f LinuxPPC -q GCC_4_5_0

@@ -3,5 +3,5 @@
 int
 main(int argc, char** argv)
 {
-  return fhicl::detail::fhicl_get_impl(argc, argv);
+  return fhicl4::detail::fhicl_get_impl(argc, argv);
 }

@@ -1,10 +1,10 @@
-Product: fhiclcpp
+Product: fhiclcpp4
 
-fhiclcpp is distributed under the terms of the standard BSD open source license.
+fhiclcpp4 is distributed under the terms of the standard BSD open source license.
 
 Author:  The art Team   artists@fnal.gov
 
 Description:
 FHiCL is a domain-specific language to describe hierarchical configuration 
 documents. It is intended to be simple but flexible. 
-https://cdcvs.fnal.gov/redmine/projects/fhiclcpp/wiki
+https://cdcvs.fnal.gov/redmine/projects/fhiclcpp4/wiki

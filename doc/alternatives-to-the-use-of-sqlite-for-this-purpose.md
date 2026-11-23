@@ -701,15 +701,15 @@ format.
 especially the field/type mapping, collection, class, version, feature flag,
 and column sections. The format version researched was 1.1.0.2.
 
-<a id="source-3"></a>3. Local fhicl-cpp analysis:
-`srcs/fhicl-cpp/fhiclcpp/ParameterSetRegistry.h`,
-`fhiclcpp/ParameterSetRegistry.cc`,
-`fhiclcpp/ParameterSet.h`,
-`fhiclcpp/ParameterSet.cc`,
-`fhiclcpp/ParameterSetID.h`,
-`fhiclcpp/ParameterSetID.cc`,
-`fhiclcpp/coding.cc`,
-and `fhiclcpp/test/ParameterSetRegistry_t.cc`.
+<a id="source-3"></a>3. Local fhicl4 analysis:
+`fhiclcpp4/ParameterSetRegistry.h`,
+`fhiclcpp4/ParameterSetRegistry.cc`,
+`fhiclcpp4/ParameterSet.h`,
+`fhiclcpp4/ParameterSet.cc`,
+`fhiclcpp4/ParameterSetID.h`,
+`fhiclcpp4/ParameterSetID.cc`,
+`fhiclcpp4/coding.cc`,
+and `fhiclcpp4/test/ParameterSetRegistry_t.cc`.
 
 <a id="source-4"></a>4. SQLite,
 [Application File Format](https://www.sqlite.org/appfileformat.html),
