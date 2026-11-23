@@ -13,5 +13,5 @@ try {
 }
 catch (fhicl::exception const& e) {
   std::cerr << e.what() << '\n';
-  return 0;
+  return e.categoryCode() == fhicl::parse_error ? 0 : 1;
 }

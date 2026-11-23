@@ -6,5 +6,5 @@ using namespace fhicl;
 int
 main()
 {
-  [[maybe_unused]] Atom<TableAs<int>> oa{1};
+  [[maybe_unused]] Atom<TableAs<int, int>> oa{1};
 }

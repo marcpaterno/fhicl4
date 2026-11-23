@@ -3,6 +3,13 @@ include(CetTest)
 
 find_package(Catch2 3 CONFIG REQUIRED)
 
+# cetmodules 4.02.00 and 4.02.01 split DATAFILES into wrapper arguments.
+if (cetmodules_VERSION VERSION_EQUAL 4.02.00 OR cetmodules_VERSION VERSION_EQUAL 4.02.01)
+  set(CET_TEST_WRAPPER /bin/bash
+    "${CMAKE_CURRENT_SOURCE_DIR}/cet-test-datafiles-wrapper.sh"
+    $<TARGET_FILE:cetmodules::cet_exec_test>)
+endif()
+
 cet_enable_asserts()
 
 cet_test_env("FHICL_FILE_PATH=.")
@@ -36,7 +43,8 @@ cet_test(get_sequence_elements_t USE_CATCH2_MAIN
 cet_test(get_via_t USE_CATCH2_MAIN LIBRARIES PRIVATE fhiclcpp::fhiclcpp)
 
 cet_test(equalTest USE_CATCH2_MAIN LIBRARIES PRIVATE fhiclcpp::fhiclcpp)
-cet_test(failer LIBRARIES PRIVATE fhiclcpp::fhiclcpp)
+cet_test(failer LIBRARIES PRIVATE fhiclcpp::fhiclcpp
+  TEST_PROPERTIES ENVIRONMENT FHICL_FILE_PATH=${CMAKE_CURRENT_SOURCE_DIR})
 cet_make_exec(NAME fhicl-config_t NO_INSTALL LIBRARIES PRIVATE fhiclcpp::fhiclcpp)
 cet_test(fhicl-expand_test.sh PREBUILT TEST_ARGS $<TARGET_FILE:fhicl-expand>)
 cet_test(fhicl-expand_test_path.sh PREBUILT TEST_ARGS $<TARGET_FILE:fhicl-expand>)
@@ -91,16 +99,15 @@ foreach(test_file ${testPass})
   cet_test(${test_file_stem} HANDBUILT
            TEST_EXEC test_suite
            TEST_PROPERTIES ENVIRONMENT
-             "FHICL_FILE_PATH=${CMAKE_CURRENT_SOURCE_DIR};TEST_FILE=${test_file}"
+             "FHICL_FILE_PATH=${CMAKE_CURRENT_SOURCE_DIR};TEST_FILE=${test_file};TEST_EXPECT_FAILURE=0"
   )
 endforeach()
 foreach(test_file ${testFail})
   get_filename_component(test_file_stem ${test_file} NAME_WE)
   cet_test(${test_file_stem} HANDBUILT
            TEST_EXEC test_suite
-           TEST_PROPERTIES WILL_FAIL true
-           ENVIRONMENT
-             "FHICL_FILE_PATH=${CMAKE_CURRENT_SOURCE_DIR};TEST_FILE=${test_file}"
+           TEST_PROPERTIES ENVIRONMENT
+             "FHICL_FILE_PATH=${CMAKE_CURRENT_SOURCE_DIR};TEST_FILE=${test_file};TEST_EXPECT_FAILURE=1"
   )
 endforeach()
 

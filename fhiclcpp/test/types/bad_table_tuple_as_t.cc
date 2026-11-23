@@ -6,5 +6,5 @@ using namespace fhicl;
 int
 main()
 {
-  [[maybe_unused]] Table<TupleAs<int, char, double>> t{Name{"Table"}};
+  [[maybe_unused]] Table<TupleAs<int(char, double)>> t{Name{"Table"}};
 }

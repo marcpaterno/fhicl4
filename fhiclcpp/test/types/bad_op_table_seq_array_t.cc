@@ -6,5 +6,5 @@ using namespace fhicl;
 int
 main()
 {
-  [[maybe_unused]] OptionalTable<array<int, 3>> ot{1};
+  [[maybe_unused]] OptionalTable<std::array<int, 3>> ot{1};
 }

@@ -2,8 +2,10 @@
 
 using namespace fhicl;
 
+struct Config {};
+
 int
 main()
 {
-  [[maybe_unused]] TableFragment<TableFragment<int>> tf{Name{"TableFragment"}};
+  [[maybe_unused]] TableFragment<TableFragment<Config>> tf;
 }

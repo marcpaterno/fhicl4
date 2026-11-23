@@ -6,7 +6,5 @@ using namespace fhicl;
 int
 main()
 {
-  [[maybe_unused]] OptionalTable<TupleAs<long>> ot
-  {
-    Name{"OptionalTable", 1};
-  }
+  [[maybe_unused]] OptionalTable<TupleAs<long(int)>> ot{Name{"OptionalTable"}};
+}

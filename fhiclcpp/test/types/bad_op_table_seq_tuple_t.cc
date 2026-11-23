@@ -6,6 +6,6 @@ using namespace fhicl;
 int
 main()
 {
-  [[maybe_unused]] OptionalTable<tuple<int, char, double>> ot{
+  [[maybe_unused]] OptionalTable<std::tuple<int, char, double>> ot{
     Name{"OptionalTable"}, 1};
 }

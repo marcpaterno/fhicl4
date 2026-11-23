@@ -7,9 +7,9 @@ int
 main()
 {
   // vector version
-  [[maybe_unused]] Sequence<OptionalTupleAs<int, char, double>> os{
+  [[maybe_unused]] Sequence<OptionalTupleAs<int(char, double)>> os{
     Name{"Sequence"}};
   // array version
-  [[maybe_unused]] Sequence<OptionalTupleAs<int, char, double>, 3> os_2{
+  [[maybe_unused]] Sequence<OptionalTupleAs<int(char, double)>, 3> os_2{
     Name{"Sequence2"}};
 }

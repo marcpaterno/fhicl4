@@ -5,5 +5,5 @@ using namespace fhicl;
 int
 main()
 {
-  [[maybe_unused]] TableFragment<int> tf{Name{"TableFragment"}};
+  [[maybe_unused]] TableFragment<int> tf;
 }

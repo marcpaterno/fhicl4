@@ -6,6 +6,5 @@ using namespace fhicl;
 int
 main()
 {
-  [[maybe_unused]] TableFragment<TupleAs<int, char, double>> tf{
-    Name{"TableFragment"}};
+  [[maybe_unused]] TableFragment<TupleAs<int(char, double)>> tf;
 }

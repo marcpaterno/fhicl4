@@ -6,5 +6,5 @@ using namespace fhicl;
 int
 main()
 {
-  [[maybe_unused]] TableFragment<Sequence<int>> tf{Name{"TableFragment"}};
+  [[maybe_unused]] TableFragment<Sequence<int>> tf;
 }

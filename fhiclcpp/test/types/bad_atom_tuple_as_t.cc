@@ -6,5 +6,5 @@ using namespace fhicl;
 int
 main()
 {
-  [[maybe_unused]] Atom<TupleAs<long>> oa{1};
+  [[maybe_unused]] Atom<TupleAs<long(int)>> oa{1};
 }

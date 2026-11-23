@@ -3,8 +3,10 @@
 
 using namespace fhicl;
 
+struct Config {};
+
 int
 main()
 {
-  [[maybe_unused]] OptionalAtom<TableFragment<int>> oa{1};
+  [[maybe_unused]] OptionalAtom<TableFragment<Config>> oa{1};
 }

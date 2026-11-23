@@ -3,11 +3,13 @@
 
 using namespace fhicl;
 
+struct Config {};
+
 int
 main()
 {
   // vector version
-  [[maybe_unused]] Sequence<TableFragment<int>> os{Name{"Sequence"}};
+  [[maybe_unused]] Sequence<TableFragment<Config>> os{Name{"Sequence"}};
   // array version
-  [[maybe_unused]] Sequence<TableFragment<int>, 3> os_2{Name{"Sequence2"}};
+  [[maybe_unused]] Sequence<TableFragment<Config>, 3> os_2{Name{"Sequence2"}};
 }

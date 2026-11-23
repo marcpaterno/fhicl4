@@ -7,7 +7,8 @@ int
 main()
 {
   // vector version
-  [[maybe_unused]] Sequence<OptionalTableAs<int>> os{Name{"Sequence"}};
+  [[maybe_unused]] Sequence<OptionalTableAs<int, int>> os{Name{"Sequence"}};
   // array version
-  [[maybe_unused]] Sequence<OptionalTableAs<int>, 3> os_2{Name{"Sequence2"}};
+  [[maybe_unused]] Sequence<OptionalTableAs<int, int>, 3> os_2{
+    Name{"Sequence2"}};
 }

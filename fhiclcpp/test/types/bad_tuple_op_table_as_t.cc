@@ -2,15 +2,17 @@
 #include "fhiclcpp/types/OptionalTableAs.h"
 #include "fhiclcpp/types/Tuple.h"
 
+#include <string>
+
 using namespace fhicl;
 
 struct Person {
 
-  string name_;
+  std::string name_;
   unsigned age_{};
 
   Person() = default;
-  Person(string name, unsigned age) : name_{name}, age_{age} {}
+  Person(std::string name, unsigned age) : name_{name}, age_{age} {}
 
   bool
   operator==(Person const& p) const
@@ -26,7 +28,7 @@ struct Person {
 };
 
 struct PersonConfig {
-  Atom<string> name{Name{"name"}};
+  Atom<std::string> name{Name{"name"}};
   Atom<unsigned> age{Name{"age"}};
 };
 

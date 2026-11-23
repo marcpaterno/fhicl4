@@ -6,7 +6,6 @@
 #include "sqlite3.h"
 #include <oneapi/tbb/task_group.h>
 
-#include <mutex>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -81,7 +80,13 @@ TEST_CASE("ParameterSetRegistry_t/ParameterSetRegistry_t/TestImport")
 {
   auto expected_size = ParameterSetRegistry::size();
   sqlite3* db = nullptr;
-  REQUIRE(!sqlite3_open(":memory:", &db));
+  // The tasks share this connection, including on multi-thread SQLite builds.
+  REQUIRE(!sqlite3_open_v2(":memory:",
+                           &db,
+                           SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE |
+                             SQLITE_OPEN_FULLMUTEX,
+                           nullptr));
+  REQUIRE(sqlite3_db_mutex(db) != nullptr);
   throwOnSQLiteFailure(db);
   char* errMsg = nullptr;
   sqlite3_exec(db,
@@ -118,8 +123,7 @@ TEST_CASE("ParameterSetRegistry_t/ParameterSetRegistry_t/TestImport")
   vector<InsertResult> insert_results(v1.size());
   // Insert ParameterSets into db in parallel
   {
-    std::recursive_mutex m{};
-    auto insert_into_db = [&db, &m](auto const& pr) {
+    auto insert_into_db = [&db](auto const& pr) {
       // Since this lambda is intended to be executed in parallel, one
       // should not specify a BEGIN (IMMEDIATE|EXCLUSIVE) TRANSACTION
       // statement--when executed in parallel, two or more BEGIN
@@ -147,12 +151,7 @@ TEST_CASE("ParameterSetRegistry_t/ParameterSetRegistry_t/TestImport")
       auto const rc2 = sqlite3_bind_text(
         oStmt, 2, psBlob.c_str(), psBlob.size() + 1, SQLITE_STATIC);
       throwOnSQLiteFailure(rc2);
-      int step_status;
-      {
-        // FIXME: sqlite3_step is not thread-safe according to tsan!
-        std::lock_guard sentry{m};
-        step_status = sqlite3_step(oStmt);
-      }
+      auto const step_status = sqlite3_step(oStmt);
       auto const rc3 = sqlite3_finalize(oStmt);
       throwOnSQLiteFailure(rc3);
 
