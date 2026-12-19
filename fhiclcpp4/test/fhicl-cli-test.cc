@@ -144,6 +144,8 @@ TEST_CASE("fhicl-dump executable options and diagnostics")
   auto const search = f.root / "search";
   f.write(work / "choice.fcl", "choice: working\n");
   f.write(search / "choice.fcl", "choice: search\n");
+  fs::create_directory(f.root / "alternate");
+  f.write(f.root / "alternate" / "choice.fcl", "choice: alternate\n");
   f.write(work / "root.fcl",
           "a: 1\r\n#include \"middle.fcl\"\r\n\r  parent: 2");
   f.write(work / "middle.fcl", "middle: 1\r#include \"leaf.fcl\"\n");
@@ -188,9 +190,14 @@ TEST_CASE("fhicl-dump executable options and diagnostics")
     line(r.out, "choice: \"working\"");
     contains(r.out, "#   Policy : permissive");
     contains(r.out, "#   Path   : \"" + search.string() + "\"");
-    r = run({"-l", "all", "-p", search.string() + ":", "-c", "choice.fcl"});
+    r = run({"-l",
+             "all",
+             "-p",
+             (f.root / "alternate").string() + ":",
+             "-c",
+             "choice.fcl"});
     success(r);
-    line(r.out, "choice: \"search\"");
+    line(r.out, "choice: \"alternate\"");
     contains(r.out, "#   Policy : all");
     r = run({"-l", "all", "-c", "choice.fcl"});
     success(r);
