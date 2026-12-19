@@ -239,7 +239,9 @@ prefix with `fhiclcpp4/`, and `find_package(fhiclcpp CONFIG REQUIRED)` with
 `fhiclcpp::types`, and `fhiclcpp::tools` with
 `fhiclcpp4::fhiclcpp4`, `fhiclcpp4::types`, and `fhiclcpp4::tools` as
 needed. No compatibility namespace, old include prefix, or old CMake targets
-are provided. Configuration language syntax and command names are unchanged.
+are provided. See the [language specification](language-specification.md) for
+the accepted syntax and [independence verification](independence-verification.md)
+for the migration and verification details.
 
 Framework plugin registration has no replacement in FHiCL. Remove includes of
 `types/AllowedConfigurationMacro.h`, uses of
@@ -250,10 +252,9 @@ and the `PluginSupport` export are no longer provided. Standalone typed
 configuration, schema printing and key search remain available through
 `fhiclcpp4::types`. The unrelated `Testing` export is unchanged.
 
-Installed `detail` headers and generated parser headers are available for
-implementation and integration convenience, but they are not a stable
-compatibility promise. Flex/Bison output and internal package layout may
-change without preserving their type or symbol details.
+Installed `detail` headers are not a stable compatibility promise. The parser
+driver and generated Flex/Bison headers are not installed as include headers.
+The source bundle is not part of the public include interface.
 
 ## Build, test, and packaging contract
 
@@ -270,7 +271,8 @@ It requires `cetmodules` 4 or newer from Spack; it does not fetch
 MPD is an optional development workspace convenience. `fhicl-cpp` must not
 require MPD-specific source layout, scripts, or generated files to build.
 
-The project requires C++23. All FHiCL tests use Catch2. Concurrency tests use
+The project requires C++23. The suite includes Catch2, compile-only checks and
+shell regressions. Concurrency tests use
 oneTBB tasks to exercise overlapping operations; they do not manually
 schedule threads and do not require an exact all-tasks-start-simultaneously
 barrier.
