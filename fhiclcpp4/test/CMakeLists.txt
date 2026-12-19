@@ -155,8 +155,13 @@ cet_test(ParameterSetRegistryColdStart_t HANDBUILT
 
 # The test supplies reset(), so the production digest object is not pulled
 # from the static archive. All registry and ParameterSet code is unchanged.
+if(BUILD_SHARED_LIBS)
+  set(fhicl4_collision_library fhiclcpp4S)
+else()
+  set(fhicl4_collision_library fhiclcpp4)
+endif()
 cet_test(ParameterSetRegistryCollision_t USE_CATCH2_MAIN
-  LIBRARIES PRIVATE fhiclcpp4S TBB::tbb
+  LIBRARIES PRIVATE ${fhicl4_collision_library} TBB::tbb
 )
 
 cet_test(DatabaseSupport_t USE_CATCH2_MAIN

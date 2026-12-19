@@ -1,7 +1,19 @@
-cmake_minimum_required(VERSION 3.18.2 FATAL_ERROR)
+cmake_minimum_required(VERSION 3.24)
 
-find_package(cetmodules 2.13.00 REQUIRED)
+find_package(cetmodules 4 CONFIG REQUIRED)
+if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
+  list(APPEND CMAKE_PROJECT_TOP_LEVEL_INCLUDES CetProvideDependency)
+  list(REMOVE_DUPLICATES CMAKE_PROJECT_TOP_LEVEL_INCLUDES)
+endif()
 project(fhicl4 VERSION 4.19.02 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+include(CTest)
+
+# Installed dependencies may live outside the system loader's search path.
+option(CMAKE_INSTALL_RPATH_USE_LINK_PATH "Include dependency library directories in the install RPATH" ON)
 
 include(CetCMakeEnv)
 include(SetCompilerFlags)
@@ -18,7 +30,17 @@ cet_set_compiler_flags(DIAGS VIGILANT DWARF_VER 4
 
 cet_report_compiler_flags(REPORT_THRESHOLD VERBOSE)
 
-find_package(Boost COMPONENTS program_options REQUIRED EXPORT)
+find_package(Boost CONFIG REQUIRED COMPONENTS headers program_options EXPORT)
+
+if(APPLE)
+  set(fhicl4_loader_origin "@loader_path")
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  set(fhicl4_loader_origin "$ORIGIN")
+endif()
+if(DEFINED fhicl4_loader_origin)
+  # Installed libraries can resolve other FHiCL libraries in the same directory.
+  list(APPEND CMAKE_INSTALL_RPATH "${fhicl4_loader_origin}")
+endif()
 
 # source code
 add_subdirectory(fhiclcpp4)
@@ -29,8 +51,7 @@ cet_cmake_config(CONFIG_POST_DEPS "${CMAKE_CURRENT_SOURCE_DIR}/cmake/xxhash-depe
 
 include(CMakePackageConfigHelpers)
 function(configure_fhiclcpp4_install_package)
-  # Match the root resolved by cetmodules, which may generate its config
-  # in a deferred call. Older cetmodules use the project library directory.
+  # Match the location selected by cet_cmake_config, including older cetmodules.
   if(DEFINED fhicl4_CONFIG_OUTPUT_ROOT_DIR)
     set(config_root "${fhicl4_CONFIG_OUTPUT_ROOT_DIR}")
   elseif(fhicl4_NOARCH)
@@ -52,11 +73,7 @@ function(configure_fhiclcpp4_install_package)
     DESTINATION "${fhiclcpp4_CONFIG_DIR}"
   )
 endfunction()
-if(CMAKE_VERSION VERSION_GREATER_EQUAL 3.19)
-  cmake_language(DEFER CALL configure_fhiclcpp4_install_package)
-else()
-  configure_fhiclcpp4_install_package()
-endif()
+cmake_language(DEFER CALL configure_fhiclcpp4_install_package)
 set(fhicl4_CONFIG_DIR ".")
 configure_package_config_file(
   fhiclcpp4Config.cmake.in

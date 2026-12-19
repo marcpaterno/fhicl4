@@ -3,7 +3,6 @@ include(CetRegisterExportSet)
 include(InstallHeaders)
 include(InstallSource)
 
-find_package(Boost REQUIRED EXPORT)
 include(${PROJECT_SOURCE_DIR}/cmake/xxhash-dependency.cmake)
 find_path(fhicl4_XXHASH_INCLUDE_DIR NAMES xxhash.h)
 if(NOT fhicl4_XXHASH_INCLUDE_DIR OR
@@ -14,7 +13,7 @@ set_property(TARGET fhicl4_xxhash PROPERTY
   INTERFACE_INCLUDE_DIRECTORIES "${fhicl4_XXHASH_INCLUDE_DIR}")
 
 find_package(FLEX REQUIRED)
-find_package(BISON REQUIRED)
+find_package(BISON 3.8 REQUIRED)
 
 BISON_TARGET(fhicl_parser
   ${CMAKE_CURRENT_SOURCE_DIR}/fhicl_parser.yy
@@ -71,6 +70,11 @@ cet_make_library(HEADERS_TARGET WITH_STATIC_LIBRARY
     PRIVATE
       fhicl4_xxhash
 )
+
+target_compile_features(fhiclcpp4 PUBLIC cxx_std_23)
+if(TARGET fhiclcpp4S)
+  target_compile_features(fhiclcpp4S PUBLIC cxx_std_23)
+endif()
 
 install_headers(SUBDIRS detail BASENAME_EXCLUDES
   FHiCLDriver.h fhicl_parser.tab.h location.hh)
