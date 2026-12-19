@@ -50,6 +50,10 @@ cet_test(failer_test USE_CATCH2_MAIN LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4
 cet_make_exec(NAME fhicl-config_t NO_INSTALL LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4)
 cet_test(fhicl-expand_test.sh PREBUILT TEST_ARGS $<TARGET_FILE:fhicl-expand>)
 cet_test(fhicl-expand_test_path.sh PREBUILT TEST_ARGS $<TARGET_FILE:fhicl-expand>)
+cet_test(fhicl-cli-test USE_CATCH2_MAIN
+  TEST_PROPERTIES ENVIRONMENT
+    "FHICL_DUMP_EXEC=$<TARGET_FILE:fhicl-dump>;FHICL_EXPAND_EXEC=$<TARGET_FILE:fhicl-expand>;FHICL_GET_EXEC=$<TARGET_FILE:fhicl-get>")
+add_dependencies(fhicl-cli-test fhicl-dump fhicl-expand fhicl-get)
 cet_test(issue_0923_t.sh PREBUILT
   TEST_ARGS $<TARGET_FILE:fhicl-config_t>
   DATAFILES issue_0923_ref.txt
