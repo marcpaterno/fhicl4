@@ -376,6 +376,64 @@ TEST_CASE("parse_document_test/document_test/string_escaping")
   }
 }
 
+TEST_CASE("Both parsers preserve the established canonical number spellings")
+{
+  struct Example {
+    char const* input;
+    char const* canonical;
+  };
+  constexpr Example examples[]{{"+000123.4500e-2", "1.2345"},
+                               {"-.00025E+1", "-2.5e-3"},
+                               {"-0.00e99", "0"},
+                               {"123456", "123456"},
+                               {"1234567", "1.234567e6"},
+                               {"0X00fF", "255"},
+                               {"0b001011", "11"}};
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    for (auto const& [input, canonical] : examples) {
+      CAPTURE(name, input);
+      auto const table = parse(std::string{"value: "} + input);
+      auto const& value = table.find("value");
+      CHECK(value.is_a(NUMBER));
+      CHECK(value.to_string() == canonical);
+    }
+  }
+}
+
+TEST_CASE("Both parsers preserve canonical strings and their decoded values")
+{
+  struct Example {
+    char const* input;
+    char const* canonical;
+    char const* decoded;
+  };
+  constexpr Example examples[]{
+    {"word", R"("word")", "word"},
+    {"''", R"("")", ""},
+    {R"('a\nb')", R"("a\\nb")", "a\\nb"},
+    {R"("a\nb\t\"c\'\\d")", R"("a\nb\t\"c\'\\d")", "a\nb\t\"c'\\d"},
+  };
+  for (auto const& [name, parse] : BOTH_PARSERS) {
+    for (auto const& [input, canonical, decoded] : examples) {
+      CAPTURE(name, input);
+      auto const table = parse(std::string{"value: "} + input);
+      auto const& value = table.find("value");
+      CHECK(value.is_a(STRING));
+      CHECK(value.to_string() == canonical);
+      CHECK(ParameterSet::make(table).get<std::string>("value") == decoded);
+    }
+    CAPTURE(name);
+    auto const parse_error =
+      Catch::Matchers::Predicate<fhicl4::exception>([](auto const& error) {
+        return error.categoryCode() == fhicl4::parse_error;
+      });
+    CHECK_THROWS_MATCHES(
+      parse(R"(value: "unknown\q")"), fhicl4::exception, parse_error);
+    CHECK_THROWS_MATCHES(
+      parse("value: \"bad\x01\""), fhicl4::exception, parse_error);
+  }
+}
+
 TEST_CASE("parse_document_test/document_test/bad_lookup")
 {
   std::string document = "x: @local::dead\n";

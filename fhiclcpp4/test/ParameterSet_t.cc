@@ -5,6 +5,7 @@
 
 #include <cstddef>
 #include <string>
+#include <string_view>
 #include <vector>
 
 using namespace fhicl4;
@@ -72,6 +73,21 @@ TEST_CASE_METHOD(SampleConfigFixture, "ParameterSet_t/sampleConfig/DoubleStringM
 TEST_CASE_METHOD(SampleConfigFixture, "ParameterSet_t/sampleConfig/StringSuccess")
 {
   CHECK("rain" == pset.get<std::string>("e"));
+}
+
+TEST_CASE("Conversion errors identify the key and requested C++ type")
+{
+  ParameterSet pset;
+  pset.put("server", "localhost");
+  REQUIRE_THROWS_MATCHES(
+    pset.get<std::vector<int>>("server"),
+    fhicl4::exception,
+    Catch::Matchers::Predicate<fhicl4::exception>([](auto const& error) {
+      std::string_view const message{error.what()};
+      return error.categoryCode() == type_mismatch &&
+             message.contains("server") && message.contains("vector") &&
+             message.contains("int");
+    }));
 }
 
 TEST_CASE_METHOD(SampleConfigFixture, "ParameterSet_t/sampleConfig/NotFound")

@@ -24,6 +24,7 @@ cet_register_export_set(SET_NAME Testing NAMESPACE fhiclcpp4_test SET_DEFAULT)
 add_subdirectory(types)
 
 cet_test(dotted_names USE_CATCH2_MAIN LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4)
+cet_test(exception_t USE_CATCH2_MAIN LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4)
 cet_test(hex_test LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4)
 
 cet_test(PSetSample INSTALL_EXAMPLE INSTALL_SOURCE
