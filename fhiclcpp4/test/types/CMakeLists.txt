@@ -109,7 +109,7 @@ cet_test(validate_ParameterSet_t
 cet_test(validate_large_sequence_t
   LIBRARIES PRIVATE fhiclcpp4::types)
 
-cet_test(tables_in_parallel_t LIBRARIES PRIVATE
+cet_test(tables_in_parallel_t USE_CATCH2_MAIN LIBRARIES PRIVATE
   fhiclcpp4::types TBB::tbb)
 
 # Clang names the failed concept. GCC prints the failed predicate, or the

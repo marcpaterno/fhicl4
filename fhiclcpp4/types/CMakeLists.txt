@@ -18,8 +18,6 @@ cet_make_library(LIBRARY_NAME fhiclcpp4_types
   LIBRARIES
     PUBLIC
       fhiclcpp4::fhiclcpp4
-    PRIVATE
-      TBB::tbb
 )
 
 install_headers(SUBDIRS detail)

@@ -1,6 +1,5 @@
 #include "fhiclcpp4/types/detail/TableMemberRegistry.h"
 #include "fhiclcpp4/detail/printing_helpers.h"
-#include "fhiclcpp4/types/detail/per_thread_holder.h"
 
 #include <utility>
 
@@ -9,15 +8,8 @@ namespace fhicl4::detail {
   TableMemberRegistry&
   TableMemberRegistry::instance_()
   {
-    // The use of the registry is restricted to the construction
-    // of fhiclcpp4 types.  As construction happens on only one
-    // thread, it is sufficient for each thread to have its own
-    // copy.  Although a thread-local static would be appropriate
-    // here, not all implementations adequately support
-    // thread-local variables for the use case here.  We thus use
-    // a custom-built per-thread cache.
-    static per_thread_holder<TableMemberRegistry> registry;
-    return registry.slot_for_current_thread();
+    static thread_local TableMemberRegistry registry;
+    return registry;
   }
 
   std::vector<ParameterBase*>

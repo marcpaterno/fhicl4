@@ -2,6 +2,7 @@ include(CetMake)
 include(CetTest)
 
 find_package(Catch2 3 CONFIG REQUIRED)
+find_package(TBB CONFIG REQUIRED)
 
 # cetmodules 4.02.00 and 4.02.01 split DATAFILES into wrapper arguments.
 if (cetmodules_VERSION VERSION_EQUAL 4.02.00 OR cetmodules_VERSION VERSION_EQUAL 4.02.01)

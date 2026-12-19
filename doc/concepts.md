@@ -126,8 +126,6 @@
 * [x] `types/detail/optional_parameter_message.h`
   * No use of templates.
 * [x] `types/detail/ostream_helpers.h`
-* [x] `types/detail/per_thread_holder.h`
-  * Concepts not necessary.
 * [x] `types/detail/strip_containing_names.h`
   * No use of templates.
 * [x] `types/detail/type_traits_error_msgs.h`

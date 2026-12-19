@@ -5,7 +5,6 @@ include(InstallSource)
 
 find_package(Boost REQUIRED EXPORT)
 find_package(SQLite3 REQUIRED EXPORT)
-find_package(TBB REQUIRED EXPORT)
 
 find_package(FLEX REQUIRED)
 find_package(BISON REQUIRED)
