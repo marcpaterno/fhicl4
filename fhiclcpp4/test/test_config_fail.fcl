@@ -1,5 +1,6 @@
-# Neutral malformed document for the parser rejection test. The table opened
-# under "services" is never closed, so parsing must fail at end of input.
+# Neutral malformed document for the parser rejection test. The tables opened
+# under "services" and "scheduler" are never closed, so parsing must fail at
+# end of input.
 services: {
   scheduler: { wantSummary: true
   user: { }
