@@ -2,7 +2,9 @@
 
 #include "fhiclcpp4/ParameterSet.h"
 #include "fhiclcpp4/intermediate_table.h"
+#include "fhiclcpp4/parse.h"
 
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -144,4 +146,80 @@ w.x.c: 6)";
   auto const pset = ParameterSet::make(cfg);
   CHECK(pset.has_key("w.x.c"));
   CHECK(!pset.has_key("w.x.y"));
+}
+
+TEST_CASE("Intermediate table iterates in key order across prolog and body")
+{
+  auto table = parse_document(R"(BEGIN_PROLOG
+z: 1
+b: @nil
+END_PROLOG
+y: @nil
+a: body)");
+
+  std::vector<std::string> keys;
+  for (auto const& [key, value] : table) {
+    keys.push_back(key);
+  }
+  CHECK(keys == std::vector<std::string>{"a", "b", "y", "z"});
+  CHECK(table.find("z").in_prolog);
+  CHECK(table.get<int>("z") == 1);
+  CHECK(table.find("b").in_prolog);
+  CHECK(table.find("b").is_a(NIL));
+  CHECK_FALSE(table.find("y").in_prolog);
+  CHECK(table.find("y").is_a(NIL));
+  CHECK_FALSE(table.find("a").in_prolog);
+  CHECK(table.get<std::string>("a") == "body");
+}
+
+TEST_CASE("Intermediate table resolves references and splices in normal mode")
+{
+  auto table = parse_document(R"(BEGIN_PROLOG
+source: { value: 7 }
+numbers: [1, 2]
+prolog_table: { @table::source }
+prolog_sequence: [@sequence::numbers, 3]
+END_PROLOG
+copy: @local::source
+@table::prolog_table
+body_sequence: [@sequence::prolog_sequence, 4])");
+
+  CHECK(table.find("prolog_table.value").in_prolog);
+  CHECK(table.get<int>("prolog_table.value") == 7);
+  CHECK(table.find("prolog_sequence").in_prolog);
+  CHECK_FALSE(table.find("copy.value").in_prolog);
+  CHECK(table.get<int>("copy.value") == 7);
+  CHECK_FALSE(table.find("value").in_prolog);
+  CHECK(table.get<int>("value") == 7);
+  CHECK_FALSE(table.find("body_sequence").in_prolog);
+  using sequence_t = intermediate_table::sequence_t;
+  REQUIRE(table.get<sequence_t const&>("prolog_sequence").size() == 3u);
+  REQUIRE(table.get<sequence_t const&>("body_sequence").size() == 4u);
+  for (int i = 0; i < 3; ++i) {
+    auto const index = "[" + std::to_string(i) + "]";
+    CHECK(table.get<int>("prolog_sequence" + index) == i + 1);
+    CHECK(table.get<int>("body_sequence" + index) == i + 1);
+  }
+  CHECK(table.get<int>("body_sequence[3]") == 4);
+}
+
+TEST_CASE("Intermediate table replaces repeated bindings")
+{
+  auto table = parse_document(R"(BEGIN_PROLOG
+source: { value: 7 }
+END_PROLOG
+plain: 1
+nested.child: 1
+plain: 2
+nested.child: 2
+nested.child: @local::source.value
+removed: @local::source
+removed: @erase)");
+
+  CHECK(std::distance(table.begin(), table.end()) == 3);
+  CHECK(table.get<int>("plain") == 2);
+  REQUIRE(table.find("nested").is_a(TABLE));
+  CHECK(table.get<intermediate_table::table_t const&>("nested").size() == 1u);
+  CHECK(table.get<int>("nested.child") == 7);
+  CHECK_FALSE(table.exists("removed"));
 }

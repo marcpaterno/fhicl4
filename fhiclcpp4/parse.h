@@ -15,6 +15,8 @@
 
 namespace fhicl4 {
 
+  // Parse one value, leaving the exact suffix (including trivia) in unparsed.
+  // On failure, unparsed is the entire input.
   bool parse_value_string(std::string const& s,
                           extended_value& v,
                           std::string& unparsed);

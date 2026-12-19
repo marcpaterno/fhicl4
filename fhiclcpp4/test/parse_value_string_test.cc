@@ -5,12 +5,10 @@
 // ======================================================================
 
 #include <catch2/catch_test_macros.hpp>
-#include <catch2/generators/catch_generators.hpp>
 
 #include "fhiclcpp4/extended_value.h"
 #include "fhiclcpp4/intermediate_table.h"
 #include "fhiclcpp4/parse.h"
-#include "fhiclcpp4/parse_bison.h"
 
 #include <string>
 #include <tuple>
@@ -21,21 +19,16 @@ using std::string;
 
 namespace {
   string const nil(9, '\0');
-  string const failed(8, '\0');
 
   std::string
-  parse_as(string const& input, bool use_bison)
+  parse_as(string const& input)
   {
     extended_value result;
     string unparsed;
-    if (use_bison) {
-      REQUIRE(fhicl4::bison::parse_value_string(input, result, unparsed));
-      auto const end = input.find_last_not_of(" \t\r\n") + 1;
-      CHECK(unparsed == input.substr(end));
-      return result.to_string();
-    }
-    return parse_value_string(input, result, unparsed) ? result.to_string() :
-                                                         failed;
+    REQUIRE(parse_value_string(input, result, unparsed));
+    auto const end = input.find_last_not_of(" \t\r\n") + 1;
+    CHECK(unparsed == input.substr(end));
+    return result.to_string();
   }
 
   string
@@ -53,18 +46,9 @@ namespace {
 
 TEST_CASE("parse_value_string_test/document_test/symbols")
 {
-  bool const use_bison = GENERATE(false, true);
-  auto parse_as = [use_bison](string const& input) {
-    return ::parse_as(input, use_bison);
-  };
   CHECK(parse_as("@nil") == nil);
   CHECK(parse_as(" @nil") == nil);
   CHECK(parse_as(" @nil ") == nil);
-  if (!use_bison) {
-    CHECK(parse_as(" true or false ") == failed);
-    CHECK(parse_as(" TRUE or FALSE ") == failed);
-    CHECK(parse_as("+ infinity") == failed);
-  }
   CHECK(parse_as("infinity") == "+infinity");
   CHECK(parse_as(" -infinity") == "-infinity");
   CHECK(parse_as("nil_") == dquoted("nil_"));
@@ -72,10 +56,6 @@ TEST_CASE("parse_value_string_test/document_test/symbols")
 
 TEST_CASE("parse_value_string_test/document_test/numbers")
 {
-  bool const use_bison = GENERATE(false, true);
-  auto parse_as = [use_bison](string const& input) {
-    return ::parse_as(input, use_bison);
-  };
   CHECK(parse_as("0") == "0");
   CHECK(parse_as("000") == "0");
   CHECK(parse_as("123456") == "123456");
@@ -103,21 +83,12 @@ TEST_CASE("parse_value_string_test/document_test/numbers")
 
 TEST_CASE("parse_value_string_test/document_test/everything_else")
 {
-  bool const use_bison = GENERATE(false, true);
-  auto parse_as = [use_bison](string const& input) {
-    return ::parse_as(input, use_bison);
-  };
   CHECK(parse_as("Hello") == dquoted("Hello"));
   CHECK(parse_as("_123") == dquoted("_123"));
   CHECK(parse_as("_123Aa_") == dquoted("_123Aa_"));
   CHECK(parse_as("3a4B5c") == dquoted("3a4B5c"));
   CHECK(parse_as("0123Aa_") == dquoted("0123Aa_"));
   CHECK(parse_as("nil") == dquoted("nil"));
-  if (!use_bison) {
-    CHECK(parse_as("X...") == failed);
-    CHECK(parse_as("9...") == failed);
-    CHECK(parse_as(R"($\d+^)") == failed);
-  }
 
   CHECK(parse_as(" ( 1 , 2.3 ) ") == "(1,2.3)");
   CHECK(parse_as(" ( infinity , -infinity ) ") == "(+infinity,-infinity)");
@@ -143,7 +114,7 @@ TEST_CASE("parse_value_string_test/document_test/everything_else")
   CHECK(parse_as("{a : 3 b: 7 a: @erase}") == "{b:7}");
 }
 
-TEST_CASE("Flex/Bison stops after one value")
+TEST_CASE("Public value parser stops after one value")
 {
   for (auto const& [prefix, value, suffix] :
        {std::tuple<char const*, string, char const*>{
@@ -166,14 +137,13 @@ TEST_CASE("Flex/Bison stops after one value")
     CAPTURE(prefix, suffix);
     extended_value result;
     string unparsed{"previous suffix"};
-    REQUIRE(fhicl4::bison::parse_value_string(
-      string{prefix} + suffix, result, unparsed));
+    REQUIRE(parse_value_string(string{prefix} + suffix, result, unparsed));
     CHECK(result.to_string() == value);
     CHECK(unparsed == suffix);
   }
 }
 
-TEST_CASE("Flex/Bison rejects malformed standalone values")
+TEST_CASE("Public value parser rejects malformed standalone values")
 {
   for (string const input : {"",
                              " # comment only",
@@ -190,35 +160,34 @@ TEST_CASE("Flex/Bison rejects malformed standalone values")
     CAPTURE(input);
     extended_value result;
     string unparsed{"previous suffix"};
-    CHECK_FALSE(fhicl4::bison::parse_value_string(input, result, unparsed));
+    CHECK_FALSE(parse_value_string(input, result, unparsed));
     CHECK(unparsed == input);
   }
 }
 
-TEST_CASE("Flex/Bison preserves every suffix byte")
+TEST_CASE("Public value parser preserves every suffix byte")
 {
   using namespace std::string_literals;
   string const suffix = "\0\t,\xc3\xa9"s;
   auto const input = "# \xc3\xa9\r\n \"x\"" + suffix;
   extended_value result;
   string unparsed;
-  REQUIRE(fhicl4::bison::parse_value_string(input, result, unparsed));
+  REQUIRE(parse_value_string(input, result, unparsed));
   CHECK(result.to_string() == "\"x\"");
   CHECK(unparsed == suffix);
 }
 
-TEST_CASE("Flex/Bison leaves following document entries in the suffix")
+TEST_CASE("Public value parser leaves following document entries in the suffix")
 {
   string const suffix = "\n__tmpval__: 2\nnext: [3,4]";
   string const input = "1" + suffix;
   extended_value result;
   string unparsed;
-  REQUIRE(fhicl4::bison::parse_value_string(input, result, unparsed));
+  REQUIRE(parse_value_string(input, result, unparsed));
   CHECK(result.to_string() == "1");
   CHECK(unparsed == suffix);
-  CHECK_FALSE(parse_value_string(input, result, unparsed));
 
-  auto doc = fhicl4::bison::parse_document("__tmpval__: " + input);
+  auto doc = fhicl4::parse_document("__tmpval__: " + input);
   CHECK(doc.get<int>("__tmpval__") == 2);
   CHECK(doc.find("next").to_string() == "[3,4]");
 }

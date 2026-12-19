@@ -14,6 +14,7 @@
 #include <cstdlib>
 #include <limits>
 #include <stdexcept>
+#include <string_view>
 
 using namespace fhicl4;
 using namespace fhicl4::detail;
@@ -78,6 +79,34 @@ fhicl4::detail::is_nil(std::any const& val)
   return result;
 }
 
+bool
+fhicl4::detail::parse_complete_value(std::string const& input,
+                                     extended_value& value,
+                                     std::string& unparsed)
+{
+  if (!parse_value_string(input, value, unparsed)) {
+    return false;
+  }
+
+  // Preserve the conversion contract: comments in the suffix need an EOL.
+  std::string_view rest{unparsed};
+  while (true) {
+    auto const start = rest.find_first_not_of(" \t\r\n\f\v");
+    if (start == rest.npos) {
+      return true;
+    }
+    rest.remove_prefix(start);
+    if (!rest.starts_with('#') && !rest.starts_with("//")) {
+      return false;
+    }
+    auto const newline = rest.find_first_of("\r\n");
+    if (newline == rest.npos) {
+      return false;
+    }
+    rest.remove_prefix(newline + 1);
+  }
+}
+
 ps_atom_t // string (with quotes)
 fhicl4::detail::encode(std::string const& value)
 {
@@ -88,7 +117,7 @@ fhicl4::detail::encode(std::string const& value)
 
   extended_value xval;
   std::string unparsed;
-  if (!parse_value_string(str, xval, unparsed) || !xval.is_a(STRING))
+  if (!parse_complete_value(str, xval, unparsed) || !xval.is_a(STRING))
     throw fhicl4::exception(type_mismatch, "error in input string:\n")
       << str << "\nat or before:\n"
       << unparsed;
@@ -191,7 +220,7 @@ fhicl4::detail::decode(any const& a, bool& result)
 
   extended_value xval;
   std::string unparsed;
-  if (!parse_value_string(str, xval, unparsed) || !xval.is_a(BOOL))
+  if (!parse_complete_value(str, xval, unparsed) || !xval.is_a(BOOL))
     throw fhicl4::exception(type_mismatch, "error in bool string:\n")
       << str << "\nat or before:\n"
       << unparsed;
@@ -215,7 +244,7 @@ fhicl4::detail::decode(any const& a, std::uintmax_t& result)
 
   extended_value xval;
   std::string unparsed;
-  if (!parse_value_string(str, xval, unparsed) || !xval.is_a(NUMBER))
+  if (!parse_complete_value(str, xval, unparsed) || !xval.is_a(NUMBER))
     throw fhicl4::exception(type_mismatch, "error in unsigned string:\n")
       << str << "\nat or before:\n"
       << unparsed;
@@ -235,7 +264,7 @@ fhicl4::detail::decode(any const& a, std::intmax_t& result)
 
   extended_value xval;
   std::string unparsed;
-  if (!parse_value_string(str, xval, unparsed) || !xval.is_a(NUMBER))
+  if (!parse_complete_value(str, xval, unparsed) || !xval.is_a(NUMBER))
     throw fhicl4::exception(type_mismatch, "error in signed string:\n")
       << str << "\nat or before:\n"
       << unparsed;
@@ -255,7 +284,7 @@ fhicl4::detail::decode(any const& a, ldbl& result)
 
   extended_value xval;
   std::string unparsed;
-  if (!parse_value_string(str, xval, unparsed) || !xval.is_a(NUMBER))
+  if (!parse_complete_value(str, xval, unparsed) || !xval.is_a(NUMBER))
     throw fhicl4::exception(type_mismatch, "error in float string:\n")
       << str << "\nat or before:\n"
       << unparsed;
@@ -282,7 +311,7 @@ fhicl4::detail::decode(any const& a, std::complex<ldbl>& result)
 
   extended_value xval;
   std::string unparsed;
-  if (!parse_value_string(str, xval, unparsed) || !xval.is_a(COMPLEX))
+  if (!parse_complete_value(str, xval, unparsed) || !xval.is_a(COMPLEX))
     throw fhicl4::exception(type_mismatch, "error in complex string:\n")
       << str << "\nat or before:\n"
       << unparsed;

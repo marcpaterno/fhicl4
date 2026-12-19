@@ -90,6 +90,25 @@ TEST_CASE("Conversion errors identify the key and requested C++ type")
     }));
 }
 
+TEST_CASE("Typed conversion requires a complete value")
+{
+  auto const pset = ParameterSet::make(
+    "number: '42 extra' boolean: 'true false' sequence: '[1] [2]' "
+    "with_trivia: '42 # note\n // another note\n ' "
+    "hash_at_eof: '42 # note' slash_at_eof: '42 // note'");
+  auto const mismatch = Catch::Matchers::Predicate<fhicl4::exception>(
+    [](auto const& e) { return e.categoryCode() == type_mismatch; });
+  CHECK_THROWS_MATCHES(pset.get<int>("number"), fhicl4::exception, mismatch);
+  CHECK_THROWS_MATCHES(pset.get<bool>("boolean"), fhicl4::exception, mismatch);
+  CHECK_THROWS_MATCHES(
+    pset.get<std::vector<int>>("sequence"), fhicl4::exception, mismatch);
+  CHECK_THROWS_MATCHES(
+    pset.get<int>("hash_at_eof"), fhicl4::exception, mismatch);
+  CHECK_THROWS_MATCHES(
+    pset.get<int>("slash_at_eof"), fhicl4::exception, mismatch);
+  CHECK(pset.get<int>("with_trivia") == 42);
+}
+
 TEST_CASE_METHOD(SampleConfigFixture, "ParameterSet_t/sampleConfig/NotFound")
 {
   REQUIRE_THROWS_MATCHES(

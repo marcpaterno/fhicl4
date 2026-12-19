@@ -209,6 +209,13 @@ Migration checkpoints do not guarantee binary compatibility. Consumers may
 need to recompile and relink against matching headers and libraries. Document
 when a checkpoint requires that rebuild.
 
+Flex/Bison now implements the existing `fhiclcpp4/parse.h` entry points.
+Callers of the retired `fhiclcpp4/parse_bison.h` must include `parse.h` and use
+`fhicl4::parse_document` or `fhicl4::parse_value_string` instead of the
+`fhicl4::bison` variants, then recompile and relink. `parse_value_string`
+parses one value and returns the exact unparsed suffix; callers requiring
+complete input must check that suffix.
+
 Typed configuration construction restores enclosing names and pending
 members when a constructor throws. Public declarations and FHiCL syntax are
 unchanged. Recompile and relink clients built against the previous typed

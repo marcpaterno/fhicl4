@@ -10,9 +10,6 @@
 
 #include "fhiclcpp4/ParameterSet.h"
 #include "fhiclcpp4/exception.h"
-#include "fhiclcpp4/intermediate_table.h"
-#include "fhiclcpp4/parse.h"
-#include "fhiclcpp4/parse_bison.h"
 #include <catch2/catch_test_macros.hpp>
 
 #include <functional>
@@ -83,7 +80,7 @@ namespace {
   }
 
   // Source shapes under test: constructed through public mutation, and the
-  // equivalent document parsed by each parser.
+  // equivalent document parsed through the public interface.
   ParameterSet
   constructed()
   {
@@ -95,17 +92,9 @@ namespace {
   }
 
   ParameterSet
-  parsed_qi()
+  parsed()
   {
-    return ParameterSet::make(
-      fhicl4::parse_document(std::string{"p: { js: [3, 2, 67] }"}));
-  }
-
-  ParameterSet
-  parsed_bison()
-  {
-    return ParameterSet::make(
-      fhicl4::bison::parse_document(std::string{"p: { js: [3, 2, 67] }"}));
+    return ParameterSet::make("p: { js: [3, 2, 67] }");
   }
 
   void
@@ -159,12 +148,11 @@ namespace {
   }
 
   ParameterSet
-  with_extras_parsed(bool bison)
+  with_extras_parsed()
   {
     std::string const doc =
       "p: { js: [3, 2, 67] }\nm: [[1, 2], [3, 4]]\ns: \"hello\"";
-    return ParameterSet::make(bison ? fhicl4::bison::parse_document(doc) :
-                                      fhicl4::parse_document(doc));
+    return ParameterSet::make(doc);
   }
 }
 
@@ -174,30 +162,22 @@ TEST_CASE("ParameterSet key queries: constructed and parsed matrix")
   {
     check_matrix(constructed());
   }
-  SECTION("parsed by the Qi parser")
+  SECTION("parsed through ParameterSet::make")
   {
-    check_matrix(parsed_qi());
-  }
-  SECTION("parsed by the Flex/Bison parser")
-  {
-    check_matrix(parsed_bison());
+    check_matrix(parsed());
   }
 }
 
 TEST_CASE("ParameterSet key queries: table in a sequence")
 {
   // Records the actual outcome for a table element addressed by index.
-  auto const doc = std::string{"t: [ { a: 1 } ]"};
-  for (auto const& p :
-       {ParameterSet::make(fhicl4::parse_document(doc)),
-        ParameterSet::make(fhicl4::bison::parse_document(doc))}) {
-    INFO("parsed document: " << p.to_compact_string());
-    CHECK(p.has_key("t[0]"));
-    CHECK(p.is_key_to_table("t[0]"));
-    CHECK(p.has_key("t[0].a"));
-    CHECK(p.get_if_present<int>("t[0].a") == std::optional<int>{1});
-    CHECK(p.is_key_to_atom("t[0].a"));
-  }
+  auto const p = ParameterSet::make("t: [ { a: 1 } ]");
+  INFO("parsed document: " << p.to_compact_string());
+  CHECK(p.has_key("t[0]"));
+  CHECK(p.is_key_to_table("t[0]"));
+  CHECK(p.has_key("t[0].a"));
+  CHECK(p.get_if_present<int>("t[0].a") == std::optional<int>{1});
+  CHECK(p.is_key_to_atom("t[0].a"));
 }
 
 TEST_CASE("ParameterSet key queries: multiple indices and extras")
@@ -206,12 +186,8 @@ TEST_CASE("ParameterSet key queries: multiple indices and extras")
   {
     check_extras(with_extras_constructed());
   }
-  SECTION("parsed by the Qi parser")
+  SECTION("parsed through ParameterSet::make")
   {
-    check_extras(with_extras_parsed(false));
-  }
-  SECTION("parsed by the Flex/Bison parser")
-  {
-    check_extras(with_extras_parsed(true));
+    check_extras(with_extras_parsed());
   }
 }

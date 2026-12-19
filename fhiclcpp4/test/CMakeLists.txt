@@ -135,11 +135,6 @@ cet_test(intermediate_table_t USE_CATCH2_MAIN LIBRARIES PRIVATE fhiclcpp4::fhicl
 
 cet_test(table_t_iterator_t USE_CATCH2_MAIN LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4)
 target_compile_definitions(table_t_iterator_t PRIVATE SNIPPET_MODE=false)
-cet_test(table_t_snippet_iterator_t USE_CATCH2_MAIN
-  SOURCE table_t_iterator_t.cc
-  USE_CATCH2_MAIN LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4
-)
-target_compile_definitions(table_t_snippet_iterator_t PRIVATE SNIPPET_MODE=true)
 
 cet_test(seq_of_seq_t LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4)
 
@@ -165,8 +160,6 @@ cet_test(DatabaseSupport_t USE_CATCH2_MAIN
   LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4
   DATAFILES testFiles/db_0.fcl testFiles/db_1.fcl testFiles/db_2.fcl
 )
-
-cet_test(parse_shimmeddocument_test USE_CATCH2_MAIN LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4)
 
 # Tests for facilities provided in the tools directory
 cet_test(fhicl-get-test USE_CATCH2_MAIN

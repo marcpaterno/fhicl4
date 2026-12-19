@@ -60,6 +60,10 @@ namespace fhicl4::detail {
 
   bool is_nil(std::any const& val);
 
+  bool parse_complete_value(std::string const& input,
+                            extended_value& value,
+                            std::string& unparsed);
+
   // ----------------------------------------------------------------------
 
   ps_atom_t encode(std::string const&);       // string (w/ quotes)
@@ -262,7 +266,7 @@ fhicl4::detail::decode(std::any const& a, std::vector<T>& result)
 
     extended_value xval;
     std::string unparsed;
-    if (!parse_value_string(str, xval, unparsed) || !xval.is_a(SEQUENCE))
+    if (!parse_complete_value(str, xval, unparsed) || !xval.is_a(SEQUENCE))
       throw fhicl4::exception(type_mismatch, "error in sequence string:\n")
         << str << "\nat or before:\n"
         << unparsed;

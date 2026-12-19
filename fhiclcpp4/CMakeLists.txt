@@ -53,7 +53,6 @@ cet_make_library(HEADERS_TARGET WITH_STATIC_LIBRARY
     ParameterSetID.cc
     ParameterSetIDDigest.cc
     ParameterSetRegistry.cc
-    parse.cc
     parse_shims_opts.cc
     Protection.cc
     parse_bison.cc
@@ -64,8 +63,9 @@ cet_make_library(HEADERS_TARGET WITH_STATIC_LIBRARY
       Boost::headers
 )
 
-install_headers(SUBDIRS detail)
-install_source(SUBDIRS detail)
+install_headers(SUBDIRS detail BASENAME_EXCLUDES parse_bison.h
+  FHiCLDriver.h fhicl_parser.tab.h location.hh tokens.h parse_shims.h)
+install_source(SUBDIRS detail BASENAME_EXCLUDES parse_bison.h parse.cc)
 
 add_subdirectory(types)
 

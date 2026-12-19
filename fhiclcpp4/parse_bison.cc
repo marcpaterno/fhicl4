@@ -4,7 +4,7 @@
 //
 // ======================================================================
 
-#include "fhiclcpp4/parse_bison.h"
+#include "fhiclcpp4/parse.h"
 
 #include "fhiclcpp4/FHiCLDriver.h"
 #include "fhiclcpp4/detail/document_source.h"
@@ -75,7 +75,7 @@ namespace {
   }
 
   fhicl4::intermediate_table
-  parse_document_bison(document_source const& source)
+  parse_document_source(document_source const& source)
   {
     fhicl4::FHiCLDriver drv;
     drv.source = &source;
@@ -93,32 +93,31 @@ namespace {
 // ======================================================================
 
 fhicl4::intermediate_table
-fhicl4::bison::parse_document(std::string const& filename,
-                              lookup_policy& policy)
+fhicl4::parse_document(std::string const& filename, lookup_policy& policy)
 {
-  return parse_document_bison(document_source{filename, policy});
+  return parse_document_source(document_source{filename, policy});
 }
 
 fhicl4::intermediate_table
-fhicl4::bison::parse_document(std::istream& is, lookup_policy& policy)
+fhicl4::parse_document(std::istream& is, lookup_policy& policy)
 {
-  return parse_document_bison(document_source{is, policy});
+  return parse_document_source(document_source{is, policy});
 }
 
 fhicl4::intermediate_table
-fhicl4::bison::parse_document(std::string const& s)
+fhicl4::parse_document(std::string const& s)
 {
   std::istringstream is{s};
   lookup_policy policy;
-  return fhicl4::bison::parse_document(is, policy);
+  return parse_document(is, policy);
 }
 
 // ======================================================================
 
 bool
-fhicl4::bison::parse_value_string(std::string const& s,
-                                  extended_value& result,
-                                  std::string& unparsed)
+fhicl4::parse_value_string(std::string const& s,
+                           extended_value& result,
+                           std::string& unparsed)
 {
   try {
     fhicl4::bison::detail::value_parse value;
