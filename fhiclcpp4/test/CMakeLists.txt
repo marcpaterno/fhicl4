@@ -45,7 +45,7 @@ cet_test(get_sequence_elements_t USE_CATCH2_MAIN
 cet_test(get_via_t USE_CATCH2_MAIN LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4)
 
 cet_test(equalTest USE_CATCH2_MAIN LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4)
-cet_test(failer LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4
+cet_test(failer_test USE_CATCH2_MAIN LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4
   TEST_PROPERTIES ENVIRONMENT FHICL_FILE_PATH=${CMAKE_CURRENT_SOURCE_DIR})
 cet_make_exec(NAME fhicl-config_t NO_INSTALL LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4)
 cet_test(fhicl-expand_test.sh PREBUILT TEST_ARGS $<TARGET_FILE:fhicl-expand>)
