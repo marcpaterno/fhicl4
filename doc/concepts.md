@@ -57,8 +57,6 @@
 * [x] `tokens.h`
   * Concepts not necessary.
 * [x] `type_traits.h`
-* [x] `types/AllowedConfigurationMacro.h`
-  * Concepts not necessary.
 * [x] `types/Atom.h`
   * Concepts not necessary.
 * [x] `types/Comment.h`

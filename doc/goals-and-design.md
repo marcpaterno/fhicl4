@@ -201,7 +201,8 @@ interfaces.
 Targeted public source interface breaks are permitted to adopt the
 versioned C++ and package identities, or where they are necessary to remove a
 dependency-exposed type, adopt the specified
-`ParameterSetID` format, or retire SQLite-backed interfaces.
+`ParameterSetID` format, or retire SQLite-backed interfaces and framework
+plugin integration.
 Such breaks must be explicit and tested at affected use sites.
 
 Migration checkpoints do not guarantee binary compatibility. Consumers may
@@ -223,6 +224,15 @@ prefix with `fhiclcpp4/`, and `find_package(fhiclcpp CONFIG REQUIRED)` with
 `fhiclcpp4::fhiclcpp4`, `fhiclcpp4::types`, and `fhiclcpp4::tools` as
 needed. No compatibility namespace, old include prefix, or old CMake targets
 are provided. Configuration language syntax and command names are unchanged.
+
+Framework plugin registration has no replacement in FHiCL. Remove includes of
+`types/AllowedConfigurationMacro.h`, uses of
+`FHICL_PROVIDE_ALLOWED_CONFIGURATION`, and links to
+`art_plugin_support::plugin_config_macros` or `art_plugin_support::support_macros`
+that were only needed for FHiCL. The `allowed_configuration` plugin entry point
+and the `PluginSupport` export are no longer provided. Standalone typed
+configuration, schema printing and key search remain available through
+`fhiclcpp4::types`. The unrelated `Testing` export is unchanged.
 
 Installed `detail` headers and generated parser headers are available for
 implementation and integration convenience, but they are not a stable

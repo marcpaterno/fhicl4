@@ -1,3 +1,8 @@
+Historical FHiCL threading notes
+
+These notes record an earlier implementation and do not describe current
+thread-safety guarantees.
+
 Thread-safety summary
 
 Safe
@@ -423,7 +428,7 @@ Ordinary C++ i/o using streams is thread-safe.
 -----
 
 The ParameterSetRegistry class follows the Singleton pattern and is intended
-to store information relevant to the entire art job in progress.
+to store configuration information for the process.
 
 ----------------------------------------------------------------
 Interface of ParameterSetRegistry in pseudo-UML
@@ -472,7 +477,7 @@ class ParameterSetRegistry
   + static end() : const_iterator - THREADING - // UNUSED
   + static cbegin() : const_iterator - THREADING - // UNUSED
   + static cend() : const_iterator - THREADING - USED (see find_ return value)
-  + static get() noexcept : collection_type const& - THREADING - // Used only by config_dumper
+  + static get() noexcept : collection_type const& - THREADING -
   + static get(ParameterSetID const& id) : ParameterSet const&  - THREADING -
   + static get(ParameterSetID const& id, ParameterSet& ps) : bool - THREADING -
   + static put(collection_type const& c) : void - THREADING - // UNUSED
@@ -491,41 +496,17 @@ class ParameterSetRegistry
 
 
 ----------------------------------------------------------------
-Usage in art of the ParameterSetRegistry interface
-
-
-// config_dumper use (standalone executable, no threading issues)
-./art/art/Framework/IO/Root/config_dumper.cc:192:    fhicl::ParameterSetRegistry::put(pset);
-./art/art/Framework/IO/Root/config_dumper.cc:201:    fhicl::ParameterSetRegistry::importFrom(sqliteDB);
-./art/art/Framework/IO/Root/config_dumper.cc:202:    fhicl::ParameterSetRegistry::stageIn();
-./art/art/Framework/IO/Root/config_dumper.cc:231:  for (auto const& pr : fhicl::ParameterSetRegistry::get())
-
-// importFrom
-./art/art/Framework/IO/Root/RootInputFile.cc:231:        fhicl::ParameterSetRegistry::importFrom(sqliteDB_);
+Historical examples of ParameterSetRegistry usage within FHiCL
 
 // exportTo
-./art/art/Framework/IO/Root/RootOutputFile.cc:837:  fhicl::ParameterSetRegistry::exportTo(rootFileDB_);
 ./fhiclcpp/fhiclcpp/DatabaseSupport.cc:57:  fhicl::ParameterSetRegistry::exportTo(out);
 
 // get
-./art/art/Framework/Services/System/TriggerNamesService_service.cc:56:  if (! ParameterSetRegistry::get(triggerResults.parameterSetID(), pset))
-./art/art/Framework/Services/UserInteraction/UserInteraction.cc:46:      fhicl::ParameterSetRegistry::get(md.parameterSetID(),
-./art/art/Framework/Principal/Provenance.cc:20:  return fhicl::ParameterSetRegistry::get( *psetIDs().begin() );
-./art/art/Framework/Principal/Event.cc:101:      ParameterSetRegistry::get(config.parameterSetID(), ps);
-./art/art/Framework/Principal/Run.cc:41:      ParameterSetRegistry::get(id, temp);
-./art/art/Framework/Core/OutputWorker.cc:20:                               fhicl::ParameterSetRegistry::get(description().parameterSetID()));
-./art/art/Framework/Core/detail/get_failureToPut_flag.cc:11:    auto const& main_pset   = fhicl::ParameterSetRegistry::get( md.mainParameterSetID() );
-./art/art/Framework/Core/detail/get_failureToPut_flag.cc:12:    auto const& pset        = fhicl::ParameterSetRegistry::get( md.parameterSetID() );
 ./fhiclcpp/fhiclcpp/ParameterSet.cc:57:    return ParameterSetRegistry::get(psid);
 ./fhiclcpp/fhiclcpp/ParameterSet.cc:71:    result = '{' + ParameterSetRegistry::get(psid).to_string() + '}';
 ./fhiclcpp/fhiclcpp/coding.cc:215:  result = ParameterSetRegistry::get(id);
 
 // put
-./art/art/Framework/Services/System/TriggerNamesService_service.cc:36:  ParameterSetRegistry::put(trigger_pset_);
-./art/art/Framework/Art/run_art.cc:134:    fhicl::ParameterSetRegistry::put(main_pset);
-./art/art/Framework/Art/run_art.cc:179:    fhicl::ParameterSetRegistry::put(main_pset);
-./art/art/Framework/EventProcessor/ServiceDirector.cc:22:    fhicl::ParameterSetRegistry::put(tmp);
-./art/art/Framework/IO/Root/RootInputFile.cc:224:      fhicl::ParameterSetRegistry::put(pset);
 ./fhiclcpp/fhiclcpp/DatabaseSupport.cc:56:  fhicl::ParameterSetRegistry::put(top);
 ./fhiclcpp/fhiclcpp/coding.cc:126:  return ParameterSetRegistry::put(value);
 ./fhiclcpp/fhiclcpp/detail/encode_extended_value.cc:54:    return ParameterSetRegistry::put(result);
@@ -553,16 +534,10 @@ It is worth noting that the C++ Standard guarantees that function local static
 initialization is thread-safe and that g++ does correctly implement this
 requirement using a critical section.
 
-The first time the instance_() function is run is in art::run_art()
-when the parameter set is created from the intermediate table at
-art/Framework/Art/run_art.cc:113 (verified by setting a breakpoint on the
-fhicl::ParameterSetRegistry::instance_() function and running an art job).
-
-See the discussion of make_ParameterSet() below.
-
-This parameter set creation not only creates the ParameterSetRegistry, but
-it also results in a complicated set of puts to the registry and uses of
-ParameterSet::id(), neither of which is thread-safe.
+Creating a parameter set from an intermediate table can trigger construction
+of the registry on first use. It can also result in puts to the registry and
+uses of ParameterSet::id(), neither of which is thread-safe in the implementation
+described here. See the discussion of make_ParameterSet() below.
 
 THREADING - Creation of parameter set from the intermediate table is not thread-safe.
 
@@ -1088,18 +1063,12 @@ which later results in an insertion into the registry
 when a get looks for it and finds it in the in-memory db.
 
 
-o The config file and command line options in combination.
+o Application configuration assembled from a file and command-line options.
 
   Uses:
-      // Mix config file and command lines together to
-      // make an intermediate_table which then gets
-      // converted to a parameter set.
       intermediate_table raw_config;
-      for auto & handler : handlers
-          handler->processOptions(vm, raw_config);
-          ... art::BasicOptionsHandler::doProcessOptions(bpo::variables_map const & vm, intermediate_table & raw_config)
-          ... ... parse_document(vm["config"].as<string>(), maker_, raw_config);
-      detail::handle_deprecated_configs(raw_config);
+      ... parse the config file into raw_config
+      ... apply command-line options to raw_config
       ParameterSet main_pset;
       make_ParameterSet(/*intermediate_table*/raw_config, main_pset);
       ... iterate over intermediate table
@@ -1107,29 +1076,14 @@ o The config file and command line options in combination.
       ParameterSetRegistry::put(main_pset);
 
 
-o root input files, parameter set blobs and the newer per-file db
+o Historical SQLite import (removed in FHiCL 4).
 
-  Uses: 
-      // ParameterSet map
-      for auto const& psEntry : psetMap
-        ParameterSet pset;
-        make_ParameterSet(/*string*/psEntry.second.pset_, pset);
-        ... intermediate_table tbl;
-        ... parse_document(string, tbl);
-        ... make_ParameterSet(tbl, ps);
-        ... ... iterate over intermediate table
-        ... ... use ParameterSet::put(key, value)
-        // Note ParameterSet::id() has the side effect of
-        // making sure the parameter set *has* an ID.
-        pset.id();
-        ParameterSetRegistry::put(pset);
-  and:
-      // per-file db
-      ParameterSetRegistry::importFrom(sqliteDB_);
-      ... copies from on-disk db into in-memory db, ignores duplicated
-      ... parameter set ids
+  Uses:
+      ParameterSetRegistry::importFrom(db);
+      ... copies from the on-disk database into the in-memory database,
+      ... ignoring duplicate parameter set IDs
 
-o fcl files or strings parsed by user modules/tools/services
+o FHiCL files or strings parsed by applications and tools.
 
   Uses:
       // string-based
@@ -1178,77 +1132,6 @@ o encode called by ParameterSet::put()
       ... ... ... ... pset.put(I->first/*string*/, I->second/*extended_value*/);
       ... ... return ParameterSetRegistry::put(pset);
 
-
-o messagefacility
-
-  Uses:
-        ParameterSet
-        MessageFacilityService::ConfigurationFile(string const& filename, ParameterSet const& default_config)
-            ...
-            ParameterSet pset; 
-            try
-              make_ParameterSet(fname, *policy_ptr, pset);
-              ... intermediate_table tbl;
-              ... parse_document(filename, maker, tbl);
-              ... make_ParameterSet(tbl, ps);
-              ... ... iterate over intermediate table
-              ... ... use ParameterSet::put(key, value)
-              return pset; 
-            catch (cet::exception &e)
-              cerr << "Configuration file \"" << fname << "\" "
-                        << "parsing failed with exception " << e.what()
-                        << ".\n"
-                        << "Default configuration will be used instead.\n";
-            return default_config;
-      And:
-          auto pset_from_oss(ostringstream const& ss)
-            ParameterSet pset;
-            string const pstr(ss.str());
-            make_ParameterSet(pstr, pset);
-            ... intermediate_table tbl;
-            ... parse_document(str, tbl);
-            ... make_ParameterSet(tbl, ps);
-            ... ... iterate over intermediate table
-            ... ... use ParameterSet::put(key, value)
-            return pset;
-        All of these use the above to set a sub-table in the "destinations" table.
-        ParameterSet MessageFacilityService::logConsole()
-        ParameterSet MessageFacilityService::logServer(int const partition)
-        ParameterSet MessageFacilityService::logFile(string const& filename, bool const append)
-        ParameterSet MessageFacilityService::logCS(int const partition)
-        ParameterSet MessageFacilityService::logCF(string const& filename, bool const append)
-        ParameterSet MessageFacilityService::logFS(string const& filename, bool const append, int const partition)
-        ParameterSet MessageFacilityService::logCFS(string const& filename, bool const append, int const partition)
-        ParameterSet MessageFacilityService::logArchive(string const& filename, bool const append)
-      And:
-        auto func(...)
-          string const config("...");
-          fhicl::ParameterSet result;
-          fhicl::make_ParameterSet(config, result);
-          ... intermediate_table tbl;
-          ... parse_document(str, tbl);
-          ... make_ParameterSet(tbl, ps);
-          ... ... iterate over intermediate table
-          ... ... use ParameterSet::put(key, value)
-          return result;
-        The following use a code sequence like above to create a table.
-        auto default_destinations_config()
-        auto default_statistics_config(fhicl::ParameterSet const& ordinaryDests)
-        auto default_fwkJobReport_config()
-
------
-
-Callers of ParameterSetRegistry::put
-
-./art/art/Framework/Services/System/TriggerNamesService_service.cc:36:  ParameterSetRegistry::put(trigger_pset_);
-./art/art/Framework/Art/run_art.cc:134:    fhicl::ParameterSetRegistry::put(main_pset);
-./art/art/Framework/Art/run_art.cc:179:    fhicl::ParameterSetRegistry::put(main_pset);
-./art/art/Framework/EventProcessor/ServiceDirector.cc:22:    fhicl::ParameterSetRegistry::put(tmp);
-./art/art/Framework/IO/Root/RootInputFile.cc:224:      fhicl::ParameterSetRegistry::put(pset);
-./art/art/Framework/IO/Root/config_dumper.cc:192:    fhicl::ParameterSetRegistry::put(pset);
-./fhiclcpp/fhiclcpp/DatabaseSupport.cc:56:  fhicl::ParameterSetRegistry::put(top);
-./fhiclcpp/fhiclcpp/coding.cc:126:  return ParameterSetRegistry::put(value);
-./fhiclcpp/fhiclcpp/detail/encode_extended_value.cc:54:    return ParameterSetRegistry::put(pset);
 
 -----
 
@@ -1302,11 +1185,8 @@ entire fhicl file.
 
 Note: This class is an analogue of ParameterSet, but does not
 Note: have any relationship with ParameterSetRegistry like
-Note: ParameterSet does.  This enforces the separation between
-Note: fhiclcpp and art, but does force art to define a conversion
-Note: from intermediate_table to ParameterSet.  Confusingly the
-Note: worker functions that perform the conversion are here in
-Note: fhicpp!!!
+Note: ParameterSet does. FHiCL provides the conversion from
+Note: intermediate_table to ParameterSet.
 Note:
 Note: The conversion works as follows:
 Note:
