@@ -199,12 +199,20 @@ as in `@local::settings`, not `@local:: settings`. The same applies to
 subsequent qualified-name delimiters when the scanner recognizes them as
 separate tokens, as in `@local::settings . values [ 1 ]`.
 
-`@id::` followed immediately by 40 hexadecimal digits is a table-ID value;
-the digit case is retained and its canonical spelling includes the `@id::`
-prefix. Short IDs, non-hexadecimal characters, and whitespace immediately
-after the prefix are rejected. `@db::name` is syntactically a value reference,
-but database lookup is not implemented and reports `unimplemented`; it does
-not load persistent data.
+`@id::` followed immediately by exactly 32 ASCII hexadecimal digits is a
+table-ID value. The parser's intermediate value retains the input digit case
+and its spelling includes the `@id::` prefix. A `ParameterSetID` accepts
+either case and serializes in lowercase, including in compact `ParameterSet`
+references. An immediately following ASCII letter, digit, or underscore is
+not part of a separate value and makes the ID invalid. Short IDs,
+non-hexadecimal characters, and whitespace immediately after the prefix are
+rejected. This replaces the earlier 40-digit SHA-1 spelling; those references
+are not compatible with the new 128-bit IDs. `@db::name` is syntactically a
+value reference, but database lookup is not implemented and reports
+`unimplemented`; it does not load persistent data.
+
+The ID representation has also changed in the C++ interface. Existing
+consumers must recompile and relink against matching headers and libraries.
 
 ## Bindings and protection
 

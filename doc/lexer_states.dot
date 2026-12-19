@@ -49,7 +49,7 @@ digraph fhicl_lexer_states {
     EXPECT_DBID [
         shape=octagon
         fillcolor="#cce5ff"
-        label="EXPECT_DBID\n(after @id::,\nawaiting 40 hex digits)"
+        label="EXPECT_DBID\n(after @id::,\nawaiting 32 ASCII hex digits)"
     ];
 
     // --- Transitions ---
@@ -92,11 +92,11 @@ digraph fhicl_lexer_states {
         color="#00008b"
     ];
     EXPECT_DBID -> INITIAL [
-        label="  40 hex digits\n→ return DBID_TOKEN  "
+        label="  32 hex digits, no alphanumeric/underscore continuation\n→ return DBID_TOKEN  "
         color="#00008b"
     ];
     EXPECT_DBID -> INITIAL [
-        label="  other char\n→ return YYUNDEF  "
+        label="  bad ID or alphanumeric/underscore continuation\n→ return YYUNDEF  "
         color="#00008b"
         style=dotted
     ];

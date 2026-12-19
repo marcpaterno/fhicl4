@@ -230,9 +230,13 @@ ALNUM       [a-zA-Z_0-9]
                              return fhicl4::bison::Parser::make_SQUOTED_TOKEN(std::move(str), str_loc);
                            }
 
- /* Database ID (40-char hex string — SHA1).
+ /* Parameter-set ID (32 ASCII hex digits).
   * Only matched in EXPECT_DBID state (after @id::). */
-<EXPECT_DBID>[0-9a-fA-F]{40} {
+<EXPECT_DBID>{HEXDIG}{32}{ALNUM} {
+                             BEGIN(INITIAL);
+                             return fhicl4::bison::Parser::make_YYUNDEF(loc);
+                           }
+<EXPECT_DBID>{HEXDIG}{32} {
                              BEGIN(INITIAL);
                              return fhicl4::bison::Parser::make_DBID_TOKEN(std::string(yytext, yyleng), loc);
                            }

@@ -165,6 +165,36 @@ TEST_CASE("Public value parser rejects malformed standalone values")
   }
 }
 
+TEST_CASE("Public value parser recognizes 32-digit table IDs")
+{
+  for (string const id : {"0123456789abcdefabcdef0123456789",
+                          "0123456789ABCDEFABCDEF0123456789",
+                          "0123456789abcdefABCDEF0123456789"}) {
+    CAPTURE(id);
+    string const input = "@id::" + id + " ,next";
+    extended_value result;
+    string unparsed;
+    REQUIRE(parse_value_string(input, result, unparsed));
+    CHECK(result.is_a(fhicl4::TABLEID));
+    CHECK(result.to_string() == "@id::" + id);
+    CHECK(unparsed == " ,next");
+  }
+
+  for (string const input : {"@id::0123456789abcdefABCDEF012345678",
+                             "@id::0123456789abcdefABCDEF012345678G",
+                             "@id::0123456789abcdefABCDEF01234567890",
+                             "@id::0123456789abcdefABCDEF0123456789G",
+                             "@id::0123456789abcdefABCDEF0123456789_",
+                             "@id::0123456789abcdefABCDEF012345678\xc3\xa9",
+                             "@id::0123456789abcdefABCDEF0123456789abcdefAB"}) {
+    CAPTURE(input);
+    extended_value result;
+    string unparsed;
+    CHECK_FALSE(parse_value_string(input, result, unparsed));
+    CHECK(unparsed == input);
+  }
+}
+
 TEST_CASE("Public value parser preserves every suffix byte")
 {
   using namespace std::string_literals;

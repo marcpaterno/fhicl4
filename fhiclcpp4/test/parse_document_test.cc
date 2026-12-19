@@ -622,10 +622,14 @@ TEST_CASE("Document splice directives copy table and sequence contents")
 
 TEST_CASE("Document directive spelling and database identifiers")
 {
-  std::string const id = "0123456789abcdefABCDEF0123456789abcdefAB";
-  auto const table = fhicl4::parse_document("id: @id::" + id);
-  CHECK(table.find("id").is_a(TABLEID));
-  CHECK(table.find("id").to_string() == "@id::" + id);
+  for (std::string const id : {"0123456789abcdefabcdef0123456789",
+                               "0123456789ABCDEFABCDEF0123456789",
+                               "0123456789abcdefABCDEF0123456789"}) {
+    CAPTURE(id);
+    auto const table = fhicl4::parse_document("id: @id::" + id);
+    CHECK(table.find("id").is_a(TABLEID));
+    CHECK(table.find("id").to_string() == "@id::" + id);
+  }
 
   CHECK_THROWS_MATCHES(
     fhicl4::parse_document("v: @db::name"),
@@ -634,8 +638,14 @@ TEST_CASE("Document directive spelling and database identifiers")
       [](auto const& e) { return e.categoryCode() == error::unimplemented; }));
   for (auto const* document :
        {"v: @id::0123",
-        "v: @id:: 0123456789abcdefABCDEF0123456789abcdefAB",
-        "v: @id::0123456789abcdefABCDEF0123456789abcdefAG",
+        "v: @id:: 0123456789abcdefABCDEF0123456789",
+        "v: @id::0123456789abcdefABCDEF012345678G",
+        "v: @id::0123456789abcdefABCDEF012345678",
+        "v: @id::0123456789abcdefABCDEF01234567890",
+        "v: @id::0123456789abcdefABCDEF0123456789G",
+        "v: @id::0123456789abcdefABCDEF0123456789_",
+        "v: @id::0123456789abcdefABCDEF012345678\xc3\xa9",
+        "v: @id::0123456789abcdefABCDEF0123456789abcdefAB",
         "v: @local:: name",
         "v: @db:: name",
         "@table:: name",
@@ -682,11 +692,11 @@ TEST_CASE("parse_document_test/document_test/colon_spacing")
     "t1: @local::t\n",
     "@table::t\n",
     "s2: [ 1, 2, @sequence::s ]\n",
-    "a: @id::0001020304050607080910111213141516171819\n",
+    "a: @id::00010203040506070809101112131415\n",
     "t1: { t2: @local::t }\n",
     "t1: { @table::t }\n",
     "t1: { s1: [ 1, 2, 3, @sequence::s ] }\n",
-    "t1: { a: @id::0001020304050607080910111213141516171819 }\n",
+    "t1: { a: @id::00010203040506070809101112131415 }\n",
   };
   for (auto const& ref : refs) {
     CHECK_NOTHROW(fhicl4::parse_document(prolog + ref));

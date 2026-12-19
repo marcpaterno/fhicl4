@@ -112,8 +112,23 @@ TEST_CASE("Compact serialization reparses through registered nested references")
   auto const leaf = ParameterSet::make(
     R"(label: "This value is long enough to require a compact reference")");
   auto const leaf_id = ParameterSetRegistry::put(leaf).to_string();
-  auto const branch = ParameterSet::make("leaf: @id::" + leaf_id);
+  REQUIRE(leaf_id.size() == 32);
+  for (auto const c : leaf_id) {
+    CHECK(((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')));
+  }
+  auto mixed_case_leaf_id = leaf_id;
+  for (auto& c : mixed_case_leaf_id) {
+    if (c >= 'a' && c <= 'f') {
+      c = static_cast<char>(c - 'a' + 'A');
+      break;
+    }
+  }
+  REQUIRE(mixed_case_leaf_id != leaf_id);
+  auto const branch = ParameterSet::make("leaf: @id::" + mixed_case_leaf_id);
+  CHECK(branch.get<ParameterSet>("leaf").to_string() == leaf.to_string());
+  CHECK(branch.to_compact_string() == "leaf:@id::" + leaf_id);
   auto const branch_id = ParameterSetRegistry::put(branch).to_string();
+  REQUIRE(branch_id.size() == 32);
   auto const top = ParameterSet::make("nodes: [@id::" + branch_id + "]");
   auto const compact = top.to_compact_string();
   REQUIRE(compact == "nodes:[@id::" + branch_id + "]");

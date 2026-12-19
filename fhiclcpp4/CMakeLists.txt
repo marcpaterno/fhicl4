@@ -4,6 +4,14 @@ include(InstallHeaders)
 include(InstallSource)
 
 find_package(Boost REQUIRED EXPORT)
+include(${PROJECT_SOURCE_DIR}/cmake/xxhash-dependency.cmake)
+find_path(fhicl4_XXHASH_INCLUDE_DIR NAMES xxhash.h)
+if(NOT fhicl4_XXHASH_INCLUDE_DIR OR
+   fhicl4_XXHASH_LIBRARY STREQUAL "fhicl4_xxhash_missing::xxhash")
+  message(FATAL_ERROR "fhicl4 requires xxHash headers and library")
+endif()
+set_property(TARGET fhicl4_xxhash PROPERTY
+  INTERFACE_INCLUDE_DIRECTORIES "${fhicl4_XXHASH_INCLUDE_DIR}")
 
 find_package(FLEX REQUIRED)
 find_package(BISON REQUIRED)
@@ -60,6 +68,8 @@ cet_make_library(HEADERS_TARGET WITH_STATIC_LIBRARY
   LIBRARIES
     PUBLIC
       Boost::headers
+    PRIVATE
+      fhicl4_xxhash
 )
 
 install_headers(SUBDIRS detail BASENAME_EXCLUDES

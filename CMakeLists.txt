@@ -25,7 +25,7 @@ add_subdirectory(fhiclcpp4)
 add_subdirectory(tools)
 
 # packaging utility
-cet_cmake_config()
+cet_cmake_config(CONFIG_POST_DEPS "${CMAKE_CURRENT_SOURCE_DIR}/cmake/xxhash-dependency.cmake")
 
 include(CMakePackageConfigHelpers)
 function(configure_fhiclcpp4_install_package)

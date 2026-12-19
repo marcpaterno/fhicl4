@@ -121,16 +121,9 @@ DQUOTED        = '"' , { dq_char } , '"' ;
 dq_char        = ? printable character excluding double quote and backslash, or newline or tab ?
                | '\' , ( '"' | "'" | '\' | "n" | "t" ) ;
 
-(* DBID: 40-character hexadecimal SHA-1 hash *)
-DBID           = hex_digit , hex_digit , hex_digit , hex_digit , hex_digit ,
-                 hex_digit , hex_digit , hex_digit , hex_digit , hex_digit ,
-                 hex_digit , hex_digit , hex_digit , hex_digit , hex_digit ,
-                 hex_digit , hex_digit , hex_digit , hex_digit , hex_digit ,
-                 hex_digit , hex_digit , hex_digit , hex_digit , hex_digit ,
-                 hex_digit , hex_digit , hex_digit , hex_digit , hex_digit ,
-                 hex_digit , hex_digit , hex_digit , hex_digit , hex_digit ,
-                 hex_digit , hex_digit , hex_digit , hex_digit , hex_digit ;
-                 (* i.e., exactly 40 hex digits *)
+(* DBID: 32 ASCII hexadecimal digits; no immediately following ASCII      *)
+(* letter, digit, or underscore.                                          *)
+DBID           = 32 * hex_digit ;
 
 (* CATCHALL: any sequence of graphic characters not otherwise tokenized *)
 CATCHALL       = graphic_char , { graphic_char } ;

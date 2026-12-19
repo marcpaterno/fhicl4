@@ -25,13 +25,24 @@ ParameterSetID::ParameterSetID(std::string const& id)
   : valid_{id.size() == max_str_size()}, id_{}
 {
   if (valid_) {
+    auto const hex_digit = [](char c) -> int {
+      if (c >= '0' && c <= '9')
+        return c - '0';
+      if (c >= 'a' && c <= 'f')
+        return c - 'a' + 10;
+      if (c >= 'A' && c <= 'F')
+        return c - 'A' + 10;
+      return -1;
+    };
     for (size_t i = 0, e = id_.size(); i != e; ++i) {
-      id_[i] = std::stoi(id.substr(i * 2, 2), nullptr, 16);
-    }
-    if (id != to_string()) {
-      throw exception{error::cant_happen}
-        << "ParameterSetID construction failure: " << id
-        << " != " << to_string() << ".\n";
+      auto const high = hex_digit(id[i * 2]);
+      auto const low = hex_digit(id[i * 2 + 1]);
+      if (high < 0 || low < 0) {
+        throw exception{error::parse_error}
+          << "Attempt to construct ParameterSetID from inappropriate input: "
+          << id << ".\n";
+      }
+      id_[i] = static_cast<unsigned char>((high << 4) | low);
     }
   } else if (!id.empty()) {
     throw fhicl4::exception{error::parse_error}

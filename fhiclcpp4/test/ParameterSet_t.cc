@@ -4,11 +4,100 @@
 #include <catch2/matchers/catch_matchers_predicate.hpp>
 
 #include <cstddef>
+#include <ostream>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <vector>
 
 using namespace fhicl4;
+
+// Expected digests were obtained with xxHash 0.8.3 xxh128sum.
+TEST_CASE("Empty ParameterSet has the XXH3-128 known-answer ID")
+{
+  ParameterSet const empty;
+  REQUIRE(empty.to_string().empty());
+  CHECK(empty.id().to_string() == "99aa06d3014798d86001c324468d497f");
+}
+
+namespace {
+  struct Bytes {
+    std::string value;
+  };
+
+  std::ostream&
+  operator<<(std::ostream& out, Bytes const& bytes)
+  {
+    return out.write(bytes.value.data(), bytes.value.size());
+  }
+}
+
+TEST_CASE("ParameterSet IDs hash every canonical byte")
+{
+  auto const one = ParameterSet::make("x:1");
+  auto const equal = ParameterSet::make("x: 1");
+  auto const two = ParameterSet::make("x:2");
+  CHECK(one.to_string() == "x:1");
+  CHECK(one.id().to_string() == "47d44321650a6adeba99197815235cce");
+  CHECK(equal.id() == one.id());
+  CHECK(two.id().to_string() == "6055db393875bd7ea452324493af3fc4");
+  CHECK(two.id() != one.id());
+
+  ParameterSet first, second;
+  first.put("x", Bytes{std::string{"a\0b", 3}});
+  second.put("x", Bytes{std::string{"a\0c", 3}});
+  REQUIRE(first.to_string() == std::string{"x:a\0b", 5});
+  REQUIRE(second.to_string() == std::string{"x:a\0c", 5});
+  CHECK(first.id().to_string() == "c3dfa086b7265b2fc8c8959511819d1d");
+  CHECK(second.id().to_string() == "6f35e0fd435c103df365a23aa1068016");
+  CHECK(first.id() != second.id());
+}
+
+TEST_CASE("ParameterSetID parses ASCII hex and preserves value semantics")
+{
+  auto const text = std::string{"0123456789abcdef0123456789abcdef"};
+  ParameterSetID id{text};
+  CHECK(ParameterSetID::max_str_size() == 32);
+  CHECK(id.is_valid());
+  CHECK(ParameterSetID{"0123456789ABCDEF0123456789ABCDEF"} == id);
+  CHECK(ParameterSetID{"0123456789ABCDEF0123456789ABCDEF"}.to_string() == text);
+  CHECK(ParameterSetID{id.to_string()} == id);
+  std::ostringstream stream;
+  stream << id;
+  CHECK(stream.str() == text);
+
+  for (auto const& invalid : {std::string(31, '0'),
+                              std::string(33, '0'),
+                              std::string(40, '0'),
+                              std::string(31, '0') + "g",
+                              std::string(30, '0') + " 1",
+                              std::string(30, '0') + "+1",
+                              std::string(31, '0') + "\xff"}) {
+    CAPTURE(invalid);
+    CHECK_THROWS_AS(ParameterSetID{invalid}, fhicl4::exception);
+  }
+
+  ParameterSetID empty;
+  ParameterSetID const zero{std::string(32, '0')};
+  CHECK_FALSE(empty.is_valid());
+  CHECK_FALSE(ParameterSetID{std::string{}}.is_valid());
+  CHECK(empty.to_string() == std::string(32, '0'));
+  std::ostringstream invalid_stream;
+  invalid_stream << empty;
+  CHECK(invalid_stream.str() == std::string(32, '0'));
+  CHECK(empty == zero);
+  CHECK(id != empty);
+  CHECK(empty < id);
+  CHECK(id > empty);
+  CHECK(empty <= zero);
+  CHECK(zero >= empty);
+  empty.swap(id);
+  CHECK(empty.is_valid());
+  CHECK_FALSE(id.is_valid());
+  empty.invalidate();
+  CHECK_FALSE(empty.is_valid());
+  CHECK(empty == zero);
+}
 
 struct SampleConfigFixture {
   SampleConfigFixture();

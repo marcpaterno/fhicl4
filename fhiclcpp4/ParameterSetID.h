@@ -46,7 +46,7 @@ public:
   bool operator>=(ParameterSetID const&) const noexcept;
 
 private:
-  using digest_type = std::array<unsigned char, 20>;
+  using digest_type = std::array<unsigned char, 16>;
   bool valid_;
   digest_type id_;
 
