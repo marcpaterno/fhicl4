@@ -7,7 +7,7 @@
 #include "fhiclcpp4/types/ConfigPredicate.h"
 #include "fhiclcpp4/types/Name.h"
 #include "fhiclcpp4/types/detail/AtomBase.h"
-#include "fhiclcpp4/types/detail/NameStackRegistry.h"
+#include "fhiclcpp4/types/detail/ConstructionScope.h"
 #include "fhiclcpp4/types/detail/ParameterMetadata.h"
 #include "fhiclcpp4/types/detail/TableMemberRegistry.h"
 #include "fhiclcpp4/types/detail/ostream_helpers.h"
@@ -50,6 +50,24 @@ namespace fhicl4 {
     using value_type = T;
 
   private:
+    Atom(detail::ConstructionScope&&, Name&& name, Comment&& comment);
+    template <fhicl4::maybe_use_param F>
+    Atom(detail::ConstructionScope&&,
+         Name&& name,
+         Comment&& comment,
+         F& maybeUse);
+
+    Atom(detail::ConstructionScope&&,
+         Name&& name,
+         Comment&& comment,
+         T const& dflt_value);
+    template <fhicl4::maybe_use_param F>
+    Atom(detail::ConstructionScope&&,
+         Name&& name,
+         Comment&& comment,
+         F& maybeUse,
+         T const& dflt_value);
+
     value_type value_{};
 
     std::string get_stringified_value() const override;
@@ -65,51 +83,85 @@ namespace fhicl4 {
 
   template <table_or_atom_compatible T>
   Atom<T>::Atom(Name&& name, Comment&& comment)
+    : Atom{detail::ConstructionScope{}, std::move(name), std::move(comment)}
+  {}
+
+  template <table_or_atom_compatible T>
+  Atom<T>::Atom(detail::ConstructionScope&&, Name&& name, Comment&& comment)
     : AtomBase{std::move(name),
                std::move(comment),
                par_style::REQUIRED,
                detail::AlwaysUse}
     , RegisterIfTableMember{this}
-  {
-    NameStackRegistry::end_of_ctor();
-  }
+  {}
 
   template <table_or_atom_compatible T>
   template <fhicl4::maybe_use_param F>
   Atom<T>::Atom(Name&& name, Comment&& comment, F maybeUse)
+    : Atom{detail::ConstructionScope{},
+           std::move(name),
+           std::move(comment),
+           maybeUse}
+  {}
+
+  template <table_or_atom_compatible T>
+  template <fhicl4::maybe_use_param F>
+  Atom<T>::Atom(detail::ConstructionScope&&,
+                Name&& name,
+                Comment&& comment,
+                F& maybeUse)
     : AtomBase{std::move(name),
                std::move(comment),
                par_style::REQUIRED_CONDITIONAL,
                maybeUse}
     , RegisterIfTableMember{this}
-  {
-    NameStackRegistry::end_of_ctor();
-  }
+  {}
 
   template <table_or_atom_compatible T>
   Atom<T>::Atom(Name&& name, Comment&& comment, T const& dflt_value)
+    : Atom{detail::ConstructionScope{},
+           std::move(name),
+           std::move(comment),
+           dflt_value}
+  {}
+
+  template <table_or_atom_compatible T>
+  Atom<T>::Atom(detail::ConstructionScope&&,
+                Name&& name,
+                Comment&& comment,
+                T const& dflt_value)
     : AtomBase{std::move(name),
                std::move(comment),
                par_style::DEFAULT,
                detail::AlwaysUse}
     , RegisterIfTableMember{this}
     , value_{dflt_value}
-  {
-    NameStackRegistry::end_of_ctor();
-  }
+  {}
 
   template <table_or_atom_compatible T>
   template <maybe_use_param F>
   Atom<T>::Atom(Name&& name, Comment&& comment, F maybeUse, T const& dflt_value)
+    : Atom{detail::ConstructionScope{},
+           std::move(name),
+           std::move(comment),
+           maybeUse,
+           dflt_value}
+  {}
+
+  template <table_or_atom_compatible T>
+  template <fhicl4::maybe_use_param F>
+  Atom<T>::Atom(detail::ConstructionScope&&,
+                Name&& name,
+                Comment&& comment,
+                F& maybeUse,
+                T const& dflt_value)
     : AtomBase{std::move(name),
                std::move(comment),
                par_style::DEFAULT_CONDITIONAL,
                maybeUse}
     , RegisterIfTableMember{this}
     , value_{dflt_value}
-  {
-    NameStackRegistry::end_of_ctor();
-  }
+  {}
 
   template <table_or_atom_compatible T>
   Atom<T>::Atom(Name&& name) : Atom{std::move(name), Comment("")}

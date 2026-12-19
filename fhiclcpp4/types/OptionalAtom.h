@@ -7,7 +7,7 @@
 #include "fhiclcpp4/types/ConfigPredicate.h"
 #include "fhiclcpp4/types/Name.h"
 #include "fhiclcpp4/types/detail/AtomBase.h"
-#include "fhiclcpp4/types/detail/NameStackRegistry.h"
+#include "fhiclcpp4/types/detail/ConstructionScope.h"
 #include "fhiclcpp4/types/detail/ParameterMetadata.h"
 #include "fhiclcpp4/types/detail/TableMemberRegistry.h"
 #include "fhiclcpp4/types/detail/ostream_helpers.h"
@@ -63,6 +63,13 @@ namespace fhicl4 {
     OptionalAtom();
 
   private:
+    OptionalAtom(detail::ConstructionScope&&, Name&& name, Comment&& comment);
+    template <fhicl4::maybe_use_param F>
+    OptionalAtom(detail::ConstructionScope&&,
+                 Name&& name,
+                 Comment&& comment,
+                 F& maybeUse);
+
     std::optional<T> value_{};
 
     std::string get_stringified_value() const override;
@@ -82,26 +89,43 @@ namespace fhicl4 {
 
   template <table_or_atom_compatible T>
   OptionalAtom<T>::OptionalAtom(Name&& name, Comment&& comment)
+    : OptionalAtom{detail::ConstructionScope{},
+                   std::move(name),
+                   std::move(comment)}
+  {}
+
+  template <table_or_atom_compatible T>
+  OptionalAtom<T>::OptionalAtom(detail::ConstructionScope&&,
+                                Name&& name,
+                                Comment&& comment)
     : AtomBase{std::move(name),
                std::move(comment),
                par_style::OPTIONAL,
                detail::AlwaysUse}
     , RegisterIfTableMember{this}
-  {
-    NameStackRegistry::end_of_ctor();
-  }
+  {}
 
   template <table_or_atom_compatible T>
   template <maybe_use_param F>
   OptionalAtom<T>::OptionalAtom(Name&& name, Comment&& comment, F maybeUse)
+    : OptionalAtom{detail::ConstructionScope{},
+                   std::move(name),
+                   std::move(comment),
+                   maybeUse}
+  {}
+
+  template <table_or_atom_compatible T>
+  template <fhicl4::maybe_use_param F>
+  OptionalAtom<T>::OptionalAtom(detail::ConstructionScope&&,
+                                Name&& name,
+                                Comment&& comment,
+                                F& maybeUse)
     : AtomBase{std::move(name),
                std::move(comment),
                par_style::OPTIONAL_CONDITIONAL,
                maybeUse}
     , RegisterIfTableMember{this}
-  {
-    NameStackRegistry::end_of_ctor();
-  }
+  {}
 
   template <table_or_atom_compatible T>
   std::string

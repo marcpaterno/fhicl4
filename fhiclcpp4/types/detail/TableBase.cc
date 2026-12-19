@@ -1,9 +1,7 @@
 #include "fhiclcpp4/types/detail/TableBase.h"
 #include "fhiclcpp4/types/detail/PrintAllowedConfiguration.h"
-#include "fhiclcpp4/types/detail/TableMemberRegistry.h"
 #include "fhiclcpp4/types/detail/ValidateThenSet.h"
 #include "fhiclcpp4/types/detail/optional_parameter_message.h"
-#include "fhiclcpp4/types/detail/validationException.h"
 
 #include <algorithm>
 #include <ostream>
@@ -30,9 +28,7 @@ namespace fhicl4::detail {
   void
   TableBase::finalize_members()
   {
-    // This must be called in a derived class **after** the table's
-    // values has been set.
-    members_ = TableMemberRegistry::release_members();
+    members_ = ConstructionScope::take_members();
   }
 
   void
@@ -56,13 +52,7 @@ namespace fhicl4::detail {
       vs.walk_over(*member);
     }
 
-    try {
-      vs.check_keys();
-    }
-    catch (detail::validationException const&) {
-      NameStackRegistry::clear();
-      throw;
-    }
+    vs.check_keys();
   }
 
   bool

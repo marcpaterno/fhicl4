@@ -5,7 +5,7 @@
 #include "fhiclcpp4/type_traits.h"
 #include "fhiclcpp4/types/Atom.h"
 #include "fhiclcpp4/types/ConfigPredicate.h"
-#include "fhiclcpp4/types/detail/NameStackRegistry.h"
+#include "fhiclcpp4/types/detail/ConstructionScope.h"
 #include "fhiclcpp4/types/detail/ParameterWalker.h"
 #include "fhiclcpp4/types/detail/SequenceBase.h"
 #include "fhiclcpp4/types/detail/check_nargs_for_bounded_sequences.h"
@@ -88,6 +88,23 @@ namespace fhicl4 {
     }
 
   private:
+    Tuple(detail::ConstructionScope&&, Name&& name, Comment&& comment);
+    template <fhicl4::maybe_use_param F>
+    Tuple(detail::ConstructionScope&&,
+          Name&& name,
+          Comment&& comment,
+          F& maybeUse);
+    Tuple(detail::ConstructionScope&&,
+          Name&& name,
+          Comment&& comment,
+          default_type const& defaults);
+    template <fhicl4::maybe_use_param F>
+    Tuple(detail::ConstructionScope&&,
+          Name&& name,
+          Comment&& comment,
+          F& maybeUse,
+          default_type const& defaults);
+
     ftype value_;
 
     std::size_t
@@ -193,6 +210,13 @@ namespace fhicl4 {
 
   template <tuple_compatible... T>
   Tuple<T...>::Tuple(Name&& name, Comment&& comment)
+    : Tuple{detail::ConstructionScope{}, std::move(name), std::move(comment)}
+  {}
+
+  template <tuple_compatible... T>
+  Tuple<T...>::Tuple(detail::ConstructionScope&&,
+                     Name&& name,
+                     Comment&& comment)
     : SequenceBase{std::move(name),
                    std::move(comment),
                    par_style::REQUIRED,
@@ -201,12 +225,23 @@ namespace fhicl4 {
     , RegisterIfTableMember{this}
   {
     finalize_elements(std::index_sequence_for<T...>{});
-    NameStackRegistry::end_of_ctor();
   }
 
   template <tuple_compatible... T>
   template <maybe_use_param F>
   Tuple<T...>::Tuple(Name&& name, Comment&& comment, F maybeUse)
+    : Tuple{detail::ConstructionScope{},
+            std::move(name),
+            std::move(comment),
+            maybeUse}
+  {}
+
+  template <tuple_compatible... T>
+  template <fhicl4::maybe_use_param F>
+  Tuple<T...>::Tuple(detail::ConstructionScope&&,
+                     Name&& name,
+                     Comment&& comment,
+                     F& maybeUse)
     : SequenceBase{std::move(name),
                    std::move(comment),
                    par_style::REQUIRED_CONDITIONAL,
@@ -215,7 +250,6 @@ namespace fhicl4 {
     , RegisterIfTableMember{this}
   {
     finalize_elements(std::index_sequence_for<T...>{});
-    NameStackRegistry::end_of_ctor();
   }
 
   // c'tors supporting defaults
@@ -229,6 +263,17 @@ namespace fhicl4 {
   Tuple<T...>::Tuple(Name&& name,
                      Comment&& comment,
                      default_type const& defaults)
+    : Tuple{detail::ConstructionScope{},
+            std::move(name),
+            std::move(comment),
+            defaults}
+  {}
+
+  template <tuple_compatible... T>
+  Tuple<T...>::Tuple(detail::ConstructionScope&&,
+                     Name&& name,
+                     Comment&& comment,
+                     default_type const& defaults)
     : SequenceBase{std::move(name),
                    std::move(comment),
                    par_style::DEFAULT,
@@ -237,7 +282,6 @@ namespace fhicl4 {
     , RegisterIfTableMember{this}
   {
     fill_tuple_elements(defaults, std::index_sequence_for<T...>());
-    NameStackRegistry::end_of_ctor();
   }
 
   template <tuple_compatible... T>
@@ -245,6 +289,20 @@ namespace fhicl4 {
   Tuple<T...>::Tuple(Name&& name,
                      Comment&& comment,
                      F maybeUse,
+                     default_type const& defaults)
+    : Tuple{detail::ConstructionScope{},
+            std::move(name),
+            std::move(comment),
+            maybeUse,
+            defaults}
+  {}
+
+  template <tuple_compatible... T>
+  template <fhicl4::maybe_use_param F>
+  Tuple<T...>::Tuple(detail::ConstructionScope&&,
+                     Name&& name,
+                     Comment&& comment,
+                     F& maybeUse,
                      default_type const& defaults)
     : SequenceBase{std::move(name),
                    std::move(comment),
@@ -254,7 +312,6 @@ namespace fhicl4 {
     , RegisterIfTableMember{this}
   {
     fill_tuple_elements(defaults, std::index_sequence_for<T...>());
-    NameStackRegistry::end_of_ctor();
   }
 
   template <tuple_compatible... T>

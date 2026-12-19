@@ -4,7 +4,7 @@
 #include "fhiclcpp4/type_traits.h"
 #include "fhiclcpp4/types/Atom.h"
 #include "fhiclcpp4/types/ConfigPredicate.h"
-#include "fhiclcpp4/types/detail/NameStackRegistry.h"
+#include "fhiclcpp4/types/detail/ConstructionScope.h"
 #include "fhiclcpp4/types/detail/ParameterArgumentTypes.h"
 #include "fhiclcpp4/types/detail/ParameterMetadata.h"
 #include "fhiclcpp4/types/detail/ParameterWalker.h"
@@ -77,6 +77,15 @@ namespace fhicl4 {
     struct fhicl_optional_tag {};
 
   private:
+    OptionalSequence(detail::ConstructionScope&&,
+                     Name&& name,
+                     Comment&& comment);
+    template <fhicl4::maybe_use_param F>
+    OptionalSequence(detail::ConstructionScope&&,
+                     Name&& name,
+                     Comment&& comment,
+                     F& maybeUse);
+
     std::variant<ftype, value_type> value_;
     bool has_value_{false};
 
@@ -170,6 +179,15 @@ namespace fhicl4 {
     }
 
   private:
+    OptionalSequence(detail::ConstructionScope&&,
+                     Name&& name,
+                     Comment&& comment);
+    template <fhicl4::maybe_use_param F>
+    OptionalSequence(detail::ConstructionScope&&,
+                     Name&& name,
+                     Comment&& comment,
+                     F& maybeUse);
+
     std::variant<ftype, value_type> value_;
     bool has_value_{false};
 
@@ -187,8 +205,9 @@ namespace fhicl4 {
         // When emplacing a new element, do not include in the key
         // argument the current name-stack stem--it will
         // automatically be prepended.
-        if (!NameStackRegistry::empty()) {
-          std::string const& current_stem = NameStackRegistry::current();
+        if (!detail::ConstructionScope::empty()) {
+          std::string const& current_stem =
+            detail::ConstructionScope::current();
           std::size_t const pos =
             key_fragment.find(current_stem) != std::string::npos ?
               current_stem.size() + 1ul : // + 1ul to account for the '.'
@@ -249,6 +268,15 @@ namespace fhicl4 {
 
   template <sequence_compatible T, std::size_t N>
   OptionalSequence<T, N>::OptionalSequence(Name&& name, Comment&& comment)
+    : OptionalSequence{detail::ConstructionScope{},
+                       std::move(name),
+                       std::move(comment)}
+  {}
+
+  template <sequence_compatible T, std::size_t N>
+  OptionalSequence<T, N>::OptionalSequence(detail::ConstructionScope&&,
+                                           Name&& name,
+                                           Comment&& comment)
     : SequenceBase{std::move(name),
                    std::move(comment),
                    par_style::OPTIONAL,
@@ -262,7 +290,6 @@ namespace fhicl4 {
       value.at(i) =
         std::make_shared<tt::fhicl_type<T>>(Name::sequence_element(i));
     }
-    NameStackRegistry::end_of_ctor();
   }
 
   template <sequence_compatible T, std::size_t N>
@@ -270,6 +297,18 @@ namespace fhicl4 {
   OptionalSequence<T, N>::OptionalSequence(Name&& name,
                                            Comment&& comment,
                                            F maybeUse)
+    : OptionalSequence{detail::ConstructionScope{},
+                       std::move(name),
+                       std::move(comment),
+                       maybeUse}
+  {}
+
+  template <sequence_compatible T, std::size_t N>
+  template <fhicl4::maybe_use_param F>
+  OptionalSequence<T, N>::OptionalSequence(detail::ConstructionScope&&,
+                                           Name&& name,
+                                           Comment&& comment,
+                                           F& maybeUse)
     : SequenceBase{std::move(name),
                    std::move(comment),
                    par_style::OPTIONAL_CONDITIONAL,
@@ -283,7 +322,6 @@ namespace fhicl4 {
       value.at(i) =
         std::make_shared<tt::fhicl_type<T>>(Name::sequence_element(i));
     }
-    NameStackRegistry::end_of_ctor();
   }
 
   template <sequence_compatible T, std::size_t N>
@@ -322,6 +360,15 @@ namespace fhicl4 {
 
   template <sequence_compatible T>
   OptionalSequence<T, -1ull>::OptionalSequence(Name&& name, Comment&& comment)
+    : OptionalSequence{detail::ConstructionScope{},
+                       std::move(name),
+                       std::move(comment)}
+  {}
+
+  template <sequence_compatible T>
+  OptionalSequence<T, -1ull>::OptionalSequence(detail::ConstructionScope&&,
+                                               Name&& name,
+                                               Comment&& comment)
     : SequenceBase{std::move(name),
                    std::move(comment),
                    par_style::OPTIONAL,
@@ -330,15 +377,25 @@ namespace fhicl4 {
     , RegisterIfTableMember{this}
     , value_{
         ftype{std::make_shared<tt::fhicl_type<T>>(Name::sequence_element(0ul))}}
-  {
-    NameStackRegistry::end_of_ctor();
-  }
+  {}
 
   template <sequence_compatible T>
   template <maybe_use_param F>
   OptionalSequence<T, -1ull>::OptionalSequence(Name&& name,
                                                Comment&& comment,
                                                F maybeUse)
+    : OptionalSequence{detail::ConstructionScope{},
+                       std::move(name),
+                       std::move(comment),
+                       maybeUse}
+  {}
+
+  template <sequence_compatible T>
+  template <fhicl4::maybe_use_param F>
+  OptionalSequence<T, -1ull>::OptionalSequence(detail::ConstructionScope&&,
+                                               Name&& name,
+                                               Comment&& comment,
+                                               F& maybeUse)
     : SequenceBase{std::move(name),
                    std::move(comment),
                    par_style::OPTIONAL_CONDITIONAL,
@@ -347,9 +404,7 @@ namespace fhicl4 {
     , RegisterIfTableMember{this}
     , value_{
         ftype{std::make_shared<tt::fhicl_type<T>>(Name::sequence_element(0ul))}}
-  {
-    NameStackRegistry::end_of_ctor();
-  }
+  {}
 
   template <sequence_compatible T>
   bool

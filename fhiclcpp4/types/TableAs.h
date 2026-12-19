@@ -32,6 +32,7 @@
 #include "fhiclcpp4/type_traits.h"
 #include "fhiclcpp4/types/ConfigPredicate.h"
 #include "fhiclcpp4/types/OptionalTable.h"
+#include "fhiclcpp4/types/detail/ConstructionScope.h"
 #include "fhiclcpp4/types/detail/ParameterBase.h"
 #include "fhiclcpp4/types/detail/maybe_insert.h"
 #include "fhiclcpp4/types/detail/type_traits_error_msgs.h"
@@ -89,6 +90,10 @@ namespace fhicl4 {
     operator detail::ParameterBase&() noexcept { return tableObj_; }
 
   private:
+    TableAs(detail::ConstructionScope&&, Name&&, Comment&&, T const&);
+    template <fhicl4::maybe_use_param F>
+    TableAs(detail::ConstructionScope&&, Name&&, Comment&&, F&, T const&);
+
     OptionalTable<Config> tableObj_;
     std::shared_ptr<T>
       t_{}; // shared instead of unique to allowed Sequence<TableAs<>> objects.
@@ -130,6 +135,17 @@ namespace fhicl4 {
 
   template <typename T, typename Config>
   TableAs<T, Config>::TableAs(Name&& name, Comment&& comment, T const& t)
+    : TableAs{detail::ConstructionScope{},
+              std::move(name),
+              std::move(comment),
+              t}
+  {}
+
+  template <typename T, typename Config>
+  TableAs<T, Config>::TableAs(detail::ConstructionScope&&,
+                              Name&& name,
+                              Comment&& comment,
+                              T const& t)
     : tableObj_{std::move(name), conversion_comment(std::move(comment), t)}
     , t_{std::make_shared<T>(t)}
   {
@@ -141,6 +157,20 @@ namespace fhicl4 {
   TableAs<T, Config>::TableAs(Name&& name,
                               Comment&& comment,
                               F maybeUse,
+                              T const& t)
+    : TableAs{detail::ConstructionScope{},
+              std::move(name),
+              std::move(comment),
+              maybeUse,
+              t}
+  {}
+
+  template <typename T, typename Config>
+  template <fhicl4::maybe_use_param F>
+  TableAs<T, Config>::TableAs(detail::ConstructionScope&&,
+                              Name&& name,
+                              Comment&& comment,
+                              F& maybeUse,
                               T const& t)
     : tableObj_{std::move(name),
                 conversion_comment(std::move(comment), t),

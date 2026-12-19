@@ -4,6 +4,7 @@
 #include "fhiclcpp4/ParameterSet.h"
 #include "fhiclcpp4/types/Comment.h"
 #include "fhiclcpp4/types/Name.h"
+#include "fhiclcpp4/types/detail/ConstructionScope.h"
 #include "fhiclcpp4/types/detail/DelegateBase.h"
 #include "fhiclcpp4/types/detail/ParameterArgumentTypes.h"
 #include "fhiclcpp4/types/detail/TableMemberRegistry.h"
@@ -31,6 +32,15 @@ namespace fhicl4 {
     }
 
   private:
+    DelegatedParameter(detail::ConstructionScope&&,
+                       Name&& name,
+                       Comment&& comment);
+    template <fhicl4::maybe_use_param F>
+    DelegatedParameter(detail::ConstructionScope&&,
+                       Name&& name,
+                       Comment&& comment,
+                       F& maybeUse);
+
     void
     do_set_value(fhicl4::ParameterSet const& pset) override
     {

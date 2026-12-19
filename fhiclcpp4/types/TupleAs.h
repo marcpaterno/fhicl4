@@ -6,7 +6,7 @@
 #include "fhiclcpp4/types/ConfigPredicate.h"
 #include "fhiclcpp4/types/OptionalTuple.h"
 #include "fhiclcpp4/types/Tuple.h"
-#include "fhiclcpp4/types/detail/NameStackRegistry.h"
+#include "fhiclcpp4/types/detail/ConstructionScope.h"
 #include "fhiclcpp4/types/detail/ParameterBase.h"
 #include "fhiclcpp4/types/detail/maybe_insert.h"
 #include "fhiclcpp4/types/detail/type_traits_error_msgs.h"
@@ -65,6 +65,10 @@ namespace fhicl4 {
       // TupleAs to ParameterBase (necessary
       // for ParameterWalker)
   private:
+    TupleAs(detail::ConstructionScope&&, Name&&, Comment&&, T const&);
+    template <fhicl4::maybe_use_param F>
+    TupleAs(detail::ConstructionScope&&, Name&&, Comment&&, F&, T const&);
+
     OptionalTuple<ARGS...> tupleObj_;
     std::shared_ptr<T>
       t_{}; // shared instead of unique to allowed Sequence<TupleAs<>> objects.
@@ -106,6 +110,17 @@ namespace fhicl4 {
 
   template <typename T, typename... ARGS>
   TupleAs<T(ARGS...)>::TupleAs(Name&& name, Comment&& comment, T const& t)
+    : TupleAs{detail::ConstructionScope{},
+              std::move(name),
+              std::move(comment),
+              t}
+  {}
+
+  template <typename T, typename... ARGS>
+  TupleAs<T(ARGS...)>::TupleAs(detail::ConstructionScope&&,
+                               Name&& name,
+                               Comment&& comment,
+                               T const& t)
     : tupleObj_{std::move(name), conversion_comment(std::move(comment), t)}
     , t_{std::make_shared<T>(t)}
   {
@@ -117,6 +132,20 @@ namespace fhicl4 {
   TupleAs<T(ARGS...)>::TupleAs(Name&& name,
                                Comment&& comment,
                                F maybeUse,
+                               T const& t)
+    : TupleAs{detail::ConstructionScope{},
+              std::move(name),
+              std::move(comment),
+              maybeUse,
+              t}
+  {}
+
+  template <typename T, typename... ARGS>
+  template <fhicl4::maybe_use_param F>
+  TupleAs<T(ARGS...)>::TupleAs(detail::ConstructionScope&&,
+                               Name&& name,
+                               Comment&& comment,
+                               F& maybeUse,
                                T const& t)
     : tupleObj_{std::move(name),
                 conversion_comment(std::move(comment), t),

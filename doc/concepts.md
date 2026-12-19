@@ -97,7 +97,7 @@
   * No use of templates.
 * [x] `types/detail/MaybeDisplayParent.h`
   * No use of templates.
-* [x] `types/detail/NameStackRegistry.h`
+* [x] `types/detail/ConstructionScope.h`
   * No use of templates.
 * [x] `types/detail/ParameterArgumentTypes.h`
   * No use of templates.
@@ -116,7 +116,7 @@
   * Concepts not necessary.
 * [x] `types/detail/TableBase.h`
   * No use of templates.
-* [x] `types/detail/TableMemberRegistry.h`
+* [x] `types/detail/TableMemberRegistry.h` (registration hook)
   * No use of templates.
 * [x] `types/detail/ValidateThenSet.h`
   * No use of templates.

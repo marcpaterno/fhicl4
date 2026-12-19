@@ -7,7 +7,7 @@
 #include "fhiclcpp4/types/ConfigPredicate.h"
 #include "fhiclcpp4/types/KeysToIgnore.h"
 #include "fhiclcpp4/types/Name.h"
-#include "fhiclcpp4/types/detail/NameStackRegistry.h"
+#include "fhiclcpp4/types/detail/ConstructionScope.h"
 #include "fhiclcpp4/types/detail/ParameterArgumentTypes.h"
 #include "fhiclcpp4/types/detail/ParameterMetadata.h"
 #include "fhiclcpp4/types/detail/TableBase.h"
@@ -63,6 +63,14 @@ namespace fhicl4 {
     using value_type = T;
 
   private:
+    template <typename... TCARGS>
+    Table(detail::ConstructionScope&&, Name&&, Comment&&, TCARGS&&...);
+    template <fhicl4::maybe_use_param F, typename... TCARGS>
+    Table(detail::ConstructionScope&&, F&, Name&&, Comment&&, TCARGS&&...);
+    Table(detail::ConstructionScope&&,
+          ParameterSet const&,
+          std::set<std::string> const&);
+
     std::shared_ptr<T> value_{std::make_shared<T>()};
   };
 
@@ -80,6 +88,18 @@ namespace fhicl4 {
   Table<T, KeysToIgnore...>::Table(Name&& name,
                                    Comment&& comment,
                                    TCARGS&&... tcargs)
+    : Table{detail::ConstructionScope{},
+            std::move(name),
+            std::move(comment),
+            std::forward<TCARGS>(tcargs)...}
+  {}
+
+  template <table_or_atom_compatible T, keys_to_ignore_provider... KeysToIgnore>
+  template <typename... TCARGS>
+  Table<T, KeysToIgnore...>::Table(detail::ConstructionScope&&,
+                                   Name&& name,
+                                   Comment&& comment,
+                                   TCARGS&&... tcargs)
     : TableBase{std::move(name),
                 std::move(comment),
                 par_style::REQUIRED,
@@ -89,7 +109,6 @@ namespace fhicl4 {
   {
     finalize_members();
     maybe_implicitly_default();
-    NameStackRegistry::end_of_ctor();
   }
 
   template <table_or_atom_compatible T, keys_to_ignore_provider... KeysToIgnore>
@@ -97,6 +116,20 @@ namespace fhicl4 {
   Table<T, KeysToIgnore...>::Table(Name&& name,
                                    Comment&& comment,
                                    F maybeUse,
+                                   TCARGS&&... tcargs)
+    : Table{detail::ConstructionScope{},
+            maybeUse,
+            std::move(name),
+            std::move(comment),
+            std::forward<TCARGS>(tcargs)...}
+  {}
+
+  template <table_or_atom_compatible T, keys_to_ignore_provider... KeysToIgnore>
+  template <fhicl4::maybe_use_param F, typename... TCARGS>
+  Table<T, KeysToIgnore...>::Table(detail::ConstructionScope&&,
+                                   F& maybeUse,
+                                   Name&& name,
+                                   Comment&& comment,
                                    TCARGS&&... tcargs)
     : TableBase{std::move(name),
                 std::move(comment),
@@ -107,11 +140,17 @@ namespace fhicl4 {
   {
     finalize_members();
     maybe_implicitly_default();
-    NameStackRegistry::end_of_ctor();
   }
 
   template <table_or_atom_compatible T, keys_to_ignore_provider... KeysToIgnore>
   Table<T, KeysToIgnore...>::Table(ParameterSet const& pset,
+                                   std::set<std::string> const& keysToIgnore)
+    : Table{detail::ConstructionScope{}, pset, keysToIgnore}
+  {}
+
+  template <table_or_atom_compatible T, keys_to_ignore_provider... KeysToIgnore>
+  Table<T, KeysToIgnore...>::Table(detail::ConstructionScope&& scope,
+                                   ParameterSet const& pset,
                                    std::set<std::string> const& keysToIgnore)
     : TableBase{Name("<top_level>"),
                 Comment(""),
@@ -123,7 +162,7 @@ namespace fhicl4 {
     std::set<std::string> result{keysToIgnore};
     detail::concatenate_keys(result, KeysToIgnore{}()...);
     maybe_implicitly_default();
-    NameStackRegistry::end_of_ctor();
+    scope.close_name();
     validate(pset, result);
   }
 

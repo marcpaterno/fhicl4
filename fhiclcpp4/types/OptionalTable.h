@@ -6,7 +6,7 @@
 #include "fhiclcpp4/types/Comment.h"
 #include "fhiclcpp4/types/ConfigPredicate.h"
 #include "fhiclcpp4/types/Name.h"
-#include "fhiclcpp4/types/detail/NameStackRegistry.h"
+#include "fhiclcpp4/types/detail/ConstructionScope.h"
 #include "fhiclcpp4/types/detail/ParameterArgumentTypes.h"
 #include "fhiclcpp4/types/detail/ParameterMetadata.h"
 #include "fhiclcpp4/types/detail/TableBase.h"
@@ -72,6 +72,13 @@ namespace fhicl4 {
     OptionalTable();
 
   private:
+    OptionalTable(detail::ConstructionScope&&, Name&&, Comment&&);
+    template <fhicl4::maybe_use_param F>
+    OptionalTable(detail::ConstructionScope&&, Name&&, Comment&&, F&);
+    OptionalTable(detail::ConstructionScope&&,
+                  ParameterSet const&,
+                  std::set<std::string> const&);
+
     std::shared_ptr<T> value_{std::make_shared<T>()};
   };
 
@@ -85,6 +92,15 @@ namespace fhicl4 {
 
   template <table_or_atom_compatible T>
   OptionalTable<T>::OptionalTable(Name&& name, Comment&& comment)
+    : OptionalTable{detail::ConstructionScope{},
+                    std::move(name),
+                    std::move(comment)}
+  {}
+
+  template <table_or_atom_compatible T>
+  OptionalTable<T>::OptionalTable(detail::ConstructionScope&&,
+                                  Name&& name,
+                                  Comment&& comment)
     : TableBase{std::move(name),
                 std::move(comment),
                 par_style::OPTIONAL,
@@ -92,12 +108,23 @@ namespace fhicl4 {
     , RegisterIfTableMember{this}
   {
     finalize_members();
-    NameStackRegistry::end_of_ctor();
   }
 
   template <table_or_atom_compatible T>
   template <fhicl4::maybe_use_param F>
   OptionalTable<T>::OptionalTable(Name&& name, Comment&& comment, F maybeUse)
+    : OptionalTable{detail::ConstructionScope{},
+                    std::move(name),
+                    std::move(comment),
+                    maybeUse}
+  {}
+
+  template <table_or_atom_compatible T>
+  template <fhicl4::maybe_use_param F>
+  OptionalTable<T>::OptionalTable(detail::ConstructionScope&&,
+                                  Name&& name,
+                                  Comment&& comment,
+                                  F& maybeUse)
     : TableBase{std::move(name),
                 std::move(comment),
                 par_style::OPTIONAL_CONDITIONAL,
@@ -105,11 +132,17 @@ namespace fhicl4 {
     , RegisterIfTableMember{this}
   {
     finalize_members();
-    NameStackRegistry::end_of_ctor();
   }
 
   template <table_or_atom_compatible T>
   OptionalTable<T>::OptionalTable(ParameterSet const& pset,
+                                  std::set<std::string> const& keysToIgnore)
+    : OptionalTable{detail::ConstructionScope{}, pset, keysToIgnore}
+  {}
+
+  template <table_or_atom_compatible T>
+  OptionalTable<T>::OptionalTable(detail::ConstructionScope&& scope,
+                                  ParameterSet const& pset,
                                   std::set<std::string> const& keysToIgnore)
     : TableBase{Name("<top_level>"),
                 Comment(""),
@@ -118,7 +151,7 @@ namespace fhicl4 {
     , RegisterIfTableMember{this}
   {
     finalize_members();
-    NameStackRegistry::end_of_ctor();
+    scope.close_name();
     validate(pset, keysToIgnore);
   }
 

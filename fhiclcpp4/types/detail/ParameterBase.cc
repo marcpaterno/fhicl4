@@ -43,7 +43,10 @@ namespace fhicl4::detail {
     return maybeUse_();
   }
 
-  ParameterBase::~ParameterBase() = default;
+  ParameterBase::~ParameterBase()
+  {
+    ConstructionScope::unregister_parameter(this);
+  }
 
   // Modifiers
   void

@@ -7,6 +7,7 @@
 #include "fhiclcpp4/types/Sequence.h"
 #include "fhiclcpp4/types/Table.h"
 #include "fhiclcpp4/types/Tuple.h"
+#include "fhiclcpp4/types/detail/ConstructionScope.h"
 #include "fhiclcpp4/types/detail/validationException.h"
 
 #include <string>
@@ -47,7 +48,6 @@ namespace {
     return validatedConfig;
   }
 }
-
 
 TEST_CASE("nestedValidation_03_t/Nested_Validation/GoodTuple1")
 {
@@ -95,21 +95,21 @@ TEST_CASE("nestedValidation_03_t/Nested_Validation/BadTuple1")
 {
   string const bad{"nested: { pars: [[A], [X, [Y, Z]]] }"s};
   REQUIRE_THROWS_AS(validateConfig(bad), detail::validationException);
-  REQUIRE(NameStackRegistry::empty());
+  REQUIRE(detail::ConstructionScope::empty());
 }
 
 TEST_CASE("nestedValidation_03_t/Nested_Validation/BadTuple2")
 {
   string const bad{"nested: { pars: [[A]] }"s};
   REQUIRE_THROWS_AS(validateConfig(bad), detail::validationException);
-  REQUIRE(NameStackRegistry::empty());
+  REQUIRE(detail::ConstructionScope::empty());
 }
 
 TEST_CASE("nestedValidation_03_t/Nested_Validation/BadTuple3")
 {
   string const bad{"nested: { pars: [[A, 7]] }"s};
   REQUIRE_THROWS_AS(validateConfig(bad), fhicl4::exception);
-  REQUIRE(NameStackRegistry::empty());
+  REQUIRE(detail::ConstructionScope::empty());
 }
 
 TEST_CASE("nestedValidation_03_t/Nested_Validation/BadTuple4")
@@ -117,5 +117,5 @@ TEST_CASE("nestedValidation_03_t/Nested_Validation/BadTuple4")
   string const bad{"nested: { pars: [[A, [7]]] }\n"s +
                    "nestedWithDef: { pars: [[A]]}"s};
   REQUIRE_THROWS_AS(validateConfig(bad), detail::validationException);
-  REQUIRE(NameStackRegistry::empty());
+  REQUIRE(detail::ConstructionScope::empty());
 }

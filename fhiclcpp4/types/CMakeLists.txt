@@ -4,7 +4,7 @@ cet_make_library(LIBRARY_NAME fhiclcpp4_types
     Name.cc
     OptionalDelegatedParameter.cc
     detail/MaybeDisplayParent.cc
-    detail/NameStackRegistry.cc
+    detail/ConstructionScope.cc
     detail/ParameterBase.cc
     detail/ParameterWalkerImpl.cc
     detail/PrintAllowedConfiguration.cc

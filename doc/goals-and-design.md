@@ -195,11 +195,20 @@ Installed non-`detail` headers and documented CMake targets are the public
 interface. The package preserves existing behavior and unaffected public
 interfaces.
 
-Targeted source or binary interface breaks are permitted to adopt the
+Targeted public source interface breaks are permitted to adopt the
 versioned C++ and package identities, or where they are necessary to remove a
 dependency-exposed type, adopt the specified
 `ParameterSetID` format, or retire SQLite-backed interfaces.
 Such breaks must be explicit and tested at affected use sites.
+
+Migration checkpoints do not guarantee binary compatibility. Consumers may
+need to recompile and relink against matching headers and libraries. Document
+when a checkpoint requires that rebuild.
+
+Typed configuration construction restores enclosing names and pending
+members when a constructor throws. Public declarations and FHiCL syntax are
+unchanged. Recompile and relink clients built against the previous typed
+headers: their inline constructors can reference the removed name registry.
 
 ### Migration to version 4
 

@@ -5,7 +5,6 @@
 #include "fhiclcpp4/type_traits.h"
 #include "fhiclcpp4/types/ConfigPredicate.h"
 #include "fhiclcpp4/types/OptionalTuple.h"
-#include "fhiclcpp4/types/detail/NameStackRegistry.h"
 #include "fhiclcpp4/types/detail/ParameterBase.h"
 #include "fhiclcpp4/types/detail/ParameterWalker.h"
 #include "fhiclcpp4/types/detail/type_traits_error_msgs.h"
