@@ -473,6 +473,7 @@ TEST_CASE("fhicl-get executable queries and diagnostics")
     contains(r.err, "fully-qualified key 'absent' does not exist");
     r = run({"--sequence-of", "int", "answer", "config.fcl"});
     exited(r, 1);
-    CHECK_FALSE(r.err.empty());
+    contains(r.err, "Type mismatch");
+    contains(r.err, "answer");
   }
 }
