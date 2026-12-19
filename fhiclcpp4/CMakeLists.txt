@@ -62,9 +62,9 @@ cet_make_library(HEADERS_TARGET WITH_STATIC_LIBRARY
       Boost::headers
 )
 
-install_headers(SUBDIRS detail BASENAME_EXCLUDES parse_bison.h
-  FHiCLDriver.h fhicl_parser.tab.h location.hh tokens.h parse_shims.h)
-install_source(SUBDIRS detail BASENAME_EXCLUDES parse_bison.h parse.cc parse_shims.h)
+install_headers(SUBDIRS detail BASENAME_EXCLUDES
+  FHiCLDriver.h fhicl_parser.tab.h location.hh)
+install_source(SUBDIRS detail)
 
 add_subdirectory(types)
 

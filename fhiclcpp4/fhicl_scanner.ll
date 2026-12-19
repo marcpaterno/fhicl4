@@ -161,11 +161,8 @@ ALNUM       [a-zA-Z_0-9]
                              return fhicl4::bison::Parser::make_BIN_TOKEN(std::move(result), loc);
                            }
 
- /* Decimal integer (unsigned) — requires maximal-munch guard.
-  * Note: The real_parser in Spirit consumes leading signs, but Flex
-  * lexing happens before parsing, so we match the sign separately
-  * when it is part of a REAL number.
-  */
+ /* Decimal integer (unsigned) — requires maximal-munch guard. Leading
+  * signs are matched as part of REAL tokens by the patterns below. */
 
  /* Real numbers — require at least one digit and one non-digit from {.eE+-}
   * We use multiple specific patterns rather than a broad character class
@@ -251,8 +248,7 @@ ALNUM       [a-zA-Z_0-9]
                              return fhicl4::bison::Parser::make_DOTTED_NAME(std::string(yytext, yyleng), loc);
                            }
 
- /* NAME — alpha-start identifier (ass in tokens.h)
-  * Maximal munch: stops at non-alnum (or '.', '[', ':' per ass). */
+ /* NAME — alpha-start identifier; maximal munch stops at non-alnum. */
 {ALPHA}{ALNUM}*            {
                              return fhicl4::bison::Parser::make_NAME(std::string(yytext, yyleng), loc);
                            }
