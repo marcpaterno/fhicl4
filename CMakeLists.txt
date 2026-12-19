@@ -19,7 +19,6 @@ cet_set_compiler_flags(DIAGS VIGILANT DWARF_VER 4
 cet_report_compiler_flags(REPORT_THRESHOLD VERBOSE)
 
 find_package(Boost COMPONENTS program_options REQUIRED EXPORT)
-find_package(SQLite3 REQUIRED)
 
 # source code
 add_subdirectory(fhiclcpp4)

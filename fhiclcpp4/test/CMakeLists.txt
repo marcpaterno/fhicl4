@@ -140,29 +140,20 @@ target_compile_definitions(table_t_snippet_iterator_t PRIVATE SNIPPET_MODE=true)
 cet_test(seq_of_seq_t LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4)
 
 cet_test(ParameterSetRegistry_t USE_CATCH2_MAIN
+  TEST_ARGS "~[cold-start]"
   LIBRARIES PRIVATE
     fhiclcpp4::fhiclcpp4
     TBB::tbb
-    SQLite::SQLite3
+)
+
+cet_test(ParameterSetRegistryColdStart_t HANDBUILT
+  TEST_EXEC $<TARGET_FILE:ParameterSetRegistry_t>
+  TEST_ARGS "[cold-start]"
 )
 
 cet_test(DatabaseSupport_t USE_CATCH2_MAIN
   LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4
   DATAFILES testFiles/db_0.fcl testFiles/db_1.fcl testFiles/db_2.fcl
-)
-
-cet_test(WriteSQLiteDB_t USE_CATCH2_MAIN
-  LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4 SQLite::SQLite3
-  DATAFILES testFiles/db_2.fcl
-)
-
-get_property(WriteSQLiteDB_t_WORKDIR TEST WriteSQLiteDB_t PROPERTY WORKING_DIRECTORY)
-cet_test(fhicl-write-db-test HANDBUILT
-  TEST_EXEC sqlite3
-  TEST_ARGS ${WriteSQLiteDB_t_WORKDIR}/test.db "select count(ID) from ParameterSets"
-  TEST_PROPERTIES
-  DEPENDS WriteSQLiteDB_t
-  PASS_REGULAR_EXPRESSION "^3\n$"
 )
 
 cet_test(parse_shimmeddocument_test USE_CATCH2_MAIN LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4)

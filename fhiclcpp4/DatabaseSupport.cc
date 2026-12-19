@@ -1,7 +1,6 @@
 #include "fhiclcpp4/DatabaseSupport.h"
 
 #include "fhiclcpp4/ParameterSet.h"
-#include "fhiclcpp4/ParameterSetRegistry.h"
 #include "fhiclcpp4/lookup_policy.h"
 
 #include <cassert>
@@ -46,13 +45,4 @@ fhicl4::decompose_parameterset(fhicl4::ParameterSet const& top,
       }
     }
   }
-}
-
-void
-fhicl4::parse_file_and_fill_db(std::string const& filename, sqlite3* out)
-{
-  lookup_policy fpm;
-  auto const top = ParameterSet::make(filename, fpm);
-  fhicl4::ParameterSetRegistry::put(top);
-  fhicl4::ParameterSetRegistry::exportTo(out);
 }

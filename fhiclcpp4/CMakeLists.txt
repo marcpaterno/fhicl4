@@ -4,7 +4,6 @@ include(InstallHeaders)
 include(InstallSource)
 
 find_package(Boost REQUIRED EXPORT)
-find_package(SQLite3 REQUIRED EXPORT)
 
 find_package(FLEX REQUIRED)
 find_package(BISON REQUIRED)
@@ -62,8 +61,6 @@ cet_make_library(HEADERS_TARGET WITH_STATIC_LIBRARY
   LIBRARIES
     PUBLIC
       Boost::headers
-    PRIVATE
-      SQLite::SQLite3
 )
 
 install_headers(SUBDIRS detail)

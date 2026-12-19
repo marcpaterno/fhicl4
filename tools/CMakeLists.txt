@@ -25,9 +25,6 @@ cet_make_exec(NAME fhicl-get
   LIBRARIES PRIVATE fhiclcpp4::tools
 )
 
-cet_make_exec(NAME fhicl-write-db
-  LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4 SQLite::SQLite3)
-
 cet_make_completions(fhicl-dump)
 cet_make_completions(fhicl-expand)
 cet_make_completions(fhicl-get)

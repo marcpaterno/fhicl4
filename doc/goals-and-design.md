@@ -169,10 +169,13 @@ parameter sets by `ParameterSetID`. It preserves exact content and nested
 references, accepts repeated insertion of equal content, and rejects an ID
 associated with different content.
 
-SQLite may remain in intermediate development steps only when it makes the
-transition easier. The completed independence milestone has no SQLite
-dependency and does not ship SQLite persistence. Native ROOT RNTuple and HDF5
-adapters are deferred to a separate milestone. The
+FHiCL no longer uses SQLite or ships a persistence adapter.
+`ParameterSetRegistry::importFrom`, `exportTo`, and `stageIn`, and the free
+function `parse_file_and_fill_db` have been removed. The file and in-memory
+decomposition functions remain in `fhiclcpp4/DatabaseSupport.h` and produce
+compact records and their IDs independently of persistence. Recompile and
+relink clients against the matching headers and libraries. Native ROOT RNTuple
+and HDF5 adapters are deferred to a separate milestone. The
 [persistence analysis](alternatives-to-the-use-of-sqlite-for-this-purpose.md)
 explains why runtime lookup and file persistence should be separate.
 

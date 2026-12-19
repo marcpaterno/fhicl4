@@ -17,17 +17,12 @@
 #include <unordered_map>
 #include <utility>
 
-struct sqlite3;
-struct sqlite3_stmt;
-
 namespace fhicl4 {
 
   class ParameterSetRegistry;
 
   namespace detail {
     class HashParameterSetID;
-    void throwOnSQLiteFailure(int rc, char* msg = nullptr);
-    void throwOnSQLiteFailure(sqlite3* db, char* msg = nullptr);
 
     template <typename FwdIt, typename ValueType>
     concept referent_matches =
@@ -49,7 +44,7 @@ public:
   ParameterSetRegistry(ParameterSet&&) = delete;
   ParameterSetRegistry& operator=(ParameterSet const&) = delete;
   ParameterSetRegistry& operator=(ParameterSet&&) = delete;
-  ~ParameterSetRegistry();
+  ~ParameterSetRegistry() = default;
 
   // Type aliases.
   using collection_type = std::
@@ -59,11 +54,6 @@ public:
   using value_type = collection_type::value_type;
   using size_type = collection_type::size_type;
   using const_iterator = collection_type::const_iterator;
-
-  // DB interaction.
-  static void importFrom(sqlite3* db);
-  static void exportTo(sqlite3* db);
-  static void stageIn();
 
   // Observers.
   static bool empty();
@@ -90,12 +80,9 @@ public:
   static bool has(ParameterSetID const& id);
 
 private:
-  ParameterSetRegistry();
+  ParameterSetRegistry() = default;
   static ParameterSetRegistry& instance_();
-  const_iterator find_(ParameterSetID const& id);
 
-  sqlite3* primaryDB_;
-  sqlite3_stmt* stmt_{nullptr};
   collection_type registry_{};
   static std::recursive_mutex mutex_;
 };
@@ -165,8 +152,9 @@ fhicl4::ParameterSetRegistry::get(ParameterSetID const& id)
   -> ParameterSet const&
 {
   std::lock_guard sentry{mutex_};
-  auto it = instance_().find_(id);
-  if (it == instance_().registry_.cend()) {
+  auto const& reg = instance_().registry_;
+  auto const it = reg.find(id);
+  if (it == reg.cend()) {
     throw exception(error::cant_find, "Can't find ParameterSet")
       << "with ID " << id.to_string() << " in the registry.";
   }
@@ -177,13 +165,13 @@ inline bool
 fhicl4::ParameterSetRegistry::get(ParameterSetID const& id, ParameterSet& ps)
 {
   std::lock_guard sentry{mutex_};
-  bool result{false};
-  auto it = instance_().find_(id);
-  if (it != instance_().registry_.cend()) {
-    ps = it->second;
-    result = true;
+  auto const& reg = instance_().registry_;
+  auto const it = reg.find(id);
+  if (it == reg.cend()) {
+    return false;
   }
-  return result;
+  ps = it->second;
+  return true;
 }
 
 inline bool
