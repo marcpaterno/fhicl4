@@ -2,8 +2,8 @@
 (* FHiCL Grammar — Extended Backus-Naur Form (ISO 14977)                  *)
 (*                                                                        *)
 (* Summarizes fhicl_parser.yy (Bison) and fhicl_scanner.ll (Flex).          *)
-(* Semantic actions and scanner implementation details are omitted except *)
-(* where needed to explain tokenization.                                   *)
+(* See language-specification.md for token priority, accepted forms, and   *)
+(* canonical representations.                                             *)
 (* ====================================================================== *)
 
 (* ---- Document structure ---- *)
@@ -80,9 +80,9 @@ table_entry    = NAME , binding , value
 (* NAME: identifier starting with a letter or underscore *)
 NAME           = ( letter | "_" ) , { letter | digit | "_" } ;
 
-(* DOTTED_NAME: two or more NAME components joined with periods. Flex may *)
-(* return this as one token; in a qualified name it is equivalent to the  *)
-(* corresponding NAME "." NAME sequence. It is also a string value.     *)
+(* DOTTED_NAME: two or more NAME-shaped components joined with periods.  *)
+(* An isolated component may be reserved, e.g. "a.true" is one token,   *)
+(* but "a . true" ends in a boolean token. It is also a string value.    *)
 DOTTED_NAME    = NAME , "." , NAME , { "." , NAME } ;
 
 (* DSS: digit-start string — starts with a digit, contains at least       *)
@@ -93,10 +93,11 @@ DSS            = digit , { letter | digit | "_" } ;
 (* UINT: unsigned decimal integer *)
 UINT           = digit , { digit } ;
 
-(* REAL: decimal real number *)
+(* REAL: decimal with a point, exponent, or explicit sign *)
 REAL           = [ sign ] , digit , { digit } , "." , { digit } , [ exponent ]
                | [ sign ] , { digit } , "." , digit , { digit } , [ exponent ]
-               | [ sign ] , digit , { digit } , exponent ;
+               | [ sign ] , digit , { digit } , exponent
+               | sign , digit , { digit } ;
 
 exponent       = ( "e" | "E" ) , [ sign ] , digit , { digit } ;
 
@@ -112,12 +113,13 @@ BIN            = "0" , ( "b" | "B" ) , ( "0" | "1" ) , { "0" | "1" } ;
 INFINITY       = [ sign ] , "infinity" ;
 
 (* SQUOTED: single-quoted string *)
-SQUOTED        = "'" , { ? any character except "'" ? } , "'" ;
+SQUOTED        = "'" , { sq_char } , "'" ;
+sq_char        = ? printable character other than single quote, or newline or tab ? ;
 
 (* DQUOTED: double-quoted string with escape sequences *)
 DQUOTED        = '"' , { dq_char } , '"' ;
-dq_char        = ? any character except '"' and '\' ?
-               | '\' , ? any character ? ;
+dq_char        = ? printable character excluding double quote and backslash, or newline or tab ?
+               | '\' , ( '"' | "'" | '\' | "n" | "t" ) ;
 
 (* DBID: 40-character hexadecimal SHA-1 hash *)
 DBID           = hex_digit , hex_digit , hex_digit , hex_digit , hex_digit ,
@@ -149,7 +151,7 @@ hex_digit      = digit
                | "A" | "B" | "C" | "D" | "E" | "F"
                | "a" | "b" | "c" | "d" | "e" | "f" ;
 
-(* ---- Comments (skipped by lexer) ---- *)
+(* ---- Comments (skipped at token boundaries) ---- *)
 (* line_comment  = "#" , { ? any character except newline ? } ;            *)
 (* cpp_comment   = "//" , { ? any character except newline ? } ;           *)
 

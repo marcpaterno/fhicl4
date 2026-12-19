@@ -84,11 +84,11 @@ accepted FHiCL documents, include behavior, evaluation behavior, or the
 information carried by errors. Diagnostic formatting may change when the
 information content remains available.
 
-The canonical FHiCL language specification lives with `fhicl-cpp`, beside
-the parser and its conformance tests. Historical and external
-FHiCL-language documents are evidence to reconcile, not a second independent
-authority. The following differences are resolved deliberately rather than
-left to drift:
+The canonical [FHiCL language specification](language-specification.md) lives
+with `fhicl-cpp`, beside the parser and its conformance tests. Historical and
+external FHiCL-language documents are evidence to reconcile, not a second
+independent authority. The following differences are resolved deliberately
+rather than left to drift:
 
 - prolog spelling and placement;
 - nil spelling and canonical representation;

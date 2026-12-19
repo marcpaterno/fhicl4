@@ -12,6 +12,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_predicate.hpp>
 
+#include <limits>
 #include <ostream>
 #include <regex>
 #include <string>
@@ -432,6 +433,173 @@ TEST_CASE("Both parsers preserve canonical strings and their decoded values")
     CHECK_THROWS_MATCHES(
       parse("value: \"bad\x01\""), fhicl4::exception, parse_error);
   }
+}
+
+TEST_CASE("Flex/Bison lexical rules distinguish names from string values")
+{
+  auto const table = fhicl4::bison::parse_document("_Part2.Member_3: lower\n"
+                                                   "Part2: upper\n"
+                                                   "part2: distinct\n"
+                                                   "true_2: longer\n"
+                                                   "a.true: qualified\n");
+  CHECK(table.find("_Part2.Member_3").to_string() == R"("lower")");
+  CHECK(table.find("Part2").to_string() == R"("upper")");
+  CHECK(table.find("part2").to_string() == R"("distinct")");
+  CHECK(table.find("true_2").to_string() == R"("longer")");
+  CHECK(table.find("a.true").to_string() == R"("qualified")");
+  CHECK_THROWS_AS(fhicl4::bison::parse_document("a . true: 1"),
+                  fhicl4::exception);
+
+  for (auto const* key : {"2part",
+                          "123",
+                          "part-name",
+                          R"("part")",
+                          "true",
+                          "false",
+                          "infinity",
+                          "BEGIN_PROLOG",
+                          "END_PROLOG"}) {
+    CAPTURE(key);
+    CHECK_THROWS_AS(fhicl4::bison::parse_document(std::string{key} + ": 1"),
+                    fhicl4::exception);
+  }
+}
+
+TEST_CASE(
+  "Flex/Bison lexical rules recognize line comments at token boundaries")
+{
+  auto const table =
+    fhicl4::bison::parse_document("# ignored: 1\n"
+                                  "// ignored: 2\r\n"
+                                  "first:\tword# ignored: 3\n"
+                                  "second: word // ignored: 4\r\n"
+                                  "third: word//tail\n"
+                                  "fourth: '# // not comments'\n"
+                                  "fifth:\v/*ordinary*/\n"
+                                  "// ignored at end of input");
+  CHECK_FALSE(table.exists("ignored"));
+  CHECK(table.find("first").to_string() == R"("word")");
+  CHECK(table.find("second").to_string() == R"("word")");
+  CHECK(table.find("third").to_string() == R"("word//tail")");
+  CHECK(table.find("fourth").to_string() == R"("# // not comments")");
+  CHECK(table.find("fifth").to_string() == R"("/*ordinary*/")");
+}
+
+TEST_CASE("Flex/Bison lexical rules canonicalize scalar and complex literals")
+{
+  struct Example {
+    char const* input;
+    value_tag tag;
+    char const* canonical;
+  };
+  constexpr Example examples[]{
+    {"true", BOOL, "true"},
+    {"false", BOOL, "false"},
+    {"+007", NUMBER, "7"},
+    {"010", NUMBER, "10"},
+    {"999999", NUMBER, "999999"},
+    {"1000000", NUMBER, "1e6"},
+    {"2.", NUMBER, "2"},
+    {".5", NUMBER, "5e-1"},
+    {"1.2500", NUMBER, "1.25"},
+    {"1E+2", NUMBER, "100"},
+    {"0x10", NUMBER, "16"},
+    {"0B101", NUMBER, "5"},
+    {"infinity", NUMBER, "+infinity"},
+    {"+infinity", NUMBER, "+infinity"},
+    {"-infinity", NUMBER, "-infinity"},
+    {"( 0X10, // real part\n 0b101 )", COMPLEX, "(16,5)"},
+    {"(infinity, -.5)", COMPLEX, "(+infinity,-5e-1)"},
+    {"_Part2", STRING, R"("_Part2")"},
+    {"Part2.Member_3", STRING, R"("Part2.Member_3")"},
+    {"3abc_2", STRING, R"("3abc_2")"},
+    {"part-name", STRING, R"("part-name")"},
+    {R"($\d+^)", STRING, R"("$\\d+^")"},
+    {"True", STRING, R"("True")"},
+    {"true_2", STRING, R"("true_2")"},
+    {"falsehood", STRING, R"("falsehood")"},
+    {R"("true")", STRING, R"("true")"},
+    {"'false'", STRING, R"("false")"},
+    {"Infinity", STRING, R"("Infinity")"},
+    {"infinity2", STRING, R"("infinity2")"},
+    {"0xG", STRING, R"("0xG")"},
+    {"0b102", STRING, R"("0b102")"},
+    {"-0x10", STRING, R"("-0x10")"},
+    {"+0b10", STRING, R"("+0b10")"},
+    {"nil", STRING, R"("nil")"},
+    {"Nil", STRING, R"("Nil")"},
+    {"NIL", STRING, R"("NIL")"},
+    {"@Nil", STRING, R"("@Nil")"},
+    {"@nilx", STRING, R"("@nilx")"},
+    {R"("@nil")", STRING, R"("@nil")"},
+    {R"("")", STRING, R"("")"},
+    {"'a\nb\tc'", STRING, R"("a\nb\tc")"},
+    {"\"a\nb\tc\"", STRING, R"("a\nb\tc")"},
+  };
+  for (auto const& [input, tag, canonical] : examples) {
+    CAPTURE(input);
+    auto const table =
+      fhicl4::bison::parse_document(std::string{"v: "} + input);
+    auto const& value = table.find("v");
+    CHECK(value.is_a(tag));
+    CHECK(value.to_string() == canonical);
+  }
+
+  if constexpr (std::numeric_limits<int>::digits == 31 &&
+                std::numeric_limits<long>::digits == 63) {
+    auto const table = fhicl4::bison::parse_document("v: 1e4294967296");
+    CHECK(table.find("v").is_a(NUMBER));
+    CHECK(table.find("v").to_string() == "1");
+  }
+
+  auto const table = fhicl4::bison::parse_document(
+    "sequence: [@nil,@nil] table: {v: @nil} commented: @nil#note\n"
+    "spaced: @nil #note\nlast: @nil");
+  for (auto const* key : {"sequence[0]",
+                          "sequence[1]",
+                          "table.v",
+                          "commented",
+                          "spaced",
+                          "last"}) {
+    CAPTURE(key);
+    auto const& value = table.find(key);
+    CHECK(value.is_a(NIL));
+    CHECK(value.to_string() == std::string(9, '\0'));
+  }
+  CHECK(
+    ParameterSet::make(table).to_string() ==
+    "commented:@nil last:@nil sequence:[@nil,@nil] spaced:@nil table:{v:@nil}");
+
+  for (auto const* input : {".",
+                            "+ 1",
+                            "(1, @nil)",
+                            "(true, 1)",
+                            "(1, '2')",
+                            "(1, 0b102)",
+                            "(1, 2, 3)",
+                            "'a' 'b'",
+                            R"("a""b")",
+                            "'unterminated",
+                            "\"unterminated",
+                            "'bad\x01'",
+                            R"("a\/b")"}) {
+    CAPTURE(input);
+    CHECK_THROWS_AS(fhicl4::bison::parse_document(std::string{"v: "} + input),
+                    fhicl4::exception);
+  }
+}
+
+TEST_CASE("Flex/Bison lexical rules recognize nil and comments at scanner EOF")
+{
+  // The value entry point does not append the document loader's final newline.
+  extended_value value;
+  std::string unparsed;
+  REQUIRE(fhicl4::bison::parse_value_string("@nil", value, unparsed));
+  CHECK(value.is_a(NIL));
+  REQUIRE(fhicl4::bison::parse_value_string("1 // note", value, unparsed));
+  CHECK(value.to_string() == "1");
+  REQUIRE(fhicl4::bison::parse_value_string("1#note", value, unparsed));
+  CHECK(value.to_string() == "1");
 }
 
 TEST_CASE("parse_document_test/document_test/bad_lookup")
