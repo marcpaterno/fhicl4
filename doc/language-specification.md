@@ -32,8 +32,49 @@ There are no `/* ... */` block comments: `/*text*/` can be a string value.
 Other ASCII control bytes that match no token, such as a vertical tab between
 tokens, are currently ignored outside quoted strings. Use the ordinary
 whitespace characters above rather than relying on this fallback.
-The document loader handles `#include` lines before scanning; include syntax
-and evaluation are separate from these comment rules.
+The document loader handles [includes](#includes) before scanning, separately
+from these comment rules.
+
+## Includes
+
+The loader replaces each `#include "path"` line with the referenced source
+before parsing. The directive must start in column 1 with exactly one space
+between `#include` and the opening double quote. After trimming trailing spaces
+and tabs, the line must end in a double quote. Everything between the opening
+and final quotes is the literal path, which must not be empty. There is no
+trailing-comment syntax for directives. A line beginning with `#include` that
+does not have the required form is a malformed directive. An indented
+`#include` is not expanded; outside a quoted string it is a line comment.
+
+Includes use the caller's lookup policy, not an implicit search relative to
+the including file. String documents use the default no-search policy, so a
+relative path is opened from the working directory. The special path `-`
+reads standard input without consulting the lookup policy. Includes can nest,
+and a file can be included again after its earlier inclusion has finished.
+Reentering an active canonical path is a cycle, even if spelled differently
+(for example, with `./`). The loader does not reset the lookup policy between
+files or calls.
+
+## Source locations and diagnostics
+
+The loader treats LF, CRLF, and CR as line endings. Blank lines count toward
+the original line number, and a final line need not have a line ending.
+Successful source annotations use `file:line` for the original source, not
+the expanded document. A string or stream root is named `-`.
+
+For a Flex/Bison syntax error on a mapped line, `parse_error` identifies the
+original source and one-based line. The diagnostic includes the active include
+trace from the immediate includer outward, then the original line and a caret.
+On a nonblank line the caret points to the first nonblank byte, not necessarily
+the offending token. Each leading tab counts as one byte. On a blank line the
+parser's column is used; an incomplete construct at EOF can be reported on a
+final blank line, with an empty excerpt and a caret at column 1. Parsing back in
+the parent uses the parent's location and ancestry, not the previous child's.
+
+Loader failures have their own diagnostics. Missing or unreadable input
+reports `cant_find`. A malformed directive or recursive inclusion reports
+`parse_error`. Include failures carry the relevant source and ancestry; they
+do not use the parser's excerpt-and-caret format.
 
 ## Strings
 

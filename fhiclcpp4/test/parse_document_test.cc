@@ -1869,9 +1869,47 @@ TEST_CASE_METHOD(lookup_fixture,
 }
 
 TEST_CASE_METHOD(lookup_fixture,
+                 "Flex/Bison loads includes from document strings and streams")
+{
+  write("leaf.fcl", "leaf: 3");
+  std::string const doc = "#include \"leaf.fcl\" \t\r\n"
+                          "  #include \"absent.fcl\"\r"
+                          "value: @local::leaf\n"
+                          "text: 'first\n  #include \"absent.fcl\"'";
+  lookup_policy policy;
+  std::istringstream input{doc};
+  for (auto const& table : {fhicl4::bison::parse_document(doc),
+                            fhicl4::bison::parse_document(input, policy)}) {
+    CHECK(table.find("value").to_string() == "3");
+    CHECK(table.find("leaf").src_info == "leaf.fcl:1");
+    CHECK(table.find("value").src_info == "-:3");
+    CHECK(table.find("text").to_string() ==
+          R"("first\n  #include \"absent.fcl\"")");
+  }
+
+  write("leaf.fcl", "leaf: 3\r#include \"\"");
+  CHECK_THROWS_MATCHES(
+    fhicl4::bison::parse_document(doc),
+    fhicl4::exception,
+    diagnostic(error::parse_error,
+               {"Malformed #include directive",
+                "#include \"\"\n   at line 2 of file leaf.fcl",
+                "included from line 1 of file \"-\""}));
+  CHECK_THROWS_MATCHES(
+    fhicl4::bison::parse_document("#include \"leaf.fcl\" # note"),
+    fhicl4::exception,
+    diagnostic(error::parse_error, {"Malformed #include directive"}));
+  CHECK_THROWS_MATCHES(
+    fhicl4::bison::parse_document(R"(#include "leaf.fcl" # "note")"),
+    fhicl4::exception,
+    diagnostic(error::cant_find, {R"(leaf.fcl" # "note)"}));
+}
+
+TEST_CASE_METHOD(lookup_fixture,
                  "Flex/Bison diagnostics highlight original source lines")
 {
-  write("root.fcl", "a: 1\r\n#include \"middle.fcl\"\r\n\r  parent 2");
+  std::string const root_prefix = "a: 1\r\n#include \"middle.fcl\"\r\n\r";
+  write("root.fcl", root_prefix + "  parent 2");
   write("middle.fcl", "middle: 1\r#include \"leaf.fcl\"\n");
   write("leaf.fcl", "leaf: 3\r\n\r\t  broken 4");
   lookup_policy policy;
@@ -1883,10 +1921,10 @@ TEST_CASE_METHOD(lookup_fixture,
     fhicl4::exception,
     diagnostic(error::parse_error,
                {"leaf.fcl:3: syntax error",
-                "near line 3, character 4)",
-                "included from line 2 of file \"middle.fcl\"",
-                "included from line 2 of file \"root.fcl\"",
-                "\n  \n  \t  broken 4\n     ^"}));
+                "near line 3, character 4)\n"
+                "  included from line 2 of file \"middle.fcl\"\n"
+                "  included from line 2 of file \"root.fcl\"\n"
+                "  \n  \t  broken 4\n     ^"}));
 
   write("leaf.fcl", "leaf: 3\r\n\r");
   CHECK_THROWS_MATCHES(
@@ -1894,15 +1932,30 @@ TEST_CASE_METHOD(lookup_fixture,
     fhicl4::exception,
     diagnostic(error::parse_error,
                {"root.fcl:4: syntax error",
-                "near line 4, character 3)\n  \n    parent 2\n    ^"}));
+                "near line 4, character 3)\n  \n    parent 2\n    ^"}) &&
+      Catch::Matchers::Predicate<fhicl4::exception>(
+        [](fhicl4::exception const& e) {
+          return !std::string_view{e.what()}.contains("included from");
+        },
+        "has no include trace"));
+
+  write("root.fcl", root_prefix + "  parent: 2");
+  write("leaf.fcl", "leaf: 3\r\n\r\t  fixed: 4");
+  auto table = parse();
+  CHECK(table.get<int>("fixed") == 4);
+  CHECK(table.get<int>("parent") == 2);
+  CHECK(table.find("fixed").src_info == "leaf.fcl:3");
+  CHECK(table.find("middle").src_info == "middle.fcl:1");
+  CHECK(table.find("parent").src_info == "root.fcl:4");
 
   write("root.fcl", "#include \"leaf.fcl\"");
   write("leaf.fcl", "leaf: [3,\r\n\r\n");
-  CHECK_THROWS_MATCHES(parse(),
-                       fhicl4::exception,
-                       diagnostic(error::parse_error,
-                                  {"leaf.fcl:2: syntax error",
-                                   "near line 2, character 1)",
-                                   "included from line 1 of file \"root.fcl\"",
-                                   "\n  \n  \n  ^"}));
+  CHECK_THROWS_MATCHES(
+    parse(),
+    fhicl4::exception,
+    diagnostic(error::parse_error,
+               {"leaf.fcl:2: syntax error",
+                "near line 2, character 1)\n"
+                "  included from line 1 of file \"root.fcl\"\n"
+                "  \n  \n  ^"}));
 }
