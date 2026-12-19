@@ -63,6 +63,7 @@ cet_test(parse_document_test USE_CATCH2_MAIN LIBRARIES PRIVATE fhiclcpp4::fhiclc
     "search=unset:;FHICL_TEST_UNSET_LOOKUP_PATH=unset:")
 cet_test(parse_value_string_test USE_CATCH2_MAIN LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4)
 cet_test(parameter_set_key_query_test USE_CATCH2_MAIN LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4)
+cet_test(binding_conformance_test USE_CATCH2_MAIN LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4)
 cet_test(to_indented_string_test USE_CATCH2_MAIN LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4)
 # The reference output contains a long double printed at 80-bit precision;
 # platforms where long double is 64 bits (e.g. arm64) need their own reference.

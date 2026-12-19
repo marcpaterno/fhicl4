@@ -611,6 +611,146 @@ TEST_CASE("Flex/Bison lexical rules recognize nil and comments at scanner EOF")
   CHECK(value.to_string() == "1");
 }
 
+TEST_CASE("Flex/Bison document structure and separators")
+{
+  auto const parse = static_cast<parse_fn>(&fhicl4::bison::parse_document);
+  auto const prolog_only = parse("BEGIN_PROLOG a: 1 END_PROLOG");
+  CHECK(prolog_only.exists("a"));
+  CHECK(ParameterSet::make(prolog_only).is_empty());
+  auto const table =
+    parse("# empty prolog and adjacent prologs\n"
+          "BEGIN_PROLOG END_PROLOG\n"
+          "BEGIN_PROLOG hidden: 7 END_PROLOG\n"
+          "BEGIN_PROLOG other: @local::hidden END_PROLOG\n"
+          "result: @local::other empty_table: {} empty_seq: []\n"
+          "t: { a: 1 # separator\n b: [2, // separator\n 3] }");
+  auto const pset = ParameterSet::make(table);
+  CHECK(table.exists("hidden"));
+  CHECK_FALSE(pset.has_key("hidden"));
+  CHECK_FALSE(pset.has_key("other"));
+  CHECK(pset.get<int>("result") == 7);
+  CHECK(pset.get<int>("t.a") == 1);
+  CHECK(pset.get<std::vector<int>>("t.b") == std::vector<int>{2, 3});
+  CHECK(pset.get<ParameterSet>("empty_table").is_empty());
+  CHECK(pset.get<std::vector<int>>("empty_seq").empty());
+
+  for (auto const* document :
+       {"BEGIN_PROLOG BEGIN_PROLOG END_PROLOG END_PROLOG",
+        "BEGIN_PROLOG x: 1",
+        "END_PROLOG",
+        "x: 1 BEGIN_PROLOG END_PROLOG",
+        "{ x: 1 }",
+        "x: 1, y: 2",
+        "t: {a: 1, b: 2}",
+        "t: {a.b: 1}",
+        "s: [,1]",
+        "s: [1,]",
+        "s: [1,,2]",
+        "s: [1 2]"}) {
+    CAPTURE(document);
+    CHECK_THROWS_AS(parse(document), fhicl4::exception);
+  }
+}
+
+TEST_CASE("Flex/Bison references resolve completed root bindings at parse time")
+{
+  auto const parse = static_cast<parse_fn>(&fhicl4::bison::parse_document);
+  auto const table = parse("BEGIN_PROLOG\n"
+                           "base: { item: 10 seq: [11, 12] }\n"
+                           "END_PROLOG\n"
+                           "before: @local::base.item\n"
+                           "indexed: @local::base.seq[1]\n"
+                           "nested: { value: @local::base . seq [ 0 ] }\n"
+                           "whole: [@local::base.seq, 13]\n"
+                           "source: 20 snapshot: @local::source\n"
+                           "source: 21 later: @local::source\n");
+  auto const pset = ParameterSet::make(table);
+  CHECK(pset.get<int>("before") == 10);
+  CHECK(pset.get<int>("indexed") == 12);
+  CHECK(pset.get<int>("nested.value") == 11);
+  CHECK(table.find("whole[0][1]").to_string() == "12");
+  CHECK(table.find("whole[1]").to_string() == "13");
+  CHECK(pset.get<int>("snapshot") == 20);
+  CHECK(pset.get<int>("later") == 21);
+
+  auto const cant_find = Catch::Matchers::Predicate<fhicl4::exception>(
+    [](auto const& e) { return e.categoryCode() == error::cant_find; });
+  for (auto const* document : {"x: @local::later later: 1",
+                               "t: { a: 1 b: @local::a }",
+                               "t: { a: 1 b: @local::t.a }",
+                               "s: [1] x: @local::s[1]"}) {
+    CAPTURE(document);
+    CHECK_THROWS_MATCHES(parse(document), fhicl4::exception, cant_find);
+  }
+}
+
+TEST_CASE("Flex/Bison splice directives copy table and sequence contents")
+{
+  auto const parse = static_cast<parse_fn>(&fhicl4::bison::parse_document);
+  auto const table =
+    parse("BEGIN_PROLOG\n"
+          "templates: { tab: { a: 1 b: [2,3] } seq: [4,5] }\n"
+          "empty: []\n"
+          "END_PROLOG\n"
+          "@table::templates.tab\n"
+          "nested: { @table::templates.tab c: 6 }\n"
+          "items: [0, @sequence::templates.seq, @sequence::empty, 7]\n"
+          "single: [@local::templates.seq]\n");
+  auto const pset = ParameterSet::make(table);
+  CHECK(pset.get<int>("a") == 1);
+  CHECK(pset.get<std::vector<int>>("b") == std::vector<int>{2, 3});
+  CHECK(pset.get<int>("nested.a") == 1);
+  CHECK(pset.get<int>("nested.c") == 6);
+  CHECK(pset.get<std::vector<int>>("items") == std::vector<int>{0, 4, 5, 7});
+  CHECK(pset.get<std::vector<std::vector<int>>>("single") ==
+        std::vector<std::vector<int>>{{4, 5}});
+
+  auto const type_mismatch = Catch::Matchers::Predicate<fhicl4::exception>(
+    [](auto const& e) { return e.categoryCode() == error::type_mismatch; });
+  for (auto const* document :
+       {"v: 1 @table::v", "v: 1 t: { @table::v }", "v: 1 s: [@sequence::v]"}) {
+    CAPTURE(document);
+    CHECK_THROWS_MATCHES(parse(document), fhicl4::exception, type_mismatch);
+  }
+  for (auto const* document : {"@table::missing", "s: [@sequence::missing]"}) {
+    CAPTURE(document);
+    CHECK_THROWS_MATCHES(
+      parse(document),
+      fhicl4::exception,
+      Catch::Matchers::Predicate<fhicl4::exception>(
+        [](auto const& e) { return e.categoryCode() == error::cant_find; }));
+  }
+}
+
+TEST_CASE("Flex/Bison directive spelling and database identifiers")
+{
+  auto const parse = static_cast<parse_fn>(&fhicl4::bison::parse_document);
+  std::string const id = "0123456789abcdefABCDEF0123456789abcdefAB";
+  auto const table = parse("id: @id::" + id);
+  CHECK(table.find("id").is_a(TABLEID));
+  CHECK(table.find("id").to_string() == "@id::" + id);
+
+  CHECK_THROWS_MATCHES(
+    parse("v: @db::name"),
+    fhicl4::exception,
+    Catch::Matchers::Predicate<fhicl4::exception>(
+      [](auto const& e) { return e.categoryCode() == error::unimplemented; }));
+  for (auto const* document :
+       {"v: @id::0123",
+        "v: @id:: 0123456789abcdefABCDEF0123456789abcdefAB",
+        "v: @id::0123456789abcdefABCDEF0123456789abcdefAG",
+        "v: @local:: name",
+        "v: @db:: name",
+        "@table:: name",
+        "v: [@sequence:: name]",
+        "v: @sequence::name",
+        "v: @table::name",
+        "@local::name"}) {
+    CAPTURE(document);
+    CHECK_THROWS_AS(parse(document), fhicl4::exception);
+  }
+}
+
 TEST_CASE("parse_document_test/document_test/bad_lookup")
 {
   std::string document = "x: @local::dead\n";

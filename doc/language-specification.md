@@ -1,6 +1,6 @@
 # FHiCL language specification
 
-This reference describes the lexical behavior accepted by the Flex/Bison
+This reference describes the behavior accepted by the Flex/Bison
 document parser. The [EBNF](fhicl_grammar.ebnf) summarizes the syntax; the
 [document conformance cases](../fhiclcpp4/test/parse_document_test.cc) exercise
 the rules below. Historical FHiCL manuals do not define current behavior.
@@ -102,3 +102,129 @@ of input or before a token boundary such as whitespace, `,`, `]`, `}`, or
 value, nil has a distinct tag and a canonical atom payload of nine NUL
 bytes. `ParameterSet` serialization spells that value `@nil` rather than
 emitting raw NUL bytes.
+
+## Documents and prologs
+
+A document has zero or more prologs followed by zero or more body entries.
+The empty document is valid; the document itself is not enclosed in braces.
+A prolog begins with `BEGIN_PROLOG` and ends with `END_PROLOG`. Prologs may
+be empty or consecutive, but cannot be nested or appear after a body entry.
+Whitespace and comments may occur between them. A prolog-only document is
+valid. Bindings in a prolog are available to later references in the parsed
+intermediate table, but are omitted from the resulting `ParameterSet` unless
+used in a body binding.
+
+Body and prolog entries include bindings such as `a: 1` and `x.y: 2`, and
+table splices. Document-level names may be qualified with table members and
+sequence indexes. After an index, separate a following dot from the next
+name, as in `s[0] . x`. An inline table is a value enclosed in `{` and `}`; its
+ordinary binding entries use simple names, not qualified names. An empty
+table is `{}`. Entries at document level and within tables are not separated
+by commas: `a: 1 b: 2` and `t: { a: 1 b: 2 }` are valid, while commas between
+those entries are rejected. Whitespace, newlines, and comments can separate
+entries.
+
+A sequence is a value enclosed in `[` and `]`. It may be empty. Otherwise,
+its values or sequence splices require commas between them, with no leading,
+trailing, or doubled comma. Whitespace and comments may surround the commas.
+For example, `[1, 2]` is valid; `[1 2]` and `[1,]` are not.
+
+## References and splices
+
+`@local::name` is a value substitution. The qualified name is looked up in
+the document's intermediate table as it exists when the reference is parsed,
+including previously completed prolog bindings. Member and sequence-index
+access are supported, as in `@local::settings.values[1]`. This is a copy of
+the value at that point, not a live link: later changes to the source do not
+change an earlier substitution. A reference inside a table is still resolved
+from the document root, not relative to the table being constructed. A
+new binding inside an unfinished inline table is not available through that
+table until the enclosing binding has completed. Missing names, including
+forward references and out-of-range indexes, report `cant_find`.
+
+`@table::name` is an entry at document level, in a prolog, or inside an inline
+table. It copies the entries of the referenced table into the enclosing
+table. `@sequence::name` is an element inside a sequence and copies the
+referenced sequence's elements into that sequence in order. Splicing an empty
+sequence contributes no elements. In contrast, `[@local::name]` inserts one
+value, even when that value is itself a sequence. Both splices resolve their
+qualified names through the same document table as `@local::`; a missing
+name reports `cant_find`, and an existing value of the wrong kind reports
+`type_mismatch`.
+
+The directive and the first character of the qualified name must be adjacent,
+as in `@local::settings`, not `@local:: settings`. The same applies to
+`@table::`, `@sequence::`, and `@db::`. Spaces or comments may appear around
+subsequent qualified-name delimiters when the scanner recognizes them as
+separate tokens, as in `@local::settings . values [ 1 ]`.
+
+`@id::` followed immediately by 40 hexadecimal digits is a table-ID value;
+the digit case is retained and its canonical spelling includes the `@id::`
+prefix. Short IDs, non-hexadecimal characters, and whitespace immediately
+after the prefix are rejected. `@db::name` is syntactically a value reference,
+but database lookup is not implemented and reports `unimplemented`; it does
+not load persistent data.
+
+## Bindings and protection
+
+Entries are evaluated in order. An ordinary unprotected binding replaces a
+previous unprotected binding with the same name. Assigning a whole table
+replaces it, including protected descendants; it does not merge the old table.
+Qualified assignments such as `t.x: 2` traverse existing parents and can
+create missing ones. The right-hand value is evaluated before the binding is
+applied, even if a protected binding will ignore the result.
+
+The modifiers `@protect_ignore` and `@protect_error` protect a binding. An
+attempted replacement or erase of an ignore-protected binding is normally
+ignored; an error-protected binding produces `protection_violation`.
+Replacing an existing non-nil binding with a more strongly protected value is
+also a violation: the order is no protection, ignore, then error. Traversal of a
+qualified destination checks protected ancestors as well as the destination.
+An ignored qualified assignment can nevertheless create a missing child as
+`@nil` while traversing an ignore-protected parent. The stored protection of
+an unmodified child remains `NONE` even under a protected container.
+An explicitly weaker protected child inside a stronger protected container is
+rejected. This differs from historical descriptions of inherited child
+protection; it describes current observable behavior, not a change to it.
+
+There is a distinction between an absent destination and explicit `@nil`.
+Both an inline assignment and a qualified assignment can create a protected
+binding when the name is absent. With existing unprotected `@nil`, an inline
+assignment that increases protection is rejected, while a qualified
+assignment permits it. For ignore-protected nil, increasing protection is
+rejected inline but the qualified assignment is ignored and the original nil
+survives. The same distinctions apply to `@table::` expansion: an inline
+destination treats the nil binding as existing, while document-level expansion
+exempts nil from the increased-protection check and still respects ignore
+protection.
+
+The root of an `@local::` copy loses its source binding's protection; nested
+bindings retain their own protection. The copied root is attributed to the
+reference location, while nested values retain their original source. A
+`@table::` expansion retains its copied members' protection, and attributes
+each copied member root to the expansion location. An existing ignore-protected
+destination can prevent such an expansion from replacing the member; an
+error-protected destination or increased protection can reject it. Ordinary
+assignment protection failures have outer category `parse_error` and a
+`protection_violation` cause; expansion protection failures report
+`protection_violation` directly.
+
+## Erase and prolog replacement
+
+`name: @erase` removes a binding. Erasing a missing name is a no-op if traversal
+does not first encounter a protected or wrongly shaped ancestor; erasing
+an unprotected enclosing table removes it even if it contains protected
+children. Inline erase checks the named binding; qualified erase also checks
+the named table ancestors along its path, but does not check the protection
+of a sequence element selected by an index. A wrong-shaped intermediate
+component reports `parse_error` with a `cant_find` cause. Erasing a sequence element itself is
+not implemented and reports `parse_error` with an `unimplemented` cause.
+
+After the prologs, assigning to a root name previously defined in a prolog
+discards the entire prolog root before inserting the body value, even if the
+old root was protected. A qualified body assignment such as `t.x: 2` thus
+discards other prolog members of `t`. Its right-hand reference is resolved
+before that replacement. By contrast, body erase of a prolog-origin root or
+its descendant is a no-op. Document-level `@table::` expansion can similarly
+replace a prolog-origin destination. These are distinct rules, not a general
+claim that prolog bindings are immutable.
