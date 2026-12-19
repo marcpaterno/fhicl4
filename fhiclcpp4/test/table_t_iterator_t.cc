@@ -7,8 +7,6 @@ using table_t = fhicl4::extended_value::table_t;
 
 TEST_CASE("table_t_iterator_t/table_t_iterator_t/iterator_comparisons_1")
 {
-  CHECK(::shims::isSnippetMode(SNIPPET_MODE) == SNIPPET_MODE);
-
   table_t table;
   table_t const& ctable = table;
   CHECK(table.cbegin() == table.cend());
@@ -28,4 +26,19 @@ TEST_CASE("table_t_iterator_t/table_t_iterator_t/iterator_comparisons_1")
   CHECK(table.begin() != table.end());
   CHECK(ctable.begin() != table.end());
   CHECK(table.begin() != ctable.end());
+}
+
+TEST_CASE("Table iterators advance in key order after duplicate insertion")
+{
+  table_t table;
+  table.emplace("z", extended_value{});
+  table.emplace("a", extended_value{});
+  CHECK_FALSE(table.emplace("a", extended_value{}).second);
+
+  auto it = table.begin();
+  REQUIRE(it != table.end());
+  CHECK(it->first == "a");
+  REQUIRE(++it != table.end());
+  CHECK(it->first == "z");
+  CHECK(++it == table.cend());
 }

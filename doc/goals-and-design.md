@@ -202,7 +202,8 @@ Targeted public source interface breaks are permitted to adopt the
 versioned C++ and package identities, or where they are necessary to remove a
 dependency-exposed type, adopt the specified
 `ParameterSetID` format, or retire SQLite-backed interfaces and framework
-plugin integration.
+plugin integration. The approved parser storage change below is also an
+exception.
 Such breaks must be explicit and tested at affected use sites.
 
 Migration checkpoints do not guarantee binary compatibility. Consumers may
@@ -215,6 +216,14 @@ Callers of the retired `fhiclcpp4/parse_bison.h` must include `parse.h` and use
 `fhicl4::bison` variants, then recompile and relink. `parse_value_string`
 parses one value and returns the exact unparsed suffix; callers requiring
 complete input must check that suffix.
+
+`extended_value::table_t` now uses `std::map<std::string, extended_value>`.
+Use the `table_t` alias and standard iterators instead of `shims::map` and
+its custom iterator members. Prefix `++` returns the advanced iterator, not
+the previous element. The snippet-mode switch and storage headers are gone.
+Normal FHiCL tables still traverse unique keys in sorted order. Recompile
+and relink against matching headers and libraries, since the table type
+stored in `std::any` has changed.
 
 Typed configuration construction restores enclosing names and pending
 members when a constructor throws. Public declarations and FHiCL syntax are

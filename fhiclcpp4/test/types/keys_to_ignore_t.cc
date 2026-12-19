@@ -12,6 +12,8 @@
 #include "fhiclcpp4/types/KeysToIgnore.h"
 #include "fhiclcpp4/types/Table.h"
 
+#include <iostream>
+
 using namespace fhicl4;
 using namespace fhicl4::detail;
 using namespace std;

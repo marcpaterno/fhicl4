@@ -9,9 +9,9 @@
 
 #include "fhiclcpp4/Protection.h"
 #include "fhiclcpp4/fwd.h"
-#include "fhiclcpp4/stdmap_shims.h"
 
 #include <any>
+#include <map>
 #include <string>
 #include <utility>
 #include <vector>
@@ -39,7 +39,7 @@ public:
   using atom_t = std::string;
   using complex_t = std::pair<std::string, std::string>;
   using sequence_t = std::vector<extended_value>;
-  using table_t = shims::map<std::string, extended_value>;
+  using table_t = std::map<std::string, extended_value>;
 
   extended_value();
   ~extended_value();

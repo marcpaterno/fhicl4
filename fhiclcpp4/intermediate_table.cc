@@ -9,8 +9,6 @@
 #include "boost/algorithm/string.hpp"
 #include "fhiclcpp4/Protection.h"
 #include "fhiclcpp4/exception.h"
-#include "fhiclcpp4/parse_shims_opts.h"
-#include "fhiclcpp4/stdmap_shims.h"
 
 #include <cctype>
 #include <cstdlib>
@@ -309,9 +307,8 @@ intermediate_table::locate_(std::string const& key, bool const in_prolog)
 std::vector<std::string>
 intermediate_table::split(std::string const& key)
 {
-  static std::string const splitChars{shims::isSnippetMode() ? "[]" : ".[]"};
   std::vector<std::string> result;
-  boost::algorithm::split(result, key, boost::algorithm::is_any_of(splitChars));
+  boost::algorithm::split(result, key, boost::algorithm::is_any_of(".[]"));
   return result;
 }
 

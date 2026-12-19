@@ -5,8 +5,6 @@
 // ======================================================================
 
 #include "fhiclcpp4/extended_value.h"
-#include "fhiclcpp4/parse_shims_opts.h"
-#include "fhiclcpp4/stdmap_shims.h"
 
 #include <regex>
 
@@ -21,7 +19,7 @@ fhicl4::extended_value::~extended_value() = default;
 std::string
 fhicl4::extended_value::to_string() const
 {
-  if (in_prolog && !shims::isSnippetMode())
+  if (in_prolog)
     return "";
 
   switch (tag) {

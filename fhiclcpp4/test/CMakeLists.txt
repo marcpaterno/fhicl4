@@ -134,7 +134,6 @@ cet_test(save-restore-ba HANDBUILT
 cet_test(intermediate_table_t USE_CATCH2_MAIN LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4)
 
 cet_test(table_t_iterator_t USE_CATCH2_MAIN LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4)
-target_compile_definitions(table_t_iterator_t PRIVATE SNIPPET_MODE=false)
 
 cet_test(seq_of_seq_t LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4)
 
@@ -165,8 +164,3 @@ cet_test(DatabaseSupport_t USE_CATCH2_MAIN
 cet_test(fhicl-get-test USE_CATCH2_MAIN
   LIBRARIES PRIVATE fhiclcpp4::tools
   DATAFILES fhicl-get-t.fcl)
-
-cet_test(bad_map_shim COMPILE_ONLY LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4
-  TEST_PROPERTIES
-  PASS_REGULAR_EXPRESSION
-  "![^\n]*same_as<IIL, IIR>[^\n]*evaluated to ('|‘)?false|![^\n]*same_as<[^\n]*map<[^\n]*map<[^\n]*evaluated to false")
