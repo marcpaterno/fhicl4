@@ -315,18 +315,27 @@ document_source::source_info(std::size_t expanded_line) const
                        location{0, 0});
 }
 
-std::size_t
-document_source::source_line(std::size_t expanded_line) const
-{
-  return expanded_line > 0 && expanded_line <= lines_.size() ?
-           lines_[expanded_line - 1].origin.line :
-           expanded_line;
-}
-
 std::string
-document_source::include_trace(std::size_t expanded_line) const
+document_source::diagnostic_context(std::size_t expanded_line,
+                                    std::size_t column) const
 {
-  if (expanded_line == 0 || expanded_line > lines_.size())
-    return {};
-  return backtrace(files_[lines_[expanded_line - 1].origin.file].included_from);
+  auto const indexed = expanded_line > 0 && expanded_line <= lines_.size();
+  auto const origin =
+    indexed ? lines_[expanded_line - 1].origin : location{0, expanded_line};
+  std::string_view excerpt;
+  if (indexed) {
+    auto const start = lines_[expanded_line - 1].offset;
+    auto const end = expanded_line < lines_.size() ?
+                       lines_[expanded_line].offset :
+                       text_.size();
+    excerpt = std::string_view{text_}.substr(start, end - start - 1);
+  }
+
+  // Document diagnostics point to the first non-whitespace byte of the line.
+  auto const first = excerpt.find_first_not_of(" \t\r");
+  column = first == std::string_view::npos ? column : first + 1;
+  return " (detected at or near line " + std::to_string(origin.line) +
+         ", character " + std::to_string(column) + ')' +
+         backtrace(files_[origin.file].included_from) + "\n\n" +
+         std::string{excerpt} + '\n' + std::string(column - 1, ' ') + '^';
 }

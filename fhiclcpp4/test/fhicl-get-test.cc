@@ -70,9 +70,23 @@ TEST_CASE("fhicl-get-test/fhicl_get_test/supported_policies")
 {
   auto const [rc, stdout, stderr] = run({"--supported-policies"});
   CHECK(rc == 0);
-  for (auto const* name :
-       {"after1", "all", "nonabsolute", "none", "permissive"}) {
-    CHECK(stdout.find(std::string{"'"} + name + "'") != std::string::npos);
+  for (auto const* description :
+       {"'after1'\n     No lookup for the first file, and only lookup is "
+        "performed\n"
+        "     for all subsequent files.\n",
+        "'all'\n     Lookup is performed for all files presented to the "
+        "filepath-\n"
+        "     making object.\n",
+        "'nonabsolute'\n     Lookup is performed only for files that are not "
+        "absolute--\n"
+        "     i.e. file names not beginning with the '/' character.\n",
+        "'none'\n     No lookup is done for any files.",
+        "'permissive'\n     The first file can be an absolute path, a path "
+        "relative to '.',\n"
+        "     or a path that can be looked up; all subsequent files must be\n"
+        "     looked up. This is also known as "
+        "first-absolute-or-lookup-with-dot.\n"}) {
+    CHECK(stdout.find(description) != std::string::npos);
   }
   CHECK(stderr == "");
 }

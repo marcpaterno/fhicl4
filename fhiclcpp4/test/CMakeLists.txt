@@ -58,7 +58,9 @@ cet_test(issue_0923_t.sh PREBUILT
   ENVIRONMENT FHICL_FILE_PATH=${CMAKE_CURRENT_SOURCE_DIR})
 
 cet_test(key_assembler_t USE_CATCH2_MAIN LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4)
-cet_test(parse_document_test USE_CATCH2_MAIN LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4)
+cet_test(parse_document_test USE_CATCH2_MAIN LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4
+  TEST_PROPERTIES ENVIRONMENT_MODIFICATION
+    "search=unset:;FHICL_TEST_UNSET_LOOKUP_PATH=unset:")
 cet_test(parse_value_string_test USE_CATCH2_MAIN LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4)
 cet_test(to_indented_string_test USE_CATCH2_MAIN LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4)
 # The reference output contains a long double printed at 80-bit precision;

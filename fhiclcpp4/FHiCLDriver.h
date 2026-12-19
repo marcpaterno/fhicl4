@@ -14,9 +14,7 @@
 #include "fhiclcpp4/intermediate_table.h"
 
 #include <any>
-#include <sstream>
 #include <string>
-#include <string_view>
 
 #ifndef YY_TYPEDEF_YY_SCANNER_T
 #define YY_TYPEDEF_YY_SCANNER_T
@@ -31,10 +29,9 @@ public:
   bool in_prolog{false};
   std::string current_source{};
   detail::document_source const* source{};
-  std::string_view input_text{};
   std::string error_message{};
   bool parse_failed{false};
-  int line{1}; // current scanner line, 1-based
+  int line{1};   // current scanner line, 1-based
   int column{1}; // current scanner column, 1-based
 
   // --- canonicalization ---------------------------------------------------
@@ -349,38 +346,18 @@ public:
   report_error(int line, int column, std::string const& msg)
   {
     parse_failed = true;
-    std::ostringstream oss;
-    auto line_begin = std::size_t{};
-    for (int current_line = 1; current_line < line; ++current_line) {
-      auto const newline = input_text.find('\n', line_begin);
-      if (newline == std::string::npos)
-        break;
-      line_begin = newline + 1;
+    if (!error_message.empty())
+      error_message += '\n';
+    error_message += make_src_info(line) + ": " + msg;
+    auto const safe_column = static_cast<std::size_t>(column < 1 ? 1 : column);
+    if (source) {
+      error_message +=
+        source->diagnostic_context(static_cast<std::size_t>(line), safe_column);
+    } else {
+      error_message += " (detected at or near line " + std::to_string(line) +
+                       ", character " + std::to_string(safe_column) +
+                       ")\n\n\n" + std::string(safe_column - 1, ' ') + '^';
     }
-    auto line_end = input_text.find('\n', line_begin);
-    if (line_end == std::string::npos)
-      line_end = input_text.size();
-    auto error_column = line_begin;
-    while (error_column < line_end &&
-           (input_text[error_column] == ' ' ||
-            input_text[error_column] == '\t' ||
-            input_text[error_column] == '\r')) {
-      ++error_column;
-    }
-    column = error_column == line_end ?
-               (column < 1 ? 1 : column) :
-               static_cast<int>(error_column - line_begin + 1);
-    auto const expanded_line = static_cast<std::size_t>(line);
-    auto const reported_line = source ? source->source_line(expanded_line) :
-                                        expanded_line;
-    oss << make_src_info(line) << ": " << msg
-        << " (detected at or near line " << reported_line << ", character "
-        << column << ')'
-        << (source ? source->include_trace(expanded_line) : std::string{})
-        << "\n\n"
-        << input_text.substr(line_begin, line_end - line_begin) << '\n'
-        << std::string(static_cast<std::size_t>(column - 1), ' ') << '^';
-    error_message += (error_message.empty() ? "" : "\n") + oss.str();
   }
 }; // FHiCLDriver
 

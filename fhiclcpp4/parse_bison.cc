@@ -77,7 +77,6 @@ namespace {
   {
     fhicl4::FHiCLDriver drv;
     drv.source = &source;
-    drv.input_text = source.text();
 
     if (!parse_text(source.text(), drv)) {
       throw fhicl4::exception(fhicl4::error::parse_error)

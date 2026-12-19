@@ -12,10 +12,19 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_predicate.hpp>
 
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <initializer_list>
 #include <limits>
 #include <ostream>
 #include <regex>
+#include <sstream>
+#include <stdexcept>
+#include <streambuf>
 #include <string>
+#include <string_view>
+#include <vector>
 
 namespace fhicl4 {
   std::ostream&
@@ -1514,4 +1523,246 @@ TEST_CASE("parse_document_test/document_test/parse_error_source_excerpt")
           }));
     }
   }
+}
+
+namespace {
+  namespace fs = std::filesystem;
+
+  struct lookup_fixture {
+    fs::path previous = fs::current_path();
+    std::string root =
+      (fs::temp_directory_path() / "fhicl-lookup-XXXXXX").string();
+
+    lookup_fixture()
+    {
+      REQUIRE(::mkdtemp(root.data()) != nullptr);
+      try {
+        fs::create_directory(fs::path{root} / "search");
+        fs::current_path(root);
+      }
+      catch (...) {
+        std::error_code ec;
+        fs::remove_all(root, ec);
+        throw;
+      }
+    }
+
+    ~lookup_fixture()
+    {
+      std::error_code ec;
+      fs::current_path(previous, ec);
+      fs::remove_all(root, ec);
+    }
+
+    static void
+    write(char const* path, std::string_view text)
+    {
+      std::ofstream out{path, std::ios::binary};
+      out << text;
+      out.close();
+      REQUIRE(out.good());
+    }
+  };
+
+  using lookup_mode = lookup_policy::mode;
+  using file_parser = intermediate_table (*)(std::string const&,
+                                             lookup_policy&);
+  using stream_parser = intermediate_table (*)(std::istream&, lookup_policy&);
+  constexpr struct {
+    char const* name;
+    file_parser file;
+    stream_parser stream;
+  } document_parsers[] = {
+    {"Qi", &fhicl4::parse_document, &fhicl4::parse_document},
+    {"Flex/Bison",
+     &fhicl4::bison::parse_document,
+     &fhicl4::bison::parse_document}};
+
+  auto
+  diagnostic(error category, std::initializer_list<std::string_view> parts)
+  {
+    return Catch::Matchers::Predicate<fhicl4::exception>(
+      [category, parts = std::vector<std::string_view>{parts}](auto const& e) {
+        if (e.categoryCode() != category)
+          return false;
+        std::string_view message{e.what()};
+        for (auto part : parts) {
+          auto const pos = message.find(part);
+          if (pos == std::string_view::npos)
+            return false;
+          message.remove_prefix(pos + part.size());
+        }
+        return true;
+      });
+  }
+}
+
+TEST_CASE_METHOD(lookup_fixture,
+                 "Document lookup honors literal and search paths")
+{
+  write("selected.fcl", "v: 1");
+  write("search/selected.fcl", "v: 2");
+  write("search/only.fcl", "v: 3");
+  fs::create_symlink("unreadable.fcl", "unreadable.fcl");
+  auto const absolute = (fs::path{root} / "selected.fcl").string();
+  lookup_policy literal;
+  CHECK(literal("./selected.fcl") == "./selected.fcl");
+  lookup_policy search{lookup_mode::all, "missing:search:"};
+  CHECK(search("./selected.fcl") == "search/./selected.fcl");
+  lookup_policy nonabsolute{lookup_mode::nonabsolute, "search:"};
+  CHECK(nonabsolute(absolute) == absolute);
+  CHECK(nonabsolute("selected.fcl") == "search/selected.fcl");
+  lookup_policy permissive{lookup_mode::permissive, "search"};
+  CHECK(permissive("only.fcl") == "search/only.fcl");
+  permissive.reset();
+  CHECK(permissive(absolute) == absolute);
+
+  // CTest supplies FHICL_FILE_PATH=. for this target.
+  lookup_policy environment{lookup_mode::all};
+  CHECK(environment("selected.fcl") == "./selected.fcl");
+  CHECK_THROWS_MATCHES(search("absent.fcl"),
+                       fhicl4::exception,
+                       diagnostic(error::cant_find, {"absent.fcl"}));
+  CHECK_THROWS_MATCHES(
+    lookup_policy(lookup_mode::all, "FHICL_TEST_UNSET_LOOKUP_PATH"),
+    fhicl4::exception,
+    diagnostic(error::cant_find,
+               {"environment variable", "FHICL_TEST_UNSET_LOOKUP_PATH"}));
+
+  for (auto const& [name, parse, stream] : document_parsers) {
+    INFO(name);
+    CHECK_THROWS_MATCHES(
+      parse("absent.fcl", literal),
+      fhicl4::exception,
+      diagnostic(error::cant_find, {"can't open", "absent.fcl"}));
+    CHECK_THROWS_MATCHES(
+      parse("unreadable.fcl", literal),
+      fhicl4::exception,
+      diagnostic(error::cant_find, {"can't open", "unreadable.fcl"}));
+    struct failing_buffer : std::streambuf {
+      int_type
+      underflow() override
+      {
+        throw std::runtime_error{"read failure"};
+      }
+    } buffer;
+    std::istream unreadable{&buffer};
+    CHECK_THROWS_MATCHES(stream(unreadable, literal),
+                         fhicl4::exception,
+                         diagnostic(error::cant_find, {"Can't read", "-"}));
+  }
+}
+
+TEST_CASE_METHOD(lookup_fixture,
+                 "Document lookup preserves first-file policy state")
+{
+  for (auto const* file : {"first.fcl", "second.fcl", "include.fcl"}) {
+    write(file, "v: 1");
+    auto const searched = std::string{"search/"} + file;
+    write(searched.c_str(), "v: 2");
+  }
+  write("search/failed.fcl", "v: 2");
+
+  for (auto const& [name, parse, stream] : document_parsers) {
+    for (auto mode : {lookup_mode::after1, lookup_mode::permissive}) {
+      INFO(name << ", permissive: " << (mode == lookup_mode::permissive));
+      lookup_policy policy{mode, "search:"};
+      CHECK(parse("first.fcl", policy).get<int>("v") == 1);
+      CHECK(parse("second.fcl", policy).get<int>("v") == 2);
+      policy.reset();
+      CHECK(parse("second.fcl", policy).get<int>("v") == 1);
+
+      policy.reset();
+      auto const* missing =
+        mode == lookup_mode::after1 ? "failed.fcl" : "absent.fcl";
+      CHECK_THROWS_MATCHES(parse(missing, policy),
+                           fhicl4::exception,
+                           diagnostic(error::cant_find, {missing}));
+      CHECK(parse("first.fcl", policy).get<int>("v") == 2);
+
+      policy.reset();
+      std::istringstream input{"#include \"include.fcl\"\n"};
+      CHECK(stream(input, policy).get<int>("v") == 1);
+      CHECK(parse("second.fcl", policy).get<int>("v") == 2);
+    }
+  }
+}
+
+TEST_CASE_METHOD(lookup_fixture,
+                 "Shared document loading tracks transitive includes")
+{
+  write("root.fcl",
+        "begin: 1\r\n#include \"middle.fcl\"\r\nfirst_leaf: @local::leaf\n"
+        "#include \"./leaf.fcl\"\nend: 2");
+  write("middle.fcl", "middle: 1\r#include \"leaf.fcl\"\n");
+  write("leaf.fcl", "\r\n  leaf: 3");
+  for (auto const& [name, parse, stream] : document_parsers) {
+    INFO(name);
+    lookup_policy policy;
+    auto table = parse("root.fcl", policy);
+    CHECK(table.get<int>("first_leaf") == 3);
+    CHECK(table.get<int>("leaf") == 3);
+    CHECK(table.find("leaf").src_info == "./leaf.fcl:2");
+    CHECK(table.find("middle").src_info == "middle.fcl:1");
+    CHECK(table.find("end").src_info == "root.fcl:5");
+
+    write("leaf.fcl", "#include \"./root.fcl\"");
+    CHECK_THROWS_MATCHES(parse("root.fcl", policy),
+                         fhicl4::exception,
+                         diagnostic(error::parse_error,
+                                    {"Recursive #include",
+                                     "./root.fcl",
+                                     "line 1 of file \"leaf.fcl\"",
+                                     "line 2 of file \"middle.fcl\"",
+                                     "line 2 of file \"root.fcl\""}));
+    write("leaf.fcl", "#include \"absent.fcl\"");
+    lookup_policy search{lookup_mode::all, ".:"};
+    CHECK_THROWS_MATCHES(parse("root.fcl", search),
+                         fhicl4::exception,
+                         diagnostic(error::cant_find,
+                                    {"absent.fcl",
+                                     "line 1 of file \"./leaf.fcl\"",
+                                     "line 2 of file \"./middle.fcl\"",
+                                     "line 2 of file \"./root.fcl\""}));
+    write("leaf.fcl", "\r\n  leaf: 3");
+  }
+}
+
+TEST_CASE_METHOD(lookup_fixture,
+                 "Flex/Bison diagnostics highlight original source lines")
+{
+  write("root.fcl", "a: 1\r\n#include \"middle.fcl\"\r\n\r  parent 2");
+  write("middle.fcl", "middle: 1\r#include \"leaf.fcl\"\n");
+  write("leaf.fcl", "leaf: 3\r\n\r\t  broken 4");
+  lookup_policy policy;
+  auto parse = [&] {
+    return fhicl4::bison::parse_document("root.fcl", policy);
+  };
+  CHECK_THROWS_MATCHES(
+    parse(),
+    fhicl4::exception,
+    diagnostic(error::parse_error,
+               {"leaf.fcl:3: syntax error",
+                "near line 3, character 4)",
+                "included from line 2 of file \"middle.fcl\"",
+                "included from line 2 of file \"root.fcl\"",
+                "\n  \n  \t  broken 4\n     ^"}));
+
+  write("leaf.fcl", "leaf: 3\r\n\r");
+  CHECK_THROWS_MATCHES(
+    parse(),
+    fhicl4::exception,
+    diagnostic(error::parse_error,
+               {"root.fcl:4: syntax error",
+                "near line 4, character 3)\n  \n    parent 2\n    ^"}));
+
+  write("root.fcl", "#include \"leaf.fcl\"");
+  write("leaf.fcl", "leaf: [3,\r\n\r\n");
+  CHECK_THROWS_MATCHES(parse(),
+                       fhicl4::exception,
+                       diagnostic(error::parse_error,
+                                  {"leaf.fcl:2: syntax error",
+                                   "near line 2, character 1)",
+                                   "included from line 1 of file \"root.fcl\"",
+                                   "\n  \n  \n  ^"}));
 }

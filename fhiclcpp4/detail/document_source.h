@@ -41,8 +41,8 @@ namespace fhicl4::detail {
     std::string src_whereis(const_iterator pos) const;
     std::string highlighted_whereis(const_iterator pos) const;
     std::string source_info(std::size_t expanded_line) const;
-    std::size_t source_line(std::size_t expanded_line) const;
-    std::string include_trace(std::size_t expanded_line) const;
+    std::string diagnostic_context(std::size_t expanded_line,
+                                   std::size_t column) const;
 
   private:
     struct location {
