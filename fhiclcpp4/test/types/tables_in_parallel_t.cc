@@ -1,3 +1,4 @@
+#include "fhiclcpp4/ParameterSetRegistry.h"
 #include "fhiclcpp4/types/Atom.h"
 #include "fhiclcpp4/types/Table.h"
 #include "fhiclcpp4/types/TableFragment.h"
@@ -7,6 +8,7 @@
 #include <oneapi/tbb/task_group.h>
 
 #include <array>
+#include <atomic>
 #include <optional>
 #include <set>
 #include <sstream>
@@ -140,6 +142,15 @@ namespace {
     CHECK(config.nested().value() == value);
     CHECK(config.last() == 99);
 
+    auto const nested_pset =
+      fhicl4::ParameterSet::make("value: " + std::to_string(value + 100));
+    auto const id = fhicl4::ParameterSetRegistry::put(nested_pset).to_string();
+    auto const document = "first: false nested: @id::" + id + " last: 98";
+    table.validate(fhicl4::ParameterSet::make(document));
+    CHECK_FALSE(config.first());
+    CHECK(config.nested().value() == value + 100);
+    CHECK(config.last() == 98);
+
     std::ostringstream os;
     table.print_allowed_configuration(os);
     auto const printed = os.str();
@@ -202,23 +213,37 @@ TEST_CASE("A parent that catches a failure keeps only its live siblings")
 TEST_CASE("Typed construction keeps nested tables isolated")
 {
   fhicl4::Table<Config> first{fhicl4::Name{"First"}};
+  Table<Config> const clean_second{Name{"Second"}};
+  REQUIRE(fail_table());
   fhicl4::Table<Config> second{fhicl4::Name{"Second"}};
   check(first, "First", 10);
   check(second, "Second", 20);
+  CHECK(allowed(second) == allowed(clean_second));
 
   std::array<std::optional<fhicl4::Table<Config>>, 10> tables;
   std::array<bool, 10> caught{};
+  std::atomic<unsigned> active_tasks{0};
+  std::atomic<bool> observed_overlap{false};
   oneapi::tbb::task_group tasks;
   for (int i = 0; i < 10; ++i) {
     tasks.run([&, i] {
+      if (active_tasks.fetch_add(1, std::memory_order_relaxed) != 0) {
+        observed_overlap.store(true, std::memory_order_relaxed);
+      }
       caught[i] = fail_table();
       tables[i].emplace(fhicl4::Name{"Top" + std::to_string(i)});
+      active_tasks.fetch_sub(1, std::memory_order_relaxed);
     });
   }
   tasks.wait();
+  // Report overlap without making correctness depend on available workers.
+  CAPTURE(observed_overlap.load(std::memory_order_relaxed));
   for (int i = 0; i < 10; ++i) {
+    auto const root = "Top" + std::to_string(i);
     CHECK(caught[i]);
     REQUIRE(tables[i].has_value());
-    check(*tables[i], "Top" + std::to_string(i), i);
+    check(*tables[i], root, i);
+    Table<Config> const clean{Name{root}};
+    CHECK(allowed(*tables[i]) == allowed(clean));
   }
 }
