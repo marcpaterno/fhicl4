@@ -36,6 +36,15 @@ namespace fhicl4::bison {
   using table_t = fhicl4::extended_value::table_t;
   using binding_modifier = fhicl4::detail::binding_modifier;
 }
+
+namespace fhicl4::bison::detail {
+  struct value_parse {
+    extended_value result;
+    int end_line{};
+    int end_column{};
+    bool mode_token_emitted{};
+  };
+}
 }  /* end %code requires */
 
 %code provides {
@@ -46,8 +55,13 @@ fhicl_lex(yyscan_t scanner, fhicl4::FHiCLDriver& drv);
 
 %code {
 static fhicl4::bison::Parser::symbol_type
-yylex(yyscan_t scanner, fhicl4::FHiCLDriver& drv)
+yylex(yyscan_t scanner,
+      fhicl4::FHiCLDriver& drv,
+      fhicl4::bison::detail::value_parse* single_value)
 {
+  if (single_value && !std::exchange(single_value->mode_token_emitted, true)) {
+    return fhicl4::bison::Parser::make_VALUE_INPUT(fhicl4::bison::location{});
+  }
   return fhicl_lex(scanner, drv);
 }
 }
@@ -63,8 +77,10 @@ yylex(yyscan_t scanner, fhicl4::FHiCLDriver& drv)
 
 %param { yyscan_t scanner }
 %param { fhicl4::FHiCLDriver& drv }
+%param { fhicl4::bison::detail::value_parse* single_value }
 
 /* ---------- terminal symbols ---------- */
+%token VALUE_INPUT
 %token <std::string> NAME
 %token <std::string> BOOL_TOKEN
 %token <std::string> INFINITY_TOKEN
@@ -101,6 +117,16 @@ yylex(yyscan_t scanner, fhicl4::FHiCLDriver& drv)
 %type <binding_modifier> binding
 
 %%
+input
+  : document
+  | VALUE_INPUT value {
+      single_value->result = std::move($2);
+      single_value->end_line = @2.end.line;
+      single_value->end_column = @2.end.column;
+      YYACCEPT;
+    }
+  ;
+
 /* ================================================================== */
 /* document                                                           */
 /* ================================================================== */

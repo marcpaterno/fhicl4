@@ -215,6 +215,7 @@ ALNUM       [a-zA-Z_0-9]
 <DQUOTE>\"                 {
                              str.append("\"");
                              BEGIN(INITIAL);
+                             str_loc.end = loc.end;
                              return fhicl4::bison::Parser::make_DQUOTED_TOKEN(std::move(str), str_loc);
                            }
 
@@ -228,6 +229,7 @@ ALNUM       [a-zA-Z_0-9]
 <SQUOTE>\'                 {
                              str.append("'");
                              BEGIN(INITIAL);
+                             str_loc.end = loc.end;
                              return fhicl4::bison::Parser::make_SQUOTED_TOKEN(std::move(str), str_loc);
                            }
 

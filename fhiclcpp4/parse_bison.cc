@@ -63,12 +63,14 @@ namespace {
     YY_BUFFER_STATE buffer_{};
   };
 
-  // Returns true if 'text' was parsed into 'drv.tbl' without error.
+  // Parse a document into the driver or one value into 'single_value'.
   bool
-  parse_text(std::string const& text, fhicl4::FHiCLDriver& drv)
+  parse_text(std::string const& text,
+             fhicl4::FHiCLDriver& drv,
+             fhicl4::bison::detail::value_parse* single_value = nullptr)
   {
     Scanner scanner{text};
-    fhicl4::bison::Parser parser{scanner.handle(), drv};
+    fhicl4::bison::Parser parser{scanner.handle(), drv, single_value};
     return parser.parse() == 0 && !drv.parse_failed;
   }
 
@@ -118,22 +120,25 @@ fhicl4::bison::parse_value_string(std::string const& s,
                                   extended_value& result,
                                   std::string& unparsed)
 {
-  // Wrap the value in a synthetic assignment so the document parser
-  // can handle it.
-  std::string const wrapped = "__tmpval__:" + s;
-
   try {
+    fhicl4::bison::detail::value_parse value;
     fhicl4::FHiCLDriver drv;
     drv.current_source = "<value_string>";
 
-    if (!parse_text(wrapped, drv)) {
+    if (!parse_text(s, drv, &value)) {
       unparsed = s;
       return false;
     }
 
-    // Extract the value that was inserted under "__tmpval__"
-    result = drv.tbl.find("__tmpval__");
-    unparsed.clear();
+    // Use the reduced value's end, not the scanner cursor, which can include
+    // trivia and lookahead. Flex counts bytes and starts a line only at LF.
+    std::size_t offset{};
+    for (int line = 1; line < value.end_line; ++line) {
+      offset = s.find('\n', offset) + 1;
+    }
+    offset += static_cast<std::size_t>(value.end_column - 1);
+    unparsed = s.substr(offset);
+    result = std::move(value.result);
     return true;
   }
   catch (...) {
