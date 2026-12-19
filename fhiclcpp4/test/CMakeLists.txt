@@ -151,6 +151,12 @@ cet_test(ParameterSetRegistryColdStart_t HANDBUILT
   TEST_ARGS "[cold-start]"
 )
 
+# The test supplies reset(), so the production digest object is not pulled
+# from the static archive. All registry and ParameterSet code is unchanged.
+cet_test(ParameterSetRegistryCollision_t USE_CATCH2_MAIN
+  LIBRARIES PRIVATE fhiclcpp4S TBB::tbb
+)
+
 cet_test(DatabaseSupport_t USE_CATCH2_MAIN
   LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4
   DATAFILES testFiles/db_0.fcl testFiles/db_1.fcl testFiles/db_2.fcl

@@ -51,6 +51,7 @@ cet_make_library(HEADERS_TARGET WITH_STATIC_LIBRARY
     make_ParameterSet.cc
     ParameterSet.cc
     ParameterSetID.cc
+    ParameterSetIDDigest.cc
     ParameterSetRegistry.cc
     parse.cc
     parse_shims_opts.cc

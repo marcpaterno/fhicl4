@@ -59,7 +59,7 @@ public:
   static bool empty();
   static size_type size();
 
-  // Put:
+  // Put: an existing ID is accepted only for identical canonical content.
   // 1. A single ParameterSet.
   static ParameterSetID const& put(ParameterSet const& ps);
   // 2. A range of iterator to ParameterSet.
@@ -82,6 +82,9 @@ public:
 private:
   ParameterSetRegistry() = default;
   static ParameterSetRegistry& instance_();
+  // Caller holds mutex_; serialization may reenter the registry for tables.
+  static ParameterSetID const& put_locked_(ParameterSetID const& id,
+                                           ParameterSet const& ps);
 
   collection_type registry_{};
   static std::recursive_mutex mutex_;
@@ -107,7 +110,7 @@ fhicl4::ParameterSetRegistry::put(ParameterSet const& ps)
   -> ParameterSetID const&
 {
   std::lock_guard sentry{mutex_};
-  return instance_().registry_.emplace(ps.id(), ps).first->first;
+  return put_locked_(ps.id(), ps);
 }
 
 // 2.
@@ -116,7 +119,7 @@ template <fhicl4::detail::referent_matches<
 inline auto
 fhicl4::ParameterSetRegistry::put(FwdIt b, FwdIt const e) -> void
 {
-  // No lock here -- it will be acquired by 3.
+  // Single insertion acquires the lock for each value.
   for (; b != e; ++b) {
     std::ignore = put(*b);
   }
@@ -126,10 +129,14 @@ fhicl4::ParameterSetRegistry::put(FwdIt b, FwdIt const e) -> void
 template <fhicl4::detail::referent_matches<
   fhicl4::ParameterSetRegistry::value_type> FwdIt>
 inline auto
-fhicl4::ParameterSetRegistry::put(FwdIt const b, FwdIt const e) -> void
+fhicl4::ParameterSetRegistry::put(FwdIt b, FwdIt const e) -> void
 {
   std::lock_guard sentry{mutex_};
-  instance_().registry_.insert(b, e);
+  for (; b != e; ++b) {
+    value_type const& pair = *b;
+    auto const& [id, ps] = pair;
+    put_locked_(id, ps);
+  }
 }
 
 // 4.
