@@ -13,6 +13,7 @@
 #include "fhiclcpp4/extended_value.h"
 #include "fhiclcpp4/intermediate_table.h"
 
+#include <algorithm>
 #include <any>
 #include <string>
 
@@ -68,13 +69,10 @@ public:
 
   static void
   check_element_protections(std::string const& name,
-                            Protection p,
-                            extended_value& v)
+                            Protection const p,
+                            extended_value const& v)
   {
-    using std::max;
-    if (v.protection == Protection::NONE) {
-      v.protection = p;
-    } else if (v.protection < p) {
+    if (v.protection != Protection::NONE && v.protection < p) {
       throw exception(error::protection_violation)
         << "Nested item " << name << " has protection "
         << to_string(v.protection)
@@ -85,21 +83,22 @@ public:
         << to_string(p) << "\n";
     }
 
+    auto const effective = std::max(p, v.protection);
     if (v.tag == SEQUENCE) {
       std::size_t count = 0;
-      for (auto& subv : extended_value::sequence_t(v)) {
+      for (auto const& subv :
+           std::any_cast<extended_value::sequence_t const&>(v.value)) {
         check_element_protections(
-          name + '[' + std::to_string(count++) + ']',
-          max(p, v.protection),
-          subv);
+          name + '[' + std::to_string(count++) + ']', effective, subv);
       }
     } else if (v.tag == TABLE) {
-      for (auto& [key, val] : extended_value::table_t(v)) {
+      for (auto const& [key, val] :
+           std::any_cast<extended_value::table_t const&>(v.value)) {
         std::string sname(name);
         if (!sname.empty())
           sname.append(".");
         sname.append(key);
-        check_element_protections(sname, max(p, v.protection), val);
+        check_element_protections(sname, effective, val);
       }
     }
   }
