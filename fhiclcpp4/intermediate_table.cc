@@ -8,13 +8,13 @@
 
 #include "boost/algorithm/string.hpp"
 #include "fhiclcpp4/Protection.h"
+#include "fhiclcpp4/coding.h"
 #include "fhiclcpp4/exception.h"
 
 #include <cctype>
 #include <cstdlib>
 #include <utility>
 
-using namespace std::string_literals;
 using namespace fhicl4;
 
 using atom_t = intermediate_table::atom_t;
@@ -30,7 +30,7 @@ namespace {
   extended_value const&
   nil_item()
   {
-    static extended_value const nil_item{false, NIL, "@nil"s};
+    static extended_value const nil_item{false, NIL, detail::encode(nullptr)};
     return nil_item;
   }
 
