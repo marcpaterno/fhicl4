@@ -10,6 +10,7 @@
 #include "fhiclcpp4/intermediate_table.h"
 #include "fhiclcpp4/parse.h"
 
+#include <any>
 #include <string>
 #include <tuple>
 
@@ -18,7 +19,7 @@ using fhicl4::parse_value_string;
 using std::string;
 
 namespace {
-  string const nil(9, '\0');
+  string const nil{"@nil"};
 
   std::string
   parse_as(string const& input)
@@ -52,6 +53,14 @@ TEST_CASE("parse_value_string_test/document_test/symbols")
   CHECK(parse_as("infinity") == "+infinity");
   CHECK(parse_as(" -infinity") == "-infinity");
   CHECK(parse_as("nil_") == dquoted("nil_"));
+
+  extended_value nil_value;
+  string unparsed;
+  REQUIRE(parse_value_string("@nil", nil_value, unparsed));
+  CHECK(unparsed.empty());
+  CHECK(nil_value.is_a(fhicl4::NIL));
+  CHECK(nil_value.to_string() == nil);
+  CHECK_THROWS_AS(extended_value::atom_t(nil_value), std::bad_any_cast);
 }
 
 TEST_CASE("parse_value_string_test/document_test/numbers")

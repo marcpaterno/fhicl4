@@ -504,8 +504,10 @@ TEST_CASE(
     CAPTURE(key);
     auto const& value = table.find(key);
     CHECK(value.is_a(NIL));
-    CHECK(value.to_string() == std::string(9, '\0'));
+    CHECK(value.to_string() == "@nil");
   }
+  CHECK(table.find("sequence").to_string() == "[@nil,@nil]");
+  CHECK(table.find("table").to_string() == "{v:@nil}");
   CHECK(
     ParameterSet::make(table).to_string() ==
     "commented:@nil last:@nil sequence:[@nil,@nil] spaced:@nil table:{v:@nil}");

@@ -225,6 +225,14 @@ Normal FHiCL tables still traverse unique keys in sorted order. Recompile
 and relink against matching headers and libraries, since the table type
 stored in `std::any` has changed.
 
+`@nil` values now use a private out-of-band tag rather than a nine-NUL-byte
+`std::string` (see [ADR 0005](../adr/0005-out-of-band-nil-representation.md)).
+`extended_value::to_string()` formats `NIL` as `@nil`, and
+`extended_value::operator atom_t()` throws `std::bad_any_cast` on `NIL`
+values. Recompile and relink against matching headers and libraries, since
+the nil type stored in `std::any` and the return type of
+`fhicl4::detail::encode(std::nullptr_t)` have changed.
+
 Typed configuration construction restores enclosing names and pending
 members when a constructor throws. Public declarations and FHiCL syntax are
 unchanged. Recompile and relink clients built against the previous typed
