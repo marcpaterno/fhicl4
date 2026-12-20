@@ -224,6 +224,7 @@ TEST_CASE("Protected containers retain unprotected children")
   CHECK(table.find("s").protection == Protection::PROTECT_IGNORE);
   CHECK(table.find("s[0]").protection == Protection::NONE);
   check_protection_error("t @protect_error: { x @protect_ignore: 1 }\n");
+  check_protection_error("s @protect_error: [{ x @protect_ignore: 1 }]\n");
   check_protection_error("t @protect_error: { x: 1 }\nt.x: 2\n");
 }
 
