@@ -53,6 +53,49 @@ TEST_CASE("ParameterSet IDs hash every canonical byte")
   CHECK(first.id() != second.id());
 }
 
+TEST_CASE("ParameterSet @nil is distinct from a 9-NUL-byte payload")
+{
+  ParameterSet nine_nuls;
+  nine_nuls.put("x", Bytes{std::string(9, '\0')});
+  CHECK(nine_nuls.to_string() == "x:" + std::string(9, '\0'));
+  CHECK_THROWS_AS(nine_nuls.get<std::nullptr_t>("x"), fhicl4::exception);
+
+  ParameterSet explicit_nil;
+  explicit_nil.put("x");
+  auto const parsed_nil = ParameterSet::make("x: @nil");
+  CHECK(explicit_nil.to_string() == "x:@nil");
+  CHECK(explicit_nil.to_indented_string() == "x: @nil\n");
+  CHECK(explicit_nil.id().to_string() == "b55dd7c03e0f35dbc722534384c97f6d");
+  CHECK(explicit_nil.id() == parsed_nil.id());
+  CHECK(explicit_nil.get<std::nullptr_t>("x") == nullptr);
+  CHECK(explicit_nil.is_key_to_atom("x"));
+  CHECK_THROWS_AS(explicit_nil.get<std::string>("x"), fhicl4::exception);
+  CHECK(explicit_nil.id() != nine_nuls.id());
+}
+
+TEST_CASE("String-encoded sequences preserve @nil elements")
+{
+  auto const pset = ParameterSet::make(
+    R"(flat: "[@nil]" nested: "[[@nil]]" quoted: "['@nil']")");
+  auto const mismatch = Catch::Matchers::Predicate<fhicl4::exception>(
+    [](auto const& e) { return e.categoryCode() == type_mismatch; });
+
+  CHECK(pset.get<std::vector<std::nullptr_t>>("flat") ==
+        std::vector<std::nullptr_t>{nullptr});
+  CHECK_THROWS_MATCHES(
+    pset.get<std::vector<std::string>>("flat"), fhicl4::exception, mismatch);
+
+  CHECK(pset.get<std::vector<std::vector<std::nullptr_t>>>("nested") ==
+        std::vector<std::vector<std::nullptr_t>>{{nullptr}});
+  CHECK_THROWS_MATCHES(
+    pset.get<std::vector<std::vector<std::string>>>("nested"),
+    fhicl4::exception,
+    mismatch);
+
+  CHECK(pset.get<std::vector<std::string>>("quoted") ==
+        std::vector<std::string>{"@nil"});
+}
+
 TEST_CASE("ParameterSetID parses ASCII hex and preserves value semantics")
 {
   auto const text = std::string{"0123456789abcdef0123456789abcdef"};

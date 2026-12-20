@@ -1,4 +1,5 @@
 #include "fhiclcpp4/detail/printing_helpers.h"
+#include "fhiclcpp4/coding.h"
 #include "fhiclcpp4/exception.h"
 
 #include <cassert>
@@ -99,9 +100,11 @@ atom::printed_prefix(std::string const& key)
 std::string
 atom::value(std::any const& a)
 {
+  if (detail::is_nil(a)) {
+    return "@nil";
+  }
   using ps_atom_t = std::string;
-  std::string const str = std::any_cast<ps_atom_t>(a);
-  return str == std::string(9, '\0') ? "@nil" : str;
+  return std::any_cast<ps_atom_t>(a);
 }
 
 //==================================================================

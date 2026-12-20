@@ -278,3 +278,23 @@ TEST_CASE("Placeholder table entries from locate and update hold @nil")
                        is_type_mismatch);
   CHECK_NOTHROW(pset.put_or_replace_compatible("placeholder", ParameterSet{}));
 }
+
+TEST_CASE(
+  "intermediate_table::putNil stores @nil across table and ParameterSet")
+{
+  intermediate_table table;
+  REQUIRE(table.putNil("explicit_nil"));
+
+  CHECK(table.find("explicit_nil").is_a(NIL));
+  CHECK(table.find("explicit_nil").to_string() == "@nil");
+  CHECK(table.get<std::nullptr_t>("explicit_nil") == nullptr);
+  CHECK_THROWS_MATCHES(table.get<std::string>("explicit_nil"),
+                       fhicl4::exception,
+                       is_type_mismatch);
+
+  auto const pset = ParameterSet::make(table);
+  CHECK(pset.to_string() == "explicit_nil:@nil");
+  CHECK(pset.get<std::nullptr_t>("explicit_nil") == nullptr);
+  CHECK_THROWS_MATCHES(
+    pset.get<std::string>("explicit_nil"), fhicl4::exception, is_type_mismatch);
+}

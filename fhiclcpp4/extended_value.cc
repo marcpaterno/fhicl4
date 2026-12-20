@@ -24,7 +24,10 @@ fhicl4::extended_value::to_string() const
 
   switch (tag) {
 
-  case NIL:
+  case NIL: {
+    return "@nil";
+  }
+
   case BOOL:
   case NUMBER:
   case STRING: {

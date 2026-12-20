@@ -140,9 +140,9 @@ The only nil literal is unquoted lowercase `@nil`. It is recognized at end
 of input or before a token boundary such as whitespace, `,`, `]`, `}`, or
 `#`. Both `@nil#note` and `@nil #note` give nil followed by a comment.
 `nil`, `Nil`, `NIL`, `@Nil`, `@nilx`, and `"@nil"` are strings. In the parsed
-value, nil has a distinct tag and a canonical atom payload of nine NUL
-bytes. `ParameterSet` serialization spells that value `@nil` rather than
-emitting raw NUL bytes.
+value, nil has a distinct tag and an out-of-band representation disjoint from
+all string payloads. Both parsed-value formatting and `ParameterSet`
+serialization spell nil as `@nil`.
 
 ## Documents and prologs
 

@@ -134,9 +134,10 @@ ParameterSet::stringify_(any const& a, bool const compact) const
       }
     }
     result.append(1, ']');
+  } else if (detail::is_nil(a)) {
+    result = "@nil";
   } else { // is_atom(a)
-    ps_atom_t const str = any_cast<ps_atom_t>(a);
-    result = str == string(9, '\0') ? "@nil" : str;
+    result = any_cast<ps_atom_t>(a);
   }
   return result;
 } // stringify_()

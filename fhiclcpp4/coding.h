@@ -66,9 +66,11 @@ namespace fhicl4::detail {
 
   // ----------------------------------------------------------------------
 
-  ps_atom_t encode(std::string const&);       // string (w/ quotes)
-  ps_atom_t encode(char const*);              // string (w/ quotes)
-  ps_atom_t encode(std::nullptr_t);           // nil
+  ps_atom_t encode(std::string const&); // string (w/ quotes)
+  ps_atom_t encode(char const*);        // string (w/ quotes)
+  // Returns std::any out-of-line so the private detail::nil_t tag's type_info
+  // is always produced inside libfhiclcpp4 (safe under -fvisibility=hidden).
+  std::any encode(std::nullptr_t);            // nil
   ps_atom_t encode(bool);                     // bool
   ParameterSetID encode(ParameterSet const&); // table
   ps_atom_t encode(std::uintmax_t);           // unsigned
@@ -275,7 +277,7 @@ fhicl4::detail::decode(std::any const& a, std::vector<T>& result)
     result.clear();
     T via;
     for (auto const& e : seq) {
-      decode(e.to_string(), via);
+      decode(e.is_a(NIL) ? encode(nullptr) : std::any{e.to_string()}, via);
       result.push_back(via);
     }
   }

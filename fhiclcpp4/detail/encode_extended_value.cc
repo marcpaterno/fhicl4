@@ -6,6 +6,7 @@
 
 #include "fhiclcpp4/ParameterSet.h"
 #include "fhiclcpp4/ParameterSetRegistry.h"
+#include "fhiclcpp4/coding.h"
 #include "fhiclcpp4/exception.h"
 #include "fhiclcpp4/extended_value.h"
 #include "fhiclcpp4/intermediate_table.h"
@@ -25,6 +26,8 @@ fhicl4::detail::encode(extended_value const& xval)
 {
   switch (xval.tag) {
   case NIL:
+    return detail::encode(nullptr);
+
   case BOOL:
   case NUMBER:
   case STRING:

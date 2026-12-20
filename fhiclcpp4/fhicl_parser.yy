@@ -23,6 +23,7 @@
 
 %code requires {
 #include "fhiclcpp4/FHiCLDriver.h"
+#include "fhiclcpp4/coding.h"
 #include "fhiclcpp4/detail/binding_modifier.h"
 #include "fhiclcpp4/extended_value.h"
 #include "fhiclcpp4/Protection.h"
@@ -229,7 +230,7 @@ value
   : NIL_TOKEN {
       $$ = fhicl4::extended_value(
         drv.in_prolog, fhicl4::NIL,
-        fhicl4::FHiCLDriver::canon_nil(),
+        fhicl4::detail::encode(nullptr),
         drv.make_src_info(@1.begin.line));
     }
   | BOOL_TOKEN {

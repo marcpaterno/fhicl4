@@ -37,13 +37,6 @@ public:
   // --- canonicalization ---------------------------------------------------
 
   static std::string
-  canon_nil()
-  {
-    static std::string const cn(9, '\0');
-    return cn;
-  }
-
-  static std::string
   canon_inf(std::string const& inf)
   {
     return inf[0] == 'i' ? ('+' + inf) : inf;

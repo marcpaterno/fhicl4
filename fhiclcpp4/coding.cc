@@ -26,11 +26,10 @@ using std::any_cast;
 
 // ======================================================================
 
-static inline std::string
-canon_nil()
-{
-  static std::string const canon_nil(9, '\0');
-  return canon_nil;
+namespace fhicl4::detail {
+  // Defined only in this translation unit so std::any{nil_t{}} and
+  // is_nil() always share libfhiclcpp4's type_info (see ADR 0005).
+  struct nil_t {};
 }
 
 static inline ps_atom_t
@@ -61,6 +60,8 @@ atom_rep(any const& a, std::string& result)
     throw fhicl4::exception(type_mismatch, "can't obtain atom from table");
   if (is_sequence(a))
     throw fhicl4::exception(type_mismatch, "can't obtain atom from sequence");
+  if (is_nil(a))
+    throw fhicl4::exception(type_mismatch, "can't obtain atom from nil");
 
   result = any_cast<std::string>(a);
 }
@@ -70,13 +71,7 @@ atom_rep(any const& a, std::string& result)
 bool
 fhicl4::detail::is_nil(std::any const& val)
 {
-  bool result = false;
-  if (!(is_table(val) || is_sequence(val))) {
-    std::string str;
-    atom_rep(val, str);
-    result = (str == canon_nil());
-  }
-  return result;
+  return val.type() == typeid(nil_t);
 }
 
 bool
@@ -131,10 +126,10 @@ fhicl4::detail::encode(char const* value)
   return encode(std::string(value));
 }
 
-ps_atom_t // nil
+std::any // nil
 fhicl4::detail::encode(std::nullptr_t)
 {
-  return canon_nil();
+  return std::any{nil_t{}};
 }
 
 ps_atom_t // bool
@@ -193,8 +188,6 @@ void // string without delimiting quotes
 fhicl4::detail::decode(any const& a, std::string& result)
 {
   atom_rep(a, result);
-  if (result == canon_nil())
-    throw fhicl4::exception(type_mismatch, "can't obtain string from nil");
 
   if (result.size() >= 2 && result[0] == '\"' && result.end()[-1] == '\"')
     result = unescape(std::string_view{result}.substr(1, result.size() - 2));
@@ -203,11 +196,11 @@ fhicl4::detail::decode(any const& a, std::string& result)
 void // nil
 fhicl4::detail::decode(any const& a, std::nullptr_t& result)
 {
-  std::string str;
-  atom_rep(a, str);
-
-  if (str != canon_nil())
+  if (!is_nil(a)) {
+    std::string str;
+    atom_rep(a, str);
     throw fhicl4::exception(type_mismatch, "error in nil string:\n") << str;
+  }
 
   result = nullptr;
 }
