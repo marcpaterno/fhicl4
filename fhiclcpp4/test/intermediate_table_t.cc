@@ -1,9 +1,12 @@
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_predicate.hpp>
 
 #include "fhiclcpp4/ParameterSet.h"
+#include "fhiclcpp4/exception.h"
 #include "fhiclcpp4/intermediate_table.h"
 #include "fhiclcpp4/parse.h"
 
+#include <cstddef>
 #include <iterator>
 #include <string>
 #include <vector>
@@ -222,4 +225,56 @@ removed: @erase)");
   CHECK(table.get<intermediate_table::table_t const&>("nested").size() == 1u);
   CHECK(table.get<int>("nested.child") == 7);
   CHECK_FALSE(table.exists("removed"));
+}
+
+namespace {
+  auto const is_type_mismatch =
+    Catch::Matchers::Predicate<fhicl4::exception>([](auto const& error) {
+      return error.categoryCode() == fhicl4::error::type_mismatch;
+    });
+}
+
+TEST_CASE("Sequence extension via intermediate_table::put fills gaps with @nil")
+{
+  intermediate_table table;
+  table.put("sequence", std::vector<int>{5, 10, 15, 20, 25});
+  table.put("sequence[6]", 35);
+
+  CHECK(table.get<std::nullptr_t>("sequence[5]") == nullptr);
+  CHECK_THROWS_MATCHES(
+    table.get<std::string>("sequence[5]"), fhicl4::exception, is_type_mismatch);
+
+  auto const pset = ParameterSet::make(table);
+  CHECK(pset.get<int>("sequence[6]") == 35);
+  CHECK(pset.get<std::nullptr_t>("sequence[5]") == nullptr);
+  CHECK_THROWS_MATCHES(
+    pset.get<std::string>("sequence[5]"), fhicl4::exception, is_type_mismatch);
+}
+
+TEST_CASE("Placeholder table entries from locate and update hold @nil")
+{
+  intermediate_table table;
+  auto* top = table.locate("placeholder");
+  REQUIRE(top != nullptr);
+  auto& nested = table.update("nested.placeholder");
+
+  CHECK(top->is_a(NIL));
+  CHECK(nested.is_a(NIL));
+  CHECK(table.get<std::nullptr_t>("placeholder") == nullptr);
+  CHECK(table.get<std::nullptr_t>("nested.placeholder") == nullptr);
+  CHECK_THROWS_MATCHES(
+    table.get<std::string>("placeholder"), fhicl4::exception, is_type_mismatch);
+  CHECK_THROWS_MATCHES(table.get<std::string>("nested.placeholder"),
+                       fhicl4::exception,
+                       is_type_mismatch);
+
+  auto pset = ParameterSet::make(table);
+  CHECK(pset.get<std::nullptr_t>("placeholder") == nullptr);
+  CHECK(pset.get<std::nullptr_t>("nested.placeholder") == nullptr);
+  CHECK_THROWS_MATCHES(
+    pset.get<std::string>("placeholder"), fhicl4::exception, is_type_mismatch);
+  CHECK_THROWS_MATCHES(pset.get<std::string>("nested.placeholder"),
+                       fhicl4::exception,
+                       is_type_mismatch);
+  CHECK_NOTHROW(pset.put_or_replace_compatible("placeholder", ParameterSet{}));
 }

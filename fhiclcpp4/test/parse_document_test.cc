@@ -11,6 +11,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_predicate.hpp>
 
+#include <cstddef>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -192,6 +193,39 @@ TEST_CASE("parse_document_test/document_test/nil_value")
   CHECK(pset.get<string>("t.c") == "@nil");
   CHECK(pset.get<string>("d") == "nil");
   CHECK(pset.get<string>("t.d") == "nil");
+}
+
+TEST_CASE("Sequence extension via parse_document fills gaps with @nil")
+{
+  // Quick Start Guide sequence-extension example.
+  char const* cfg = R"(
+fib   : [ @nil, 1, 1, "", 3, 5 ]  # 6 elements; heterogeneous
+fib[0]: 0                         # @nil changed to 0
+fib[3]: 2                         # now a homogeneous sequence
+fib[6]: 8                         # now 7 elements
+fib[8]: 21                        # now 9 elements (fib[7] is @nil)
+)";
+  auto const is_type_mismatch =
+    Catch::Matchers::Predicate<fhicl4::exception>([](auto const& error) {
+      return error.categoryCode() == fhicl4::error::type_mismatch;
+    });
+
+  auto table = fhicl4::parse_document(cfg);
+  CHECK(table.get<std::nullptr_t>("fib[7]") == nullptr);
+  CHECK_THROWS_MATCHES(
+    table.get<std::string>("fib[7]"), fhicl4::exception, is_type_mismatch);
+
+  auto const pset = ParameterSet::make(table);
+  CHECK(pset.get<int>("fib[0]") == 0);
+  CHECK(pset.get<int>("fib[3]") == 2);
+  CHECK(pset.get<int>("fib[6]") == 8);
+  CHECK(pset.get<int>("fib[8]") == 21);
+  CHECK(pset.get<std::nullptr_t>("fib[7]") == nullptr);
+  CHECK_THROWS_MATCHES(
+    pset.get<std::string>("fib[7]"), fhicl4::exception, is_type_mismatch);
+  CHECK_THROWS_MATCHES(pset.get_if_present<std::string>("fib[7]"),
+                       fhicl4::exception,
+                       is_type_mismatch);
 }
 
 TEST_CASE("parse_document_test/document_test/erase_value")
