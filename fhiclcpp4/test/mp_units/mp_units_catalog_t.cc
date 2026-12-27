@@ -100,3 +100,61 @@ TEST_CASE("mp-units catalog supports explicit aliases and declarative text "
   CHECK_NOTHROW(sys.verify_matches(reloaded));
   CHECK_NOTHROW(reloaded.verify_matches(sys));
 }
+
+TEST_CASE("mp-units catalog isolates specialized physics kinds (Area vs "
+          "CrossSection, angles, activity vs frequency, absorbed dose)")
+{
+  auto const& sys = mev_catalog();
+
+  auto const ps = ParameterSet::make(R"(
+    BEGIN_PROLOG
+      pad_w: 5 mm
+      pad_h: 2 mm
+    END_PROLOG
+    pad_area: @local::pad_w * @local::pad_h
+    sigma_nb: 6.5 nb
+    sigma_pb: 6500 pb
+    lumi: 100 fb^-1
+    expected_events: 6.5 nb * 100 fb^-1
+    sigma_sq: (2 nb)^2
+    angle: 180 deg
+    rate_hz: 1.5 kHz
+    rate_bq: 2.5 kBq
+    dose: 250 mGy
+    adc_pedestal: 400 ADC
+    adc_gain: 0.25 mV/ADC
+  )",
+                                     sys);
+
+  std::string const compact = ps.to_string();
+  CHECK(compact.contains("pad_area:10 mm^2"));
+  CHECK(compact.contains("sigma_nb:6.5 nb"));
+  CHECK(compact.contains("sigma_pb:6.5 nb"));
+  CHECK(compact.contains("lumi:100000000 1/nb"));
+  CHECK(compact.contains("expected_events:6.5e8"));
+  CHECK(compact.contains("sigma_sq:4 nb^2"));
+  CHECK(compact.contains("rate_hz:1500 Hz"));
+  CHECK(compact.contains("rate_bq:2500 Bq"));
+  CHECK(compact.contains("dose:0.25 Gy"));
+  CHECK(compact.contains("adc_pedestal:400 ADC"));
+  CHECK(compact.contains("adc_gain:0.00025 V/ADC"));
+  CHECK(ps.get<double>("expected_events") == Catch::Approx(6.5e8));
+
+  // Equivalent cross-section expressions produce identical ParameterSetID.
+  auto const ps_a = ParameterSet::make("sigma: 6.5 nb", sys);
+  auto const ps_b = ParameterSet::make("sigma: 6500 pb", sys);
+  CHECK(ps_a.id() == ps_b.id());
+
+  // Parse-time rejection when mixing incompatible kinds of the same underlying
+  // dimension.
+  for (auto const* bad_doc : {"bad: 10 mm^2 + 6.5 nb",
+                              "bad: 6.5 nb - 10 mm^2",
+                              "bad: 1 fb^-1 + 1 mm^-2",
+                              "bad: 1 rad + 1",
+                              "bad: 50 Bq + 50 Hz",
+                              "bad: 50 Bq + 50 / s",
+                              "bad: 1 Gy + 1 J / kg"}) {
+    CAPTURE(bad_doc);
+    CHECK_THROWS_AS(ParameterSet::make(bad_doc, sys), fhicl4::exception);
+  }
+}

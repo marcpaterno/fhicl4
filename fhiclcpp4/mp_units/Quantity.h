@@ -58,6 +58,17 @@ namespace fhicl4 {
 
     constexpr BasicQuantity() = default;
 
+    // Single-argument converting constructors below use C++20 explicit(false)
+    // deliberately (documenting intent for readers and clang-tidy):
+    //   1. Unit expressions such as '5.0 * mm' (which yield mp_units::quantity)
+    //      and value-preserving Quantity conversions (e.g., cm -> mm) convert
+    //      implicitly in initializers, Atom defaults, and function arguments,
+    //      matching the 1-line C++26 mp_units::quantity alias seam.
+    //   2. Keeping invalid conversions (Trap 1, Trap 2a, Trap 2b) non-explicit
+    //      and unconstrained ensures copy-initialization such as
+    //      'Length bad = 5.0;' or 'CrossSection bad = pad;' selects the trap
+    //      overload and emits our 1-sentence static_assert rather than a wall
+    //      of failed compiler conversion candidates.
     constexpr explicit(false) BasicQuantity(mp_type q) noexcept : q_{q} {}
 
     [[nodiscard]] static constexpr BasicQuantity
@@ -69,7 +80,7 @@ namespace fhicl4 {
     // Trap 1: Constructing a typed Quantity from a bare number.
     template <typename Raw>
       requires std::is_arithmetic_v<Raw>
-    constexpr BasicQuantity(Raw)
+    constexpr explicit(false) BasicQuantity(Raw)
     {
       static_assert(!sizeof(Raw),
                     "Cannot construct a typed Quantity from a bare number; "
@@ -84,7 +95,15 @@ namespace fhicl4 {
     constexpr explicit(false)
       BasicQuantity(BasicQuantity<U2, Rep2> other) noexcept
     {
-      assign_converted_(other.unwrap());
+      using OtherMp = typename BasicQuantity<U2, Rep2>::mp_type;
+      using SourceSpecT =
+        std::remove_cvref_t<decltype(::mp_units::get_quantity_spec(U2{}))>;
+      if constexpr (validate_conversion_<
+                      U2,
+                      SourceSpecT,
+                      std::constructible_from<mp_type, OtherMp>>()) {
+        q_ = mp_type{other.unwrap()};
+      }
     }
 
     // Trap 2b: Converting from a raw mp_units::quantity with another unit/rep.
@@ -93,7 +112,16 @@ namespace fhicl4 {
     constexpr explicit(false)
       BasicQuantity(::mp_units::quantity<R2, Rep2> other) noexcept
     {
-      assign_converted_(other);
+      using MpQty = ::mp_units::quantity<R2, Rep2>;
+      using U2 = std::remove_cvref_t<decltype(::mp_units::get_unit(R2))>;
+      using SourceSpecT =
+        std::remove_cvref_t<decltype(::mp_units::get_quantity_spec(R2))>;
+      if constexpr (validate_conversion_<
+                      U2,
+                      SourceSpecT,
+                      std::constructible_from<mp_type, MpQty>>()) {
+        q_ = mp_type{other};
+      }
     }
 
     // Trap 3: Implicitly converting a typed Quantity to a bare number.
@@ -173,30 +201,32 @@ namespace fhicl4 {
     }
 
   private:
-    template <typename MpQty>
-    constexpr void
-    assign_converted_(MpQty other) noexcept
+    // Parameterized by pure types (U2, SourceSpecT) and a bool rather than
+    // mp_units::quantity<R2, Rep2> so failed Quantity-to-Quantity conversions
+    // do not print C++23 structural NTTP braces ('{{{}, {{}}}}') in compiler
+    // 'note: in instantiation of...' backtraces.
+    template <::mp_units::Unit U2, typename SourceSpecT, bool Constructible>
+    static consteval bool
+    validate_conversion_() noexcept
     {
-      constexpr auto r2 = MpQty::reference;
-      constexpr auto u2 = ::mp_units::get_unit(r2);
-      using U2 = std::remove_cvref_t<decltype(u2)>;
-      if constexpr (detail::kinds_compatible(U{}, U2{}) &&
-                    std::constructible_from<mp_type, MpQty>) {
-        q_ = mp_type{other};
+      if constexpr (detail::kinds_compatible(U{}, U2{}) && Constructible) {
+        return true;
       } else if constexpr (!detail::kinds_compatible(U{}, U2{}) ||
                            !::mp_units::implicitly_convertible(
-                             ::mp_units::get_quantity_spec(r2),
+                             SourceSpecT{},
                              ::mp_units::get_quantity_spec(U{}))) {
         static_assert(
           !sizeof(U2),
           "Cannot convert Quantity: incompatible physical dimensions or "
           "quantity kinds (e.g., Time to Length, or geometric Area to "
           "CrossSection).");
+        return false;
       } else {
         static_assert(
           !sizeof(U2),
           "Cannot convert Quantity: conversion loses precision or truncates "
           "integer representation.");
+        return false;
       }
     }
 
@@ -366,6 +396,72 @@ namespace fhicl4 {
   to_raw(BasicQuantity<U, Rep> const& q) noexcept
   {
     return q.numerical_value_in(TargetUnit);
+  }
+
+  // ======================================================================
+  // Explicit kind bridges for intrinsic physical equivalences:
+  //   decay_kind(q) and kind_cast<TargetUnit>(q)
+  //
+  // Strip or rebind specialized mp-units quantity kinds (e.g., CrossSection
+  // 'nb' <-> geometric Area 'cm^2', angular_measure 'deg'/'rad' <->
+  // dimensionless 'one', activity 'Bq' <-> frequency 'Hz', absorbed_dose 'Gy'
+  // <-> specific energy 'J/kg') ONLY when source and target share the exact
+  // same underlying canonical reference unit in mp-units.
+  //
+  // Independent detector base dimensions (e.g., uncalibrated ADC counts) do
+  // NOT share a canonical reference unit with mV or MeV and are rejected at
+  // compile time.
+  // ======================================================================
+
+  template <::mp_units::Unit U, typename Rep>
+  [[nodiscard]] constexpr auto
+  decay_kind(BasicQuantity<U, Rep> const& q) noexcept
+  {
+    constexpr auto canon = ::mp_units::get_canonical_unit(U{});
+    // Keep canon.mag attached to the compile-time unit type rather than scaling
+    // the runtime Rep into canon.reference_unit so extreme-scale float
+    // quantities (e.g., Quantity<fb, float> at 10^-43 m^2) never underflow or
+    // overflow when their specialized kind tag is stripped.
+    constexpr auto unmarked_unit = canon.mag * canon.reference_unit;
+    using UnmarkedU = std::remove_cvref_t<decltype(unmarked_unit)>;
+    return BasicQuantity<UnmarkedU, Rep>{q.unwrap().numerical_value_in(U{}) *
+                                         unmarked_unit};
+  }
+
+  template <::mp_units::Unit auto TargetUnit, ::mp_units::Unit U, typename Rep>
+  [[nodiscard]] constexpr auto
+  kind_cast(BasicQuantity<U, Rep> const& q) noexcept
+  {
+    constexpr auto src_canon = ::mp_units::get_canonical_unit(U{});
+    constexpr auto dst_canon = ::mp_units::get_canonical_unit(TargetUnit);
+    using TargetU = std::remove_cvref_t<decltype(TargetUnit)>;
+    if constexpr (src_canon.reference_unit == dst_canon.reference_unit) {
+      // Convert between unmarked canonical-scaled units first so mp-units
+      // evaluates exact symbolic magnitude ratios (such as pi/180 or 10^-33)
+      // and enforces value-preserving Rep rules across sibling kinds (such as
+      // Bq -> Hz) that mp-units would not convert directly.
+      auto const unmarked = decay_kind(q).unwrap();
+      constexpr auto unmarked_dst = dst_canon.mag * dst_canon.reference_unit;
+      if constexpr (requires { unmarked.in(unmarked_dst); }) {
+        auto const scaled = unmarked.in(unmarked_dst);
+        using ResRep = typename decltype(scaled)::rep;
+        return BasicQuantity<TargetU, ResRep>{
+          scaled.numerical_value_in(unmarked_dst) * TargetUnit};
+      } else {
+        static_assert(
+          !sizeof(U),
+          "Cannot kind_cast Quantity: conversion between source and target "
+          "units is not value-preserving for this representation.");
+        return BasicQuantity<TargetU, Rep>{};
+      }
+    } else {
+      static_assert(
+        !sizeof(U),
+        "Cannot kind_cast Quantity: source and target do not share the same "
+        "underlying physical dimension (use an explicit calibration factor for "
+        "independent base dimensions such as ADC counts).");
+      return BasicQuantity<TargetU, Rep>{};
+    }
   }
 
 } // namespace fhicl4

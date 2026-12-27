@@ -15,6 +15,7 @@
 #include <array>
 #include <cmath>
 #include <limits>
+#include <numbers>
 #include <sstream>
 #include <string>
 #include <tuple>
@@ -300,4 +301,198 @@ TEST_CASE("Typed boundary firewall helpers convert raw legacy values "
 
   auto const direct = from_raw_in<mm, cm>(legacy_larsoft_cm);
   CHECK(direct == typed_len);
+}
+
+TEST_CASE("Typed configuration separates Area and CrossSection and cancels "
+          "CrossSection * InvLuminosity to dimensionless double")
+{
+  struct PhysicsKindsConfig {
+    Atom<Area> pad_area{Name{"pad_area"}};
+    Atom<CrossSection> sigma_direct{Name{"sigma_direct"}};
+    Atom<CrossSection> sigma_from_pb{Name{"sigma_from_pb"}};
+    Atom<double> expected_events{Name{"expected_events"}};
+  };
+
+  auto const& sys = mev_catalog();
+  auto const ps = ParameterSet::make(R"(
+    BEGIN_PROLOG
+      pad_w: 5 mm
+      pad_h: 2 mm
+    END_PROLOG
+    pad_area: @local::pad_w * @local::pad_h
+    sigma_direct: 6.5 nb
+    sigma_from_pb: 6500 pb
+    expected_events: 6.5 nb * 100 fb^-1
+  )",
+                                     sys);
+
+  Table<PhysicsKindsConfig> const loaded{ps};
+  CHECK(loaded().pad_area().numerical_value_in(::mp_units::square(mm)) ==
+        Catch::Approx(10.0));
+  CHECK(loaded().sigma_direct().numerical_value_in(nb) == Catch::Approx(6.5));
+  CHECK(loaded().sigma_from_pb().numerical_value_in(nb) == Catch::Approx(6.5));
+  CHECK(loaded().sigma_direct() == loaded().sigma_from_pb());
+  CHECK(loaded().expected_events() == Catch::Approx(6.5e8));
+
+  // Decode-time rejection when Area and CrossSection are swapped, or when
+  // Bq/Hz, Gy/(J/kg), or rad/dimensionless are swapped.
+  auto const area_ps = ParameterSet::make("v: 10 mm^2", sys);
+  auto const xsec_ps = ParameterSet::make("v: 6.5 nb", sys);
+  CHECK_THROWS_MATCHES(
+    area_ps.get<CrossSection>("v"), fhicl4::exception, is_type_mismatch());
+  CHECK_THROWS_MATCHES(
+    xsec_ps.get<Area>("v"), fhicl4::exception, is_type_mismatch());
+
+  auto const bq_ps = ParameterSet::make("v: 50 Bq", sys);
+  auto const hz_ps = ParameterSet::make("v: 50 Hz", sys);
+  CHECK_THROWS_MATCHES(
+    bq_ps.get<Frequency>("v"), fhicl4::exception, is_type_mismatch());
+  CHECK_THROWS_MATCHES(
+    hz_ps.get<Activity>("v"), fhicl4::exception, is_type_mismatch());
+
+  auto const gy_ps = ParameterSet::make("v: 2 Gy", sys);
+  auto const jkg_ps = ParameterSet::make("v: 2 J / kg", sys);
+  CHECK_THROWS_MATCHES(
+    gy_ps.get<SpecificEnergy>("v"), fhicl4::exception, is_type_mismatch());
+  CHECK_THROWS_MATCHES(
+    jkg_ps.get<AbsorbedDose>("v"), fhicl4::exception, is_type_mismatch());
+
+  auto const rad_ps = ParameterSet::make("v: 1.5 rad", sys);
+  auto const dimless_ps = ParameterSet::make("v: 1.5", sys);
+  CHECK_THROWS_MATCHES(
+    rad_ps.get<double>("v"), fhicl4::exception, is_type_mismatch());
+  CHECK_THROWS_MATCHES(
+    dimless_ps.get<Angle>("v"), fhicl4::exception, is_type_mismatch());
+
+  // Adding non-commensurable units of the same specialized kind (e.g., rad +
+  // deg -> common_unit<degree, radian>) preserves the specialized kind through
+  // ParameterSet::put / get.
+  auto const sum_angle = Angle{1.0 * rad} + Quantity<deg>{30.0 * deg};
+  ParameterSet common_ps;
+  common_ps.put("angle", sum_angle);
+  CHECK(common_ps.get<Angle>("angle").numerical_value_in(rad) ==
+        Catch::Approx(1.0 + std::numbers::pi / 6.0));
+  CHECK_THROWS_MATCHES(
+    common_ps.get<double>("angle"), fhicl4::exception, is_type_mismatch());
+}
+
+TEST_CASE("decay_kind and kind_cast bridge intrinsic physical equivalences "
+          "sharing a canonical reference unit")
+{
+  auto const& sys = mev_catalog();
+  auto const ps = ParameterSet::make(R"(
+    lar_density: 2.0e22 cm^-3
+    sigma: 5.0 nb
+    radius: 150 cm
+    opening_angle: 30 deg
+    source_activity: 2.5 MBq
+    dose: 250 mGy
+  )",
+                                     sys);
+
+  struct IntrinsicEquivalenceConfig {
+    Atom<NumberDensity> lar_density{Name{"lar_density"}};
+    Atom<CrossSection> sigma{Name{"sigma"}};
+    Atom<Length> radius{Name{"radius"}};
+    Atom<Quantity<deg>> opening_angle{Name{"opening_angle"}};
+    Atom<Quantity<MBq>> source_activity{Name{"source_activity"}};
+    Atom<Quantity<mGy>> dose{Name{"dose"}};
+  };
+
+  Table<IntrinsicEquivalenceConfig> const loaded{ps};
+  auto const& cfg = loaded();
+
+  // 1. CrossSection <-> geometric Area: mean free path lambda = 1 / (n * sigma)
+  //    n = 2e22 cm^-3 = 2e28 m^-3, sigma = 5 nb = 5e-37 m^2 -> n*sigma = 1e-8
+  //    m^-1
+  //    -> lambda = 1e8 m.
+  Quantity<m> const mean_free_path =
+    (1.0 / (cfg.lar_density() * decay_kind(cfg.sigma()))).in(m);
+  CHECK(mean_free_path.numerical_value_in(m) == Catch::Approx(1.0e8));
+
+  auto const sigma_cm2 =
+    kind_cast<::mp_units::square(cm)>(CrossSection{6.5 * nb});
+  CHECK(sigma_cm2.numerical_value_in(::mp_units::square(cm)) ==
+        Catch::Approx(6.5e-33));
+  auto const sigma_back = kind_cast<nb>(sigma_cm2);
+  CHECK(sigma_back.numerical_value_in(nb) == Catch::Approx(6.5));
+
+  // 2. angular_measure (rad, deg) <-> dimensionless one: arc length s = r *
+  // theta
+  //    r = 150 cm = 1500 mm, theta = 30 deg = pi/6 rad -> s = 250*pi mm.
+  Length const arc_length =
+    (cfg.radius() * decay_kind(cfg.opening_angle())).in(mm);
+  CHECK(arc_length.numerical_value_in(mm) ==
+        Catch::Approx(250.0 * std::numbers::pi));
+
+  CHECK(decay_kind(Angle{0.75 * rad}).numerical_value_in(::mp_units::one) ==
+        Catch::Approx(0.75));
+  auto const pi_dimless =
+    kind_cast<::mp_units::one>(Quantity<deg>{180.0 * deg});
+  CHECK(pi_dimless.numerical_value_in(::mp_units::one) ==
+        Catch::Approx(std::numbers::pi));
+  auto const half_turn_deg = kind_cast<deg>(pi_dimless);
+  CHECK(half_turn_deg.numerical_value_in(deg) == Catch::Approx(180.0));
+  auto const unit_rad =
+    kind_cast<rad>(Quantity<::mp_units::one>{1.5 * ::mp_units::one});
+  CHECK(unit_rad.numerical_value_in(rad) == Catch::Approx(1.5));
+
+  // 3. activity (Bq, MBq) <-> frequency (Hz, kHz) and 1/s
+  auto const decays_in_2s =
+    (decay_kind(Activity{120.0 * Bq}) * Quantity<s>{2.5 * s})
+      .in(::mp_units::one);
+  CHECK(decays_in_2s.numerical_value_in(::mp_units::one) ==
+        Catch::Approx(300.0));
+
+  auto const rate_khz = kind_cast<kHz>(cfg.source_activity());
+  CHECK(rate_khz.numerical_value_in(kHz) == Catch::Approx(2500.0));
+  auto const rate_hz = kind_cast<Hz>(Activity{120.0 * Bq});
+  CHECK(rate_hz.numerical_value_in(Hz) == Catch::Approx(120.0));
+  auto const rate_bq = kind_cast<Bq>(Quantity<kHz>{3.0 * kHz});
+  CHECK(rate_bq.numerical_value_in(Bq) == Catch::Approx(3000.0));
+
+  // 4. absorbed_dose (Gy, mGy) <-> specific energy (J/kg)
+  SpecificEnergy const spec_e_from_decay =
+    decay_kind(AbsorbedDose{2.0 * Gy}).in(J / kg);
+  CHECK(spec_e_from_decay.numerical_value_in(J / kg) == Catch::Approx(2.0));
+  auto const deposited_energy =
+    (decay_kind(AbsorbedDose{2.0 * Gy}) * Quantity<kg>{70.0 * kg}).in(J);
+  CHECK(deposited_energy.numerical_value_in(J) == Catch::Approx(140.0));
+
+  auto const spec_e = kind_cast<J / kg>(cfg.dose());
+  CHECK(spec_e.numerical_value_in(J / kg) == Catch::Approx(0.25));
+  auto const dose_mgy = kind_cast<mGy>(spec_e);
+  CHECK(dose_mgy.numerical_value_in(mGy) == Catch::Approx(250.0));
+}
+
+TEST_CASE("Independent detector base dimensions require explicit calibration "
+          "multiplication")
+{
+  struct AdcCalibrationConfig {
+    Atom<AdcCount> pedestal{Name{"adc_pedestal"}};
+    Atom<AdcGain> adc_gain{Name{"adc_gain"}};
+  };
+
+  auto const& sys = mev_catalog();
+  auto const ps = ParameterSet::make(R"(
+    adc_pedestal: 400 ADC
+    adc_gain: 0.25 mV/ADC
+  )",
+                                     sys);
+  CHECK(ps.to_string().contains("adc_pedestal:400 ADC"));
+  CHECK(ps.to_string().contains("adc_gain:0.00025 V/ADC"));
+
+  Table<AdcCalibrationConfig> const loaded{ps};
+  auto const& cfg = loaded();
+
+  AdcCount const raw_sample{500.0 * ADC};
+  Quantity<mV> const pulse_height =
+    ((raw_sample - cfg.pedestal()) * cfg.adc_gain()).in(mV);
+  CHECK(pulse_height.numerical_value_in(mV) == Catch::Approx(25.0));
+  CHECK(pulse_height.in(V).numerical_value_in(V) == Catch::Approx(0.025));
+
+  // Decode-time rejection when ADC counts and voltages are swapped.
+  auto const adc_only = ParameterSet::make("v: 500 ADC", sys);
+  CHECK_THROWS_MATCHES(
+    adc_only.get<Quantity<mV>>("v"), fhicl4::exception, is_type_mismatch());
 }

@@ -15,6 +15,7 @@
 #include "fhiclcpp4/ParameterSet.h"
 #include "fhiclcpp4/mp_units/Quantity.h"
 #include "fhiclcpp4/mp_units/value_codec.h"
+#include "fhiclcpp4/test/mp_units/test_mp_units_kinds.h"
 #include "fhiclcpp4/types/Atom.h"
 #include "fhiclcpp4/types/OptionalAtom.h"
 #include "fhiclcpp4/types/Sequence.h"
@@ -49,13 +50,32 @@ namespace fhicl4_mp_test {
   inline constexpr auto V = ::mp_units::si::unit_symbols::V;
   inline constexpr auto mV = ::mp_units::si::unit_symbols::mV;
   inline constexpr auto kV = ::mp_units::si::unit_symbols::kV;
+  inline constexpr auto J = ::mp_units::si::unit_symbols::J;
+  inline constexpr auto g = ::mp_units::si::unit_symbols::g;
 
-  inline constexpr auto fb = ::mp_units::hep::unit_symbols::fb;
-  inline constexpr auto pb = ::mp_units::hep::unit_symbols::pb;
-  inline constexpr auto nb = ::mp_units::hep::unit_symbols::nb;
-  inline constexpr auto inv_fb = ::mp_units::one / fb;
+  // Standard SI specialized-kind units.
+  inline constexpr auto rad = ::mp_units::si::unit_symbols::rad;
+  inline constexpr auto deg = ::mp_units::si::unit_symbols::deg;
+  inline constexpr auto Hz = ::mp_units::si::unit_symbols::Hz;
+  inline constexpr auto kHz = ::mp_units::si::unit_symbols::kHz;
+  inline constexpr auto Bq = ::mp_units::si::unit_symbols::Bq;
+  inline constexpr auto kBq = ::mp_units::si::unit_symbols::kBq;
+  inline constexpr auto MBq = ::mp_units::si::unit_symbols::MBq;
+  inline constexpr auto Gy = ::mp_units::si::unit_symbols::Gy;
+  inline constexpr auto mGy = ::mp_units::si::unit_symbols::mGy;
 
   using Length = fhicl4::Quantity<mm>;
+  using Area = fhicl4::Quantity<::mp_units::square(mm)>;
+  using CrossSection = fhicl4::Quantity<nb>;
+  using NumberDensity =
+    fhicl4::Quantity<::mp_units::one / ::mp_units::cubic(cm)>;
+  using Angle = fhicl4::Quantity<rad>;
+  using Frequency = fhicl4::Quantity<Hz>;
+  using Activity = fhicl4::Quantity<Bq>;
+  using AbsorbedDose = fhicl4::Quantity<Gy>;
+  using SpecificEnergy = fhicl4::Quantity<J / kg>;
+  using AdcCount = fhicl4::Quantity<ADC>;
+  using AdcGain = fhicl4::Quantity<mV / ADC>;
   using Time = fhicl4::Quantity<ns>;
   using Energy = fhicl4::Quantity<MeV>;
   using Momentum = fhicl4::Quantity<MeV / c>;
