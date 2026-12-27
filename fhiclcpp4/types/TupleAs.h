@@ -1,18 +1,14 @@
 #ifndef fhiclcpp4_types_TupleAs_h
 #define fhiclcpp4_types_TupleAs_h
 
-#include "fhiclcpp4/detail/demangle.h"
 #include "fhiclcpp4/type_traits.h"
 #include "fhiclcpp4/types/ConfigPredicate.h"
 #include "fhiclcpp4/types/OptionalTuple.h"
 #include "fhiclcpp4/types/Tuple.h"
-#include "fhiclcpp4/types/detail/ConstructionScope.h"
+#include "fhiclcpp4/types/detail/ConvertedParameter.h"
 #include "fhiclcpp4/types/detail/ParameterBase.h"
-#include "fhiclcpp4/types/detail/maybe_insert.h"
 #include "fhiclcpp4/types/detail/type_traits_error_msgs.h"
 
-#include <memory>
-#include <string>
 #include <tuple>
 #include <utility>
 
@@ -32,27 +28,30 @@ namespace fhicl4 {
     using value_type = T;
     using ftype = typename OptionalTuple<ARGS...>::ftype;
 
-    explicit TupleAs(Name&& name);
-    explicit TupleAs(Name&& name, Comment&& comment);
+    explicit TupleAs(Name&& name) : impl_{std::move(name)} {}
+    explicit TupleAs(Name&& name, Comment&& comment)
+      : impl_{std::move(name), std::move(comment)}
+    {}
     template <fhicl4::maybe_use_param F>
-    explicit TupleAs(Name&& name, Comment&& comment, F maybeUse);
+    explicit TupleAs(Name&& name, Comment&& comment, F maybeUse)
+      : impl_{std::move(name), std::move(comment), std::move(maybeUse)}
+    {}
 
     // c'tors supporting default values
-    explicit TupleAs(Name&& name, T const& t);
-    explicit TupleAs(Name&& name, Comment&& comment, T const& t);
+    explicit TupleAs(Name&& name, T const& t) : impl_{std::move(name), t} {}
+    explicit TupleAs(Name&& name, Comment&& comment, T const& t)
+      : impl_{std::move(name), std::move(comment), t}
+    {}
     template <fhicl4::maybe_use_param F>
-    explicit TupleAs(Name&& name, Comment&& comment, F maybeUse, T const& t);
+    explicit TupleAs(Name&& name, Comment&& comment, F maybeUse, T const& t)
+      : impl_{std::move(name), std::move(comment), std::move(maybeUse), t}
+    {}
 
     T
     operator()() const
     {
-      if (auto via = tupleObj_()) {
-        return std::make_from_tuple<T>(*via);
-      }
-      return tupleObj_.has_default() ?
-               *t_ :
-               throw fhicl4::exception(
-                 cant_find); // fix this exception category!
+      return impl_.value(
+        [](auto const& via) { return std::make_from_tuple<T>(via); });
     }
 
     //=================================================================
@@ -61,137 +60,13 @@ namespace fhicl4 {
 
     operator detail::ParameterBase&()
     {
-      return tupleObj_;
+      return impl_.parameter_base();
     } // Allows implicit conversion from
       // TupleAs to ParameterBase (necessary
       // for ParameterWalker)
   private:
-    TupleAs(detail::ConstructionScope&&, Name&&, Comment&&, T const&);
-    template <fhicl4::maybe_use_param F>
-    TupleAs(detail::ConstructionScope&&, Name&&, Comment&&, F&, T const&);
-
-    OptionalTuple<ARGS...> tupleObj_;
-    std::shared_ptr<T>
-      t_{}; // shared instead of unique to allowed Sequence<TupleAs<>> objects.
-
-    Comment conversion_comment(Comment&& comment) const;
-    Comment conversion_comment(Comment&& comment, T const& t) const;
+    detail::ConvertedParameter<T, OptionalTuple<ARGS...>> impl_;
   };
-
-  //==================================================================
-  // IMPLEMENTATION
-
-  template <typename T, typename... ARGS>
-  TupleAs<T(ARGS...)>::TupleAs(Name&& name)
-    : TupleAs{std::move(name), Comment("")}
-  {}
-
-  template <typename T, typename... ARGS>
-  TupleAs<T(ARGS...)>::TupleAs(Name&& name, Comment&& comment)
-    : tupleObj_{std::move(name), conversion_comment(std::move(comment))}
-  {
-    tupleObj_.set_par_style(par_style::REQUIRED);
-  }
-
-  template <typename T, typename... ARGS>
-  template <fhicl4::maybe_use_param F>
-  TupleAs<T(ARGS...)>::TupleAs(Name&& name, Comment&& comment, F maybeUse)
-    : tupleObj_{std::move(name),
-                conversion_comment(std::move(comment)),
-                maybeUse}
-  {
-    tupleObj_.set_par_style(par_style::REQUIRED_CONDITIONAL);
-  }
-
-  // c'tors supporting default values
-  template <typename T, typename... ARGS>
-  TupleAs<T(ARGS...)>::TupleAs(Name&& name, T const& t)
-    : TupleAs{std::move(name), Comment(""), t}
-  {}
-
-  template <typename T, typename... ARGS>
-  TupleAs<T(ARGS...)>::TupleAs(Name&& name, Comment&& comment, T const& t)
-    : TupleAs{detail::ConstructionScope{},
-              std::move(name),
-              std::move(comment),
-              t}
-  {}
-
-  template <typename T, typename... ARGS>
-  TupleAs<T(ARGS...)>::TupleAs(detail::ConstructionScope&&,
-                               Name&& name,
-                               Comment&& comment,
-                               T const& t)
-    : tupleObj_{std::move(name), conversion_comment(std::move(comment), t)}
-    , t_{std::make_shared<T>(t)}
-  {
-    tupleObj_.set_par_style(par_style::DEFAULT);
-  }
-
-  template <typename T, typename... ARGS>
-  template <fhicl4::maybe_use_param F>
-  TupleAs<T(ARGS...)>::TupleAs(Name&& name,
-                               Comment&& comment,
-                               F maybeUse,
-                               T const& t)
-    : TupleAs{detail::ConstructionScope{},
-              std::move(name),
-              std::move(comment),
-              maybeUse,
-              t}
-  {}
-
-  template <typename T, typename... ARGS>
-  template <fhicl4::maybe_use_param F>
-  TupleAs<T(ARGS...)>::TupleAs(detail::ConstructionScope&&,
-                               Name&& name,
-                               Comment&& comment,
-                               F& maybeUse,
-                               T const& t)
-    : tupleObj_{std::move(name),
-                conversion_comment(std::move(comment), t),
-                maybeUse}
-    , t_{std::make_shared<T>(t)}
-  {
-    tupleObj_.set_par_style(par_style::DEFAULT_CONDITIONAL);
-  }
-
-  //===============================================================================
-
-  template <typename T, typename... ARGS>
-  Comment
-  TupleAs<T(ARGS...)>::conversion_comment(Comment&& comment) const
-  {
-    std::string const preface =
-      "N.B. The following sequence is converted to type:";
-    std::string const name =
-      "        '" + detail::demangle_symbol(typeid(T).name()) + "'";
-    std::string const user_comment =
-      comment.value.empty() ? "" : "\n\n" + comment.value;
-
-    std::ostringstream oss;
-    oss << preface << '\n' << name << user_comment;
-    return Comment{oss.str().c_str()};
-  }
-
-  template <typename T, typename... ARGS>
-  Comment
-  TupleAs<T(ARGS...)>::conversion_comment(Comment&& comment, T const& t) const
-  {
-    std::string const preface{
-      "N.B. The following sequence is converted to type:"};
-    std::string const name{"        '" +
-                           detail::demangle_symbol(typeid(T).name()) + "'"};
-
-    std::string const user_comment{
-      comment.value.empty() ? "" : "\n\n" + comment.value};
-
-    std::ostringstream oss;
-    oss << preface << '\n'
-        << name << '\n'
-        << detail::maybe_insert(t) << user_comment;
-    return Comment{oss.str().c_str()};
-  }
 }
 
 #endif /* fhiclcpp4_types_TupleAs_h */
