@@ -60,6 +60,14 @@ fhicl4::detail::encode(extended_value const& xval)
     return ParameterSetID(tableID);
   }
 
+  case QUANTITY: {
+    auto const* q = as_quantity(xval.value);
+    if (!q) {
+      throw fhicl4::exception(type_mismatch, "invalid quantity extended value");
+    }
+    return detail::encode(*q);
+  }
+
   case UNKNOWN:
   default: {
     throw fhicl4::exception(type_mismatch, "unknown extended value");

@@ -51,6 +51,29 @@ namespace {
 
 // ----------------------------------------------------------------------
 
+intermediate_table::intermediate_table() : ex_val{false, TABLE, table_t{}} {}
+
+bool
+intermediate_table::putEmptySequence(std::string const& key,
+                                     bool const in_prolog)
+{
+  return insert(key, in_prolog, SEQUENCE, sequence_t{});
+}
+
+bool
+intermediate_table::putEmptyTable(std::string const& key, bool const in_prolog)
+{
+  return insert(key, in_prolog, TABLE, table_t{});
+}
+
+bool
+intermediate_table::putNil(std::string const& key, bool const in_prolog)
+{
+  return insert(key, in_prolog, NIL, detail::encode(nullptr));
+}
+
+// ----------------------------------------------------------------------
+
 const_iterator
 intermediate_table::begin() const
 {

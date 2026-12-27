@@ -103,6 +103,9 @@ atom::value(std::any const& a)
   if (detail::is_nil(a)) {
     return "@nil";
   }
+  if (auto const* q = as_quantity(a)) {
+    return q->canonical_text;
+  }
   using ps_atom_t = std::string;
   return std::any_cast<ps_atom_t>(a);
 }

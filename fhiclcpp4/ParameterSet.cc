@@ -11,6 +11,7 @@
 #include "fhiclcpp4/detail/Prettifier.h"
 #include "fhiclcpp4/detail/PrettifierAnnotated.h"
 #include "fhiclcpp4/detail/PrettifierPrefixAnnotated.h"
+#include "fhiclcpp4/detail/printing_helpers.h"
 #include "fhiclcpp4/extended_value.h"
 #include "fhiclcpp4/intermediate_table.h"
 #include "fhiclcpp4/parse.h"
@@ -134,10 +135,8 @@ ParameterSet::stringify_(any const& a, bool const compact) const
       }
     }
     result.append(1, ']');
-  } else if (detail::is_nil(a)) {
-    result = "@nil";
-  } else { // is_atom(a)
-    result = any_cast<ps_atom_t>(a);
+  } else { // is_atom(a), including @nil and quantity_value
+    result = detail::atom::value(a);
   }
   return result;
 } // stringify_()

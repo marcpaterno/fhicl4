@@ -27,9 +27,14 @@ using std::any_cast;
 // ======================================================================
 
 namespace fhicl4::detail {
-  // Defined only in this translation unit so std::any{nil_t{}} and
-  // is_nil() always share libfhiclcpp4's type_info (see ADR 0005).
+  // Defined only in this translation unit so std::any{nil_t{}} /
+  // std::any{stored_quantity{...}} and their type checks always share
+  // libfhiclcpp4's type_info (see ADR 0005).
   struct nil_t {};
+
+  struct stored_quantity {
+    quantity_value value;
+  };
 }
 
 static inline ps_atom_t
@@ -62,6 +67,9 @@ atom_rep(any const& a, std::string& result)
     throw fhicl4::exception(type_mismatch, "can't obtain atom from sequence");
   if (is_nil(a))
     throw fhicl4::exception(type_mismatch, "can't obtain atom from nil");
+  if (fhicl4::is_quantity(a))
+    throw fhicl4::exception(type_mismatch,
+                            "can't obtain untyped atom from quantity");
 
   result = any_cast<std::string>(a);
 }
@@ -72,6 +80,89 @@ bool
 fhicl4::detail::is_nil(std::any const& val)
 {
   return val.type() == typeid(nil_t);
+}
+
+bool
+fhicl4::is_quantity(std::any const& val)
+{
+  return val.type() == typeid(stored_quantity);
+}
+
+fhicl4::quantity_value const*
+fhicl4::as_quantity(std::any const& val)
+{
+  if (auto const* stored = std::any_cast<stored_quantity const>(&val)) {
+    return &stored->value;
+  }
+  return nullptr;
+}
+
+bool
+fhicl4::is_bare_zero(std::any const& val)
+{
+  if (val.type() != typeid(std::string)) {
+    return false;
+  }
+  return std::any_cast<std::string const&>(val) == "0";
+}
+
+std::optional<double>
+fhicl4::as_bare_number(std::any const& val)
+{
+  if (val.type() != typeid(std::string)) {
+    return std::nullopt;
+  }
+  auto const& raw = std::any_cast<std::string const&>(val);
+  if (raw.empty() || raw.front() == '"' || raw.front() == '\'') {
+    return std::nullopt;
+  }
+  extended_value xval;
+  std::string unparsed;
+  if (!parse_complete_value(raw, xval, unparsed) || !xval.is_a(NUMBER)) {
+    return std::nullopt;
+  }
+  auto const& atom = extended_value::atom_t(xval);
+  if (atom == '+' + literal_infinity()) {
+    return +std::numeric_limits<double>::infinity();
+  }
+  if (atom == '-' + literal_infinity()) {
+    return -std::numeric_limits<double>::infinity();
+  }
+  return lexical_cast<double>(atom);
+}
+
+std::string
+fhicl4::describe_value(std::any const& val)
+{
+  if (is_nil(val)) {
+    return "@nil";
+  }
+  if (is_table(val)) {
+    return "table";
+  }
+  if (is_sequence(val)) {
+    return "sequence";
+  }
+  if (auto const* q = as_quantity(val)) {
+    return "quantity (" + q->canonical_text + ")";
+  }
+  if (val.type() == typeid(std::string)) {
+    auto const& raw = std::any_cast<std::string const&>(val);
+    if (!raw.empty() && raw.front() == '"') {
+      return "string (" + raw + ")";
+    }
+    if (raw == literal_true() || raw == literal_false()) {
+      return "bool (" + raw + ")";
+    }
+    if (!raw.empty() && raw.front() == '(') {
+      return "complex " + raw;
+    }
+    if (as_bare_number(val).has_value()) {
+      return "bare number (" + raw + ")";
+    }
+    return "atom (" + raw + ")";
+  }
+  return "unknown value";
 }
 
 bool
@@ -130,6 +221,18 @@ std::any // nil
 fhicl4::detail::encode(std::nullptr_t)
 {
   return std::any{nil_t{}};
+}
+
+std::any // quantity
+fhicl4::detail::encode(quantity_value const& value)
+{
+  quantity_value normalized = value;
+  if (normalized.canonical_text.empty()) {
+    unit_system const fallback;
+    normalized.canonical_text =
+      fallback.format_quantity(normalized.mag, normalized.dim);
+  }
+  return std::any{stored_quantity{std::move(normalized)}};
 }
 
 ps_atom_t // bool
@@ -203,6 +306,17 @@ fhicl4::detail::decode(any const& a, std::nullptr_t& result)
   }
 
   result = nullptr;
+}
+
+void // quantity
+fhicl4::detail::decode(any const& a, quantity_value& result)
+{
+  auto const* q = as_quantity(a);
+  if (!q) {
+    throw fhicl4::exception(type_mismatch, "expected quantity value, got ")
+      << describe_value(a);
+  }
+  result = *q;
 }
 
 void // bool

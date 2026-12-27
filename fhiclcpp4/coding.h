@@ -28,6 +28,7 @@
 #include "fhiclcpp4/fwd.h"
 #include "fhiclcpp4/parse.h"
 #include "fhiclcpp4/type_traits.h"
+#include "fhiclcpp4/value_codec.h"
 
 #include <any>
 #include <array>
@@ -70,7 +71,10 @@ namespace fhicl4::detail {
   ps_atom_t encode(char const*);        // string (w/ quotes)
   // Returns std::any out-of-line so the private detail::nil_t tag's type_info
   // is always produced inside libfhiclcpp4 (safe under -fvisibility=hidden).
-  std::any encode(std::nullptr_t);            // nil
+  std::any encode(std::nullptr_t); // nil
+  // Returns std::any out-of-line so the private stored_quantity tag's type_info
+  // is always produced inside libfhiclcpp4 (safe under -fvisibility=hidden).
+  std::any encode(quantity_value const&);     // quantity
   ps_atom_t encode(bool);                     // bool
   ParameterSetID encode(ParameterSet const&); // table
   ps_atom_t encode(std::uintmax_t);           // unsigned
@@ -86,13 +90,23 @@ namespace fhicl4::detail {
   ps_atom_t encode(std::complex<T> const&); // complex
   template <class T>
   ps_sequence_t encode(std::vector<T> const&); // sequence
+  template <typename T, std::size_t SIZE>
+  ps_sequence_t encode(std::array<T, SIZE> const&); // array sequence
+  template <typename KEY, typename VALUE>
+  ps_sequence_t encode(std::pair<KEY, VALUE> const&); // pair sequence
+  template <typename... ARGS>
+  ps_sequence_t encode(std::tuple<ARGS...> const&); // tuple sequence
+  template <has_value_codec T>
+  std::any encode(T const&); // custom value_codec
   template <non_numeric T>
+    requires(!has_value_codec<T>)
   std::string encode(T const&); // none of the above
 
   // ----------------------------------------------------------------------
 
   void decode(std::any const&, std::string&);    // string
   void decode(std::any const&, std::nullptr_t&); // nil
+  void decode(std::any const&, quantity_value&); // quantity
   void decode(std::any const&, bool&);           // bool
   void decode(std::any const&, ParameterSet&);   // table
   void decode(std::any const&, std::uintmax_t&); // unsigned
@@ -152,8 +166,11 @@ namespace fhicl4::detail {
     static void decode_tuple_entry(ps_sequence_t const&, TUPLE&);
   };
 
+  template <has_value_codec T>
+  void decode(std::any const&, T&); // custom value_codec
+
   template <class T>
-    requires(!std::is_arithmetic_v<T>)
+    requires(!std::is_arithmetic_v<T> && !has_value_codec<T>)
   void decode(std::any const&, T&); // none of the above
 
 } // fhicl4::detail
@@ -202,7 +219,52 @@ fhicl4::detail::encode(std::vector<T> const& value)
   return result;
 }
 
+template <typename T, std::size_t SIZE> // array sequence
+fhicl4::detail::ps_sequence_t
+fhicl4::detail::encode(std::array<T, SIZE> const& value)
+{
+  ps_sequence_t result;
+  result.reserve(SIZE);
+  for (auto const& e : value) {
+    result.emplace_back(encode(e));
+  }
+  return result;
+}
+
+template <typename KEY, typename VALUE> // pair sequence
+fhicl4::detail::ps_sequence_t
+fhicl4::detail::encode(std::pair<KEY, VALUE> const& value)
+{
+  ps_sequence_t result;
+  result.reserve(2);
+  result.emplace_back(encode(value.first));
+  result.emplace_back(encode(value.second));
+  return result;
+}
+
+template <typename... ARGS> // tuple sequence
+fhicl4::detail::ps_sequence_t
+fhicl4::detail::encode(std::tuple<ARGS...> const& value)
+{
+  ps_sequence_t result;
+  result.reserve(sizeof...(ARGS));
+  std::apply(
+    [&result](auto const&... elems) {
+      (result.emplace_back(encode(elems)), ...);
+    },
+    value);
+  return result;
+}
+
+template <fhicl4::has_value_codec T>
+std::any
+fhicl4::detail::encode(T const& value)
+{
+  return encode(value_codec<T>::encode(value));
+}
+
 template <fhicl4::detail::non_numeric T> // none of the above
+  requires(!fhicl4::has_value_codec<T>)
 std::string
 fhicl4::detail::encode(T const& value)
 {
@@ -277,7 +339,10 @@ fhicl4::detail::decode(std::any const& a, std::vector<T>& result)
     result.clear();
     T via;
     for (auto const& e : seq) {
-      decode(e.is_a(NIL) ? encode(nullptr) : std::any{e.to_string()}, via);
+      decode(e.is_a(NIL)      ? encode(nullptr) :
+             e.is_a(QUANTITY) ? e.value :
+                                std::any{e.to_string()},
+             via);
       result.push_back(via);
     }
   }
@@ -334,9 +399,15 @@ fhicl4::detail::decode_tuple(std::any const& a, U& result)
            << ") does not match "
            << "number of FHiCL sequence entries (" << seq.size() << "): [ ";
     for (auto ca = seq.begin(); ca != seq.cend(); ++ca) {
-      std::string tmp;
-      decode(*ca, tmp);
-      errmsg << tmp;
+      if (is_nil(*ca)) {
+        errmsg << "@nil";
+      } else if (auto const* q = as_quantity(*ca)) {
+        errmsg << q->canonical_text;
+      } else {
+        std::string tmp;
+        decode(*ca, tmp);
+        errmsg << tmp;
+      }
       if (ca != seq.cend() - 1) {
         errmsg << ", ";
       }
@@ -350,8 +421,16 @@ fhicl4::detail::decode_tuple(std::any const& a, U& result)
 }
 
 //====================================================================
+template <fhicl4::has_value_codec T>
+void
+fhicl4::detail::decode(std::any const& a, T& result)
+{
+  value_codec<T>::decode(a, result);
+}
+
+//====================================================================
 template <class T> // none of the above
-  requires(!std::is_arithmetic_v<T>)
+  requires(!std::is_arithmetic_v<T> && !fhicl4::has_value_codec<T>)
 void
 fhicl4::detail::decode(std::any const& a, T& result)
 {

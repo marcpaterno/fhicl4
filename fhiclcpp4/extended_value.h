@@ -9,6 +9,7 @@
 
 #include "fhiclcpp4/Protection.h"
 #include "fhiclcpp4/fwd.h"
+#include "fhiclcpp4/unit_system.h"
 
 #include <any>
 #include <map>
@@ -28,7 +29,8 @@ namespace fhicl4 {
     STRING,
     SEQUENCE,
     TABLE,
-    TABLEID
+    TABLEID,
+    QUANTITY
   };
 }
 
@@ -92,6 +94,7 @@ public:
   operator complex_t() const { return std::any_cast<complex_t>(value); }
   operator sequence_t() const { return std::any_cast<sequence_t>(value); }
   operator table_t() const { return std::any_cast<table_t>(value); }
+  operator quantity_value() const;
 
   bool in_prolog{false};
   value_tag tag{UNKNOWN};

@@ -102,6 +102,21 @@ cet_test(to_tupleTypes_test LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4
   TEST_PROPERTIES
   ENVIRONMENT FHICL_FILE_PATH=${CMAKE_CURRENT_SOURCE_DIR})
 cet_test(values_test USE_CATCH2_MAIN LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4)
+cet_test(unit_system_t USE_CATCH2_MAIN LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4)
+if(BUILD_SHARED_LIBS)
+  cet_make_library(LIBRARY_NAME quantity_hidden_dso_testlib
+    NO_INSTALL
+    SOURCE quantity_hidden_dso.cc
+    LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4
+  )
+  target_compile_options(quantity_hidden_dso_testlib PRIVATE -fvisibility=hidden)
+  cet_test(quantity_value_t USE_CATCH2_MAIN
+    LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4 quantity_hidden_dso_testlib
+  )
+  target_compile_definitions(quantity_value_t PRIVATE FHICL4_TEST_HAS_HIDDEN_DSO)
+else()
+  cet_test(quantity_value_t USE_CATCH2_MAIN LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4)
+endif()
 
 cet_make_exec(NAME test_suite USE_CATCH2_MAIN NO_INSTALL LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4)
 file(GLOB testPass RELATIVE ${CMAKE_CURRENT_SOURCE_DIR} "testFiles/pass/*_pass.fcl")

@@ -5,6 +5,7 @@
 // ======================================================================
 
 #include "fhiclcpp4/extended_value.h"
+#include "fhiclcpp4/value_codec.h"
 
 #include <regex>
 
@@ -65,6 +66,14 @@ fhicl4::extended_value::to_string() const
     return string("@id::") + any_cast<atom_t>(value);
   }
 
+  case QUANTITY: {
+    auto const* q = as_quantity(value);
+    if (!q) {
+      throw std::bad_any_cast();
+    }
+    return q->canonical_text;
+  }
+
   case UNKNOWN:
   default: {
     return "";
@@ -88,7 +97,8 @@ fhicl4::extended_value::set_prolog(bool new_prolog_state)
   case NUMBER:
   case STRING:
   case COMPLEX:
-  case TABLEID: {
+  case TABLEID:
+  case QUANTITY: {
     break;
   }
 
@@ -130,6 +140,16 @@ fhicl4::extended_value::pretty_src_info() const
     result = "<unknown>";
   }
   return result;
+}
+
+fhicl4::extended_value::
+operator fhicl4::quantity_value() const
+{
+  auto const* q = as_quantity(value);
+  if (!q) {
+    throw std::bad_any_cast();
+  }
+  return *q;
 }
 
 // ======================================================================

@@ -64,6 +64,8 @@
 
 class fhicl4::intermediate_table {
 public:
+  intermediate_table();
+
   ////////////////////
   // Simple interface:
   bool empty() const;
@@ -95,6 +97,13 @@ public:
   template <detail::numeric T>
   bool put(std::string const& name,
            T value, // Number
+           bool in_prolog = false);
+  bool put(std::string const& name,
+           quantity_value const& value, // Quantity
+           bool in_prolog = false);
+  template <has_value_codec T>
+  bool put(std::string const& name,
+           T const& value, // Custom value_codec
            bool in_prolog = false);
 
   bool putEmptySequence(std::string const& name,
@@ -146,7 +155,7 @@ private:
 
   static std::vector<std::string> split(std::string const& key);
 
-  extended_value ex_val{false, TABLE, table_t{}};
+  extended_value ex_val;
 
 }; // intermediate_table
 
@@ -338,24 +347,20 @@ fhicl4::intermediate_table::put(std::string const& key,
 }
 
 inline bool
-fhicl4::intermediate_table::putEmptySequence(std::string const& key,
-                                             bool const in_prolog) // Sequence.
+fhicl4::intermediate_table::put(std::string const& key,
+                                quantity_value const& value, // Quantity
+                                bool const in_prolog)
 {
-  return insert(key, in_prolog, SEQUENCE, sequence_t{});
+  return insert(key, in_prolog, QUANTITY, detail::encode(value));
 }
 
+template <fhicl4::has_value_codec T>
 inline bool
-fhicl4::intermediate_table::putEmptyTable(std::string const& key,
-                                          bool const in_prolog) // Table.
+fhicl4::intermediate_table::put(std::string const& key,
+                                T const& value, // Custom value_codec
+                                bool const in_prolog)
 {
-  return insert(key, in_prolog, TABLE, table_t{});
-}
-
-inline bool
-fhicl4::intermediate_table::putNil(std::string const& key,
-                                   bool const in_prolog) // Nil.
-{
-  return insert(key, in_prolog, NIL, detail::encode(nullptr));
+  return put(key, value_codec<T>::encode(value), in_prolog);
 }
 
 inline fhicl4::extended_value*

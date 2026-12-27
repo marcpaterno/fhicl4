@@ -356,6 +356,19 @@ fhicl4::ParameterSet::operator!=(ParameterSet const& other) const
 
 // ----------------------------------------------------------------------
 
+namespace fhicl4::detail {
+  template <typename T>
+  std::string
+  parameter_type_label()
+  {
+    if constexpr (has_value_codec<T>) {
+      return std::string{value_codec<T>::type_name()};
+    } else {
+      return demangle_symbol(typeid(T).name());
+    }
+  }
+}
+
 template <class T>
 std::optional<T>
 fhicl4::ParameterSet::get_one_(std::string const& key) const
@@ -382,16 +395,14 @@ fhicl4::ParameterSet::get_one_(std::string const& key) const
   catch (fhicl4::exception const& e) {
     std::ostringstream errmsg;
     errmsg << "\nUnsuccessful attempt to convert FHiCL parameter '" << key
-           << "' to type '" << detail::demangle_symbol(typeid(value).name())
-           << "'.\n\n"
+           << "' to type '" << detail::parameter_type_label<T>() << "'.\n\n"
            << "[Specific error:]";
     throw fhicl4::exception(type_mismatch, errmsg.str(), e);
   }
   catch (std::exception const& e) {
     std::ostringstream errmsg;
     errmsg << "\nUnsuccessful attempt to convert FHiCL parameter '" << key
-           << "' to type '" << detail::demangle_symbol(typeid(value).name())
-           << "'.\n\n"
+           << "' to type '" << detail::parameter_type_label<T>() << "'.\n\n"
            << "[Specific error:]\n"
            << e.what() << "\n\n";
     throw fhicl4::exception(type_mismatch, errmsg.str());

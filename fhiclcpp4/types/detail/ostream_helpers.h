@@ -2,6 +2,7 @@
 #define fhiclcpp4_types_detail_ostream_helpers_h
 
 #include "fhiclcpp4/detail/demangle.h"
+#include "fhiclcpp4/value_codec.h"
 
 #include <concepts>
 #include <ostream>
@@ -37,7 +38,13 @@ namespace fhicl4::detail::yes_defaults {
   inline std::ostream&
   operator<<(std::ostream& os, maybe_quotes<T>&& mq)
   {
-    if constexpr (std::floating_point<T>) {
+    if constexpr (has_value_codec<T>) {
+      auto const qv = value_codec<T>::encode(mq.value);
+      if (!qv.canonical_text.empty()) {
+        return os << qv.canonical_text;
+      }
+      return os << unit_system{}.format_quantity(qv.mag, qv.dim);
+    } else if constexpr (std::floating_point<T>) {
       return os << std::showpoint << mq.value;
     } else {
       return os << mq.value;
@@ -69,9 +76,13 @@ namespace fhicl4::detail::no_defaults {
   struct expected_types {
     expected_types() : value("")
     {
-      std::string const strippedTypename =
-        stripped_typename(demangle_symbol(typeid(T).name()));
-      value = padded_string(strippedTypename);
+      if constexpr (has_value_codec<T>) {
+        value = padded_string(std::string{value_codec<T>::type_name()});
+      } else {
+        std::string const strippedTypename =
+          stripped_typename(demangle_symbol(typeid(T).name()));
+        value = padded_string(strippedTypename);
+      }
     }
     std::string value;
   };

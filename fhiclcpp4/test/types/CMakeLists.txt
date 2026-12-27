@@ -56,6 +56,7 @@ foreach (test IN ITEMS
     return_value_defaults_t
     searchAllowedConfiguration_t
     table_insertionOperator_t
+    value_codec_types_t
 )
   cet_test(${test} USE_CATCH2_MAIN LIBRARIES PRIVATE fhiclcpp4::types fhiclcpp4::fhiclcpp4)
 endforeach()

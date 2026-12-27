@@ -62,6 +62,7 @@ cet_make_library(HEADERS_TARGET WITH_STATIC_LIBRARY
     ParameterSetRegistry.cc
     Protection.cc
     parse_bison.cc
+    unit_system.cc
     ${BISON_fhicl_parser_OUTPUTS}
     ${FLEX_fhicl_scanner_OUTPUTS}
   LIBRARIES
