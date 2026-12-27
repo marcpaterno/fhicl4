@@ -9,6 +9,7 @@
 #include "fhiclcpp4/extended_value.h"
 #include "fhiclcpp4/intermediate_table.h"
 #include "fhiclcpp4/parse.h"
+#include "fhiclcpp4/unit_system.h"
 
 #include <any>
 #include <string>
@@ -95,8 +96,8 @@ TEST_CASE("parse_value_string_test/document_test/everything_else")
   CHECK(parse_as("Hello") == dquoted("Hello"));
   CHECK(parse_as("_123") == dquoted("_123"));
   CHECK(parse_as("_123Aa_") == dquoted("_123Aa_"));
-  CHECK(parse_as("3a4B5c") == dquoted("3a4B5c"));
-  CHECK(parse_as("0123Aa_") == dquoted("0123Aa_"));
+  CHECK(parse_as(dquoted("3a4B5c")) == dquoted("3a4B5c"));
+  CHECK(parse_as(dquoted("0123Aa_")) == dquoted("0123Aa_"));
   CHECK(parse_as("nil") == dquoted("nil"));
 
   CHECK(parse_as(" ( 1 , 2.3 ) ") == "(1,2.3)");
@@ -132,11 +133,14 @@ TEST_CASE("Public value parser stops after one value")
         {"1", "1", " // EOF comment"},
         {" true", "true", " or false "},
         {" TRUE", "\"TRUE\"", " or FALSE "},
-        {"+", "\"+\"", " infinity"},
+        {"+ infinity", "+infinity", ", tail"},
         {"X...", "\"X...\"", ""},
-        {"9...", "\"9...\"", ""},
-        {R"($\d+^)", R"("$\\d+^")", ""},
+        {"9.", "9", ".."},
+        {R"($\d)", R"("$\\d")", "+^"},
         {"trueish", "\"trueish\"", ",]"},
+        {"a", "\"a\"", ": 8"},
+        {"a", "\"a\"", "[0]"},
+        {"a", "\"a\"", " . b"},
         {"a.b", "\"a.b\"", ": 8"},
         {"0x2a", "42", "]"},
         {"0b11", "3", ")"},
@@ -157,6 +161,12 @@ TEST_CASE("Public value parser rejects malformed standalone values")
   for (string const input : {"",
                              " # comment only",
                              ":1",
+                             "+",
+                             "3a4B5c",
+                             "0123Aa_",
+                             "0x10eV",
+                             "0b101mm",
+                             "2026-12-25",
                              "[1,] tail",
                              "[1,2",
                              "{a: } next: 2",
@@ -229,4 +239,52 @@ TEST_CASE("Public value parser leaves following document entries in the suffix")
   auto doc = fhicl4::parse_document("__tmpval__: " + input);
   CHECK(doc.get<int>("__tmpval__") == 2);
   CHECK(doc.find("next").to_string() == "[3,4]");
+}
+
+TEST_CASE(
+  "Public value parser supports unit_system overloads and suffix tracking")
+{
+  fhicl4::unit_system units;
+  units.register_base_dimension("m", "mm", {1.0, -3});
+  units.register_base_dimension("s", "ns", {1.0, -9});
+  units.register_preferred_unit(
+    "mm", {1.0, -3}, fhicl4::dimension_vec::base("m"));
+  units.register_preferred_unit(
+    "ns", {1.0, -9}, fhicl4::dimension_vec::base("s"));
+  units.register_unit("mm", {1.0, -3}, fhicl4::dimension_vec::base("m"));
+  units.register_unit("cm", {1.0, -2}, fhicl4::dimension_vec::base("m"));
+  units.register_unit("s", {1.0, 0}, fhicl4::dimension_vec::base("s"));
+
+  extended_value result;
+  string unparsed;
+  REQUIRE(parse_value_string(" 5.4 mm, next", result, unparsed, units));
+  CHECK(result.is_a(fhicl4::QUANTITY));
+  CHECK(result.to_string() == "5.4 mm");
+  CHECK(unparsed == ", next");
+
+  REQUIRE(parse_value_string("8.12cm\ns: 2", result, unparsed, units));
+  CHECK(result.is_a(fhicl4::QUANTITY));
+  CHECK(result.to_string() == "81.2 mm");
+  CHECK(unparsed == "\ns: 2");
+
+  // Top-level delimiter suffixes (':', '[') must not steal the unit identifier,
+  // while inline tables inside a value still recognize comma-free keys.
+  REQUIRE(parse_value_string("5.4 mm: 8", result, unparsed, units));
+  CHECK(result.is_a(fhicl4::QUANTITY));
+  CHECK(result.to_string() == "5.4 mm");
+  CHECK(unparsed == ": 8");
+
+  REQUIRE(parse_value_string("5.4 mm[0]", result, unparsed, units));
+  CHECK(result.is_a(fhicl4::QUANTITY));
+  CHECK(result.to_string() == "5.4 mm");
+  CHECK(unparsed == "[0]");
+
+  REQUIRE(parse_value_string("{ a: 5 s: 2 } tail", result, unparsed, units));
+  CHECK(result.is_a(fhicl4::TABLE));
+  CHECK(result.to_string() == "{a:5 s:2}");
+  CHECK(unparsed == " tail");
+
+  // Default unitless overload rejects unit identifiers and restores full input.
+  CHECK_FALSE(parse_value_string("5.4 mm", result, unparsed));
+  CHECK(unparsed == "5.4 mm");
 }

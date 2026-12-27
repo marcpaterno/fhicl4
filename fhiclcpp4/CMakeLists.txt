@@ -19,6 +19,7 @@ BISON_TARGET(fhicl_parser
   ${CMAKE_CURRENT_SOURCE_DIR}/fhicl_parser.yy
   ${CMAKE_CURRENT_BINARY_DIR}/fhicl_parser.tab.cc
   DEFINES_FILE ${CMAKE_CURRENT_BINARY_DIR}/fhicl_parser.tab.h
+  COMPILE_FLAGS "-Wall -Werror"
 )
 
 FLEX_TARGET(fhicl_scanner

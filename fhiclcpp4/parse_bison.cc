@@ -70,15 +70,23 @@ namespace {
              fhicl4::bison::detail::value_parse* single_value = nullptr)
   {
     Scanner scanner{text};
-    fhicl4::bison::Parser parser{scanner.handle(), drv, single_value};
-    return parser.parse() == 0 && !drv.parse_failed;
+    fhicl4::bison::detail::lookahead_filter filter;
+    fhicl4::bison::Parser parser{scanner.handle(), drv, single_value, filter};
+    try {
+      return parser.parse() == 0 && !drv.parse_failed;
+    }
+    catch (fhicl4::FHiCLDriver::parse_abort const&) {
+      return false;
+    }
   }
 
   fhicl4::intermediate_table
-  parse_document_source(document_source const& source)
+  parse_document_source(document_source const& source,
+                        fhicl4::unit_system const& units)
   {
     fhicl4::FHiCLDriver drv;
     drv.source = &source;
+    drv.units = &units;
 
     if (!parse_text(source.text(), drv)) {
       throw fhicl4::exception(fhicl4::error::parse_error)
@@ -95,21 +103,43 @@ namespace {
 fhicl4::intermediate_table
 fhicl4::parse_document(std::string const& filename, lookup_policy& policy)
 {
-  return parse_document_source(document_source{filename, policy});
+  return parse_document(filename, policy, FHiCLDriver::empty_units());
+}
+
+fhicl4::intermediate_table
+fhicl4::parse_document(std::string const& filename,
+                       lookup_policy& policy,
+                       unit_system const& units)
+{
+  return parse_document_source(document_source{filename, policy}, units);
 }
 
 fhicl4::intermediate_table
 fhicl4::parse_document(std::istream& is, lookup_policy& policy)
 {
-  return parse_document_source(document_source{is, policy});
+  return parse_document(is, policy, FHiCLDriver::empty_units());
+}
+
+fhicl4::intermediate_table
+fhicl4::parse_document(std::istream& is,
+                       lookup_policy& policy,
+                       unit_system const& units)
+{
+  return parse_document_source(document_source{is, policy}, units);
 }
 
 fhicl4::intermediate_table
 fhicl4::parse_document(std::string const& s)
 {
+  return parse_document(s, FHiCLDriver::empty_units());
+}
+
+fhicl4::intermediate_table
+fhicl4::parse_document(std::string const& s, unit_system const& units)
+{
   std::istringstream is{s};
   lookup_policy policy;
-  return parse_document(is, policy);
+  return parse_document(is, policy, units);
 }
 
 // ======================================================================
@@ -119,10 +149,20 @@ fhicl4::parse_value_string(std::string const& s,
                            extended_value& result,
                            std::string& unparsed)
 {
+  return parse_value_string(s, result, unparsed, FHiCLDriver::empty_units());
+}
+
+bool
+fhicl4::parse_value_string(std::string const& s,
+                           extended_value& result,
+                           std::string& unparsed,
+                           unit_system const& units)
+{
   try {
     fhicl4::bison::detail::value_parse value;
     fhicl4::FHiCLDriver drv;
     drv.current_source = "<value_string>";
+    drv.units = &units;
 
     if (!parse_text(s, drv, &value)) {
       unparsed = s;

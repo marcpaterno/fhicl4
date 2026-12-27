@@ -11,8 +11,18 @@ A simple name matches `[A-Za-z_][A-Za-z_0-9]*`. Names are case sensitive:
 `Part2` and `part2` are distinct. A name is not quoted, and a digit or
 punctuation other than an initial underscore cannot begin one. A contiguous
 dotted name such as `_Part2.Member_3` consists of simple-name-shaped
-components separated by periods. In a value position the same spelling is a
-string; a digit-start string such as `3abc_2` is not a name.
+components separated by periods.
+
+A one-token lookahead classifies each simple name according to the token that
+follows it (after skipping whitespace and comments): when followed by `:`,
+`.`, `[`, `@protect_ignore`, or `@protect_error`, the token is a key name
+(`KEY_NAME`); otherwise it is an identifier (`UNIT_IDENT` on the same line or
+after `*` or `/`, and `IDENT` elsewhere). Consequently, comma-free tables
+(`{ a: 5 s: 2 }`), qualified keys (`t.s[0].entry`), and binding modifiers
+(`s @protect_ignore: 5 mm`) never collide with unit symbols such as `s`, `m`,
+or `in`. In a standalone value position an unquoted simple or dotted name is a
+string; unquoted digit-start tokens such as `5mm` or `3D` are scanned as a
+number followed by a unit identifier rather than a string.
 
 Exact spellings that the scanner reserves as other tokens, such as `true`,
 `false`, `infinity`, `BEGIN_PROLOG`, and `END_PROLOG`, are not simple name
@@ -24,11 +34,12 @@ name token, and `a.true` scans as one dotted name token. With spaces in
 
 Outside quoted strings, spaces, tabs, carriage returns, and newlines are
 skipped between tokens. `#` and `//` start line comments at a token boundary;
-the comment ends at the next newline or at end of input. For example,
-`word#note` gives the value `word`, but `word//note` is one unquoted string
-because the scanner can match it as a longer token. Use `word // note` for
-an inline `//` comment. Neither marker starts a comment inside a quoted token.
-There are no `/* ... */` block comments: `/*text*/` can be a string value.
+the comment ends at the next newline or at end of input. Because `#` and `/`
+cannot appear inside unquoted strings or names, both `word#note` and
+`word//note` terminate `word` and start a comment. Neither marker starts a
+comment inside a quoted token. There are no `/* ... */` block comments:
+unquoted `/*text*/` is rejected because `/` and `*` are arithmetic operators
+(quote `"/*text*/"` for a literal string).
 Other ASCII control bytes that match no token, such as a vertical tab between
 tokens, are currently ignored outside quoted strings. Use the ordinary
 whitespace characters above rather than relying on this fallback.
@@ -78,12 +89,14 @@ do not use the parser's excerpt-and-caret format.
 
 ## Strings
 
-- Unquoted strings can be simple or dotted names, digit-start words with at
-  least one letter or underscore, or other nonempty runs of printable
-  characters not recognized as another token. These runs cannot contain
-  spaces, commas, brackets, braces, parentheses, quotes, `#`, or `:`. The
-  scanner prefers the longest match and uses rule priority on ties. For
-  example, `part-name` is a string, `0b101` is a number, and `0b102` is a string.
+- Unquoted strings can be simple or dotted names, or other nonempty runs of
+  printable characters that do not begin with a digit (`0`–`9`) or `.` and are
+  not recognized as another token. These runs cannot contain spaces, commas,
+  brackets, braces, parentheses, quotes, `#`, `:`, or the arithmetic operators
+  `+`, `-`, `*`, `/`, `^`. Legacy digit-start spellings (such as `"3D"` or
+  `"3abc_2"`), hyphenated words or dates (such as `"part-name"` or
+  `"2026-12-25"`), and operator-containing text must be quoted; unquoted forms
+  fail at parse time rather than being silently accepted as strings or numbers.
 - Single quotes enclose literal content up to the next single quote.
   Backslash is literal and cannot escape the closing quote.
 - Double quotes recognize `\"`, `\'`, `\\`, `\n`, and `\t`. Other escapes,
@@ -99,36 +112,79 @@ the canonical spelling `"a\nb"`.
 
 ## Numbers and complex values
 
-- Decimal literals have an optional adjacent `+` or `-` and at least one
-  digit. A decimal point may have digits on either or both sides. An
-  optional exponent starts with `e` or `E`, followed by an optional sign
-  and one or more digits. Leading zeros do not imply octal.
+- Unsigned decimal literals have at least one digit. A decimal point may have
+  digits on either or both sides. An optional exponent starts with `e` or `E`,
+  followed by an optional `+` or `-` sign and one or more digits. Leading
+  zeros do not imply octal. Contiguous numeric subtraction runs without
+  spaces around `-` (such as `2026-12-25` or `10-20`) are rejected at scan
+  time; quote strings (`"2026-12-25"`) or separate binary `-` with whitespace
+  (`2026 - 12 - 25`).
 - Hexadecimal (`0x` or `0X`) and binary (`0b` or `0B`) literals require at
-  least one digit valid for their base and do not accept a sign as part of
-  the numeric token. A spelling such as `-0x10` can still be a string value.
-- Lowercase `infinity` accepts an optional adjacent sign. Its canonical
-  form is `+infinity` or `-infinity`. Other cases and longer words such as
-  `Infinity` and `infinity2` are strings.
+  least one digit valid for their base and reject any immediately adjacent
+  ASCII alphanumeric or underscore character (`0x10eV`, `0b101mm`, `0xG`, and
+  `0b102` are parse errors). Unary `+` and `-` may precede hexadecimal and
+  binary literals as part of an arithmetic expression (for example, `-0x10`
+  evaluates to `-16`).
+- Lowercase `infinity` is a numeric literal; with unary `+` or `-` its
+  canonical form is `+infinity` or `-infinity`. Other cases and longer words
+  such as `Infinity` and `infinity2` are strings.
 
-Finite numbers canonicalize in decimal, including hex and binary inputs.
-Zero is `0`, regardless of sign. Nonzero integers with absolute value below
-one million use ordinary decimal notation. Other finite values are normalized
-to one digit before the decimal point; trailing fractional zeros, a redundant
-decimal point, and a zero exponent are omitted. Nonzero exponents use
-lowercase `e` with no plus sign. Examples: `+007` becomes `7`, `1000000`
-becomes `1e6`, `.5` becomes `5e-1`, `1.2500` becomes `1.25`, and `0x10` becomes
-`16`.
+Finite unitless numbers canonicalize in decimal, including hex, binary, and
+scalar arithmetic inputs. Zero is `0`, regardless of sign (`0`, `0.0`, `-0`,
+and `0e0` all canonicalize to `0` and remain eligible as bare zero when
+decoded into typed quantities, whereas non-zero bare numbers such as `7` or
+`3 + 4` are rejected by typed quantities). Nonzero integers with absolute
+value below one million use ordinary decimal notation. Other finite unitless
+values are normalized to one digit before the decimal point; trailing
+fractional zeros, a redundant decimal point, and a zero exponent are omitted.
+Nonzero exponents use lowercase `e` with no plus sign. Examples: `+007`
+becomes `7`, `1000000` becomes `1e6`, `.5` becomes `5e-1`, `1.2500` becomes
+`1.25`, and `0x10` becomes `16`.
 
-Use exponents representable by a C++ `int`. The current canonicalizer
-converts the exponent through `strtol` and then to `int`; larger exponents
-can be accepted without preserving their mathematical value. For example,
-with 32-bit `int` and 64-bit `long`, `1e4294967296` becomes `1`.
+Use exponents representable by a C++ `int`. On platforms with 32-bit `int`
+and 64-bit `long`, standalone decimal literals convert the exponent through
+`strtol` and then to `int` (`1e4294967296` becomes `1`).
 
-A complex literal consists of exactly two numeric literals, real part first,
-separated by a comma inside parentheses. Any numeric form above can occur in
-either position, including infinity, but strings, booleans, and nil cannot.
-Whitespace and line comments may appear between the tokens. The canonical
-form is `(real,imaginary)` with both components canonicalized and no spaces.
+Scalar and physical-quantity expressions are evaluated at parse time against
+the caller-supplied `fhicl4::unit_system` (the unitless `parse_document`,
+`parse_value_string`, and `ParameterSet::make` overloads default to an empty
+`unit_system`, under which unitless FHiCL behaves unchanged and any unit
+identifier fails as an unknown unit):
+
+- Precedence from lowest to highest is:
+  1. addition and subtraction (`+`, `-`), requiring identical physical
+     dimensions (or both operands unitless);
+  2. multiplication and division (`*`, `/`) over scalar/quantity expressions
+     and unit powers (`5 * mm + 3 *in`, `5 mm/s`, `9.81 m/s^2`);
+  3. unary `+` and `-` (`-5 mm`, `+infinity`, `-infinity`);
+  4. same-line unit juxtaposition (`pow_val unit_power`), which binds tighter
+     than `*` and `/` so `10 km / 2 h` evaluates as `(10 km) / (2 h)` and both
+     space-separated (`5 mm`, `5.4 mm`) and contiguous (`5mm`, `5.4mm`) forms
+     have identical meaning;
+  5. signed integer exponentiation (`^`) on atomic values and unit identifiers
+     (`(5 mm)^2`, `100 fb^-1`, `2.1e22 cm^-3`); and
+  6. atomic values: numeric literals, parenthesized `( add_expr )` grouping,
+     and `@local::` value references.
+- `@local::` value references inside expressions require a resolved `NUMBER`
+  or `QUANTITY` value and never propagate the source binding's protection.
+- When unit dimensions cancel (such as `6.5 nb * 100 fb^-1`), the result is a
+  unitless `NUMBER`. Non-empty dimensions produce a `QUANTITY` value formatted
+  deterministically through `unit_system`'s two-tier canonicalization rules so
+  physically equivalent expressions (`5 * mm + 3 *in`, `3 in + 5mm`, and
+  `8.12 cm`) produce identical `ParameterSet` serializations and
+  `ParameterSetID` digests.
+- Unknown unit symbols (`7 qs`), incompatible `+` or `-` dimensions
+  (`5 mm + 7 ns`), division by zero, and zero raised to a negative power
+  (`0^-1`) fail eagerly at parse time with source line diagnostics, including
+  inside unused `BEGIN_PROLOG ... END_PROLOG` bindings.
+
+A complex literal `(real, imag)` consists of two unitless scalar arithmetic
+expressions separated by a comma inside parentheses. Numeric literals,
+`infinity`, scalar arithmetic, and numeric `@local::` references may occur in
+either position, while unit-bearing quantities, strings, booleans, and nil are
+rejected at parse time. Whitespace and line comments may appear between the
+tokens. The canonical form is `(real,imaginary)` with both components
+canonicalized and no spaces.
 
 ## Booleans and nil
 
@@ -157,9 +213,10 @@ used in a body binding.
 
 Body and prolog entries include bindings such as `a: 1` and `x.y: 2`, and
 table splices. Document-level names may be qualified with table members and
-sequence indexes. After an index, separate a following dot from the next
-name, as in `s[0] . x`. An inline table is a value enclosed in `{` and `}`; its
-ordinary binding entries use simple names, not qualified names. An empty
+sequence indexes, with or without whitespace around `.` after an index (both
+`t.s[0].entry` and `s[0] . x` are valid). An inline table is a value enclosed
+in `{` and `}`; its ordinary binding entries use simple names, not qualified
+names. An empty
 table is `{}`. Entries at document level and within tables are not separated
 by commas: `a: 1 b: 2` and `t: { a: 1 b: 2 }` are valid, while commas between
 those entries are rejected. Whitespace, newlines, and comments can separate

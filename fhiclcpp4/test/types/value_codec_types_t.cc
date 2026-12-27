@@ -189,3 +189,59 @@ TEST_CASE("Typed configuration enforces strict type_mismatch on quantities "
   CHECK_THROWS_MATCHES(
     Table<StringConfig>{qty_ps}, fhicl4::exception, is_type_mismatch());
 }
+
+TEST_CASE("Parsed quantity expressions and literal zeros decode into Typed "
+          "configuration while non-zero bare expressions are rejected")
+{
+  unit_system sys;
+  dimension_vec const energy_dim{{{"g", 1}, {"m", 2}, {"s", -2}}};
+  sys.register_base_dimension("m", "mm", {1.0, -3});
+  sys.register_base_dimension("s", "ns", {1.0, -9});
+  sys.register_base_dimension("g", "g", {1.0, 0});
+  sys.register_preferred_unit("mm", {1.0, -3}, dimension_vec::base("m"));
+  sys.register_preferred_unit("ns", {1.0, -9}, dimension_vec::base("s"));
+  sys.register_preferred_unit("MeV", {1.602176634, -10}, energy_dim);
+  sys.register_unit("mm", {1.0, -3}, dimension_vec::base("m"));
+  sys.register_unit("cm", {1.0, -2}, dimension_vec::base("m"));
+  sys.register_unit("in", {2.54, -2}, dimension_vec::base("m"));
+  sys.register_unit("ns", {1.0, -9}, dimension_vec::base("s"));
+  sys.register_unit("keV", {1.602176634, -13}, energy_dim);
+  sys.register_unit("MeV", {1.602176634, -10}, energy_dim);
+
+  auto const ps = ParameterSet::make(R"(
+    pitch: 5 * mm + 3 *in
+    gate: 7 ns
+    opt_energy: 500 keV
+    offsets: [0, 0.0, -0, 0e0]
+    sub: { threshold: 250 keV * 2 }
+  )",
+                                     sys);
+
+  Table<FullConfig> const table{ps};
+  auto const& cfg = table();
+  CHECK(cfg.pitch() == TestLength{81.2});
+  CHECK(cfg.gate() == TestTime{7.0});
+  REQUIRE(cfg.opt_energy().has_value());
+  CHECK(*cfg.opt_energy() == TestEnergy{0.5});
+  CHECK(cfg.offsets() ==
+        std::vector<TestLength>{
+          TestLength{0.0}, TestLength{0.0}, TestLength{0.0}, TestLength{0.0}});
+  CHECK(cfg.sub().threshold() == TestEnergy{0.5});
+
+  // Parsed literal zeros are accepted for Atom<TestLength>.
+  for (auto const* doc :
+       {"pitch: 0", "pitch: 0.0", "pitch: -0", "pitch: 0e0"}) {
+    CAPTURE(doc);
+    auto const zps = ParameterSet::make(doc, sys);
+    Table<BareOnlyConfig> const zt{zps};
+    CHECK(zt().pitch() == TestLength{0.0});
+  }
+
+  // Non-zero bare numbers and scalar expressions are rejected.
+  for (auto const* doc : {"pitch: 7", "pitch: 3 + 4"}) {
+    CAPTURE(doc);
+    auto const bad_ps = ParameterSet::make(doc, sys);
+    CHECK_THROWS_MATCHES(
+      Table<BareOnlyConfig>{bad_ps}, fhicl4::exception, is_type_mismatch());
+  }
+}

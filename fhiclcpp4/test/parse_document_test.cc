@@ -8,6 +8,7 @@
 #include "fhiclcpp4/exception.h"
 #include "fhiclcpp4/intermediate_table.h"
 #include "fhiclcpp4/parse.h"
+#include "fhiclcpp4/unit_system.h"
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_predicate.hpp>
 
@@ -413,16 +414,18 @@ TEST_CASE(
                                             "// ignored: 2\r\n"
                                             "first:\tword# ignored: 3\n"
                                             "second: word // ignored: 4\r\n"
-                                            "third: word//tail\n"
+                                            "third: word// ignored: 5\n"
                                             "fourth: '# // not comments'\n"
-                                            "fifth:\v/*ordinary*/\n"
+                                            "fifth:\v'/*ordinary*/'\n"
                                             "// ignored at end of input");
   CHECK_FALSE(table.exists("ignored"));
   CHECK(table.find("first").to_string() == R"("word")");
   CHECK(table.find("second").to_string() == R"("word")");
-  CHECK(table.find("third").to_string() == R"("word//tail")");
+  CHECK(table.find("third").to_string() == R"("word")");
   CHECK(table.find("fourth").to_string() == R"("# // not comments")");
   CHECK(table.find("fifth").to_string() == R"("/*ordinary*/")");
+  CHECK_THROWS_AS(fhicl4::parse_document("fifth: /*ordinary*/"),
+                  fhicl4::exception);
 }
 
 TEST_CASE(
@@ -449,13 +452,16 @@ TEST_CASE(
     {"infinity", NUMBER, "+infinity"},
     {"+infinity", NUMBER, "+infinity"},
     {"-infinity", NUMBER, "-infinity"},
+    {"+ 1", NUMBER, "1"},
+    {"-0x10", NUMBER, "-16"},
+    {"+0b10", NUMBER, "2"},
     {"( 0X10, // real part\n 0b101 )", COMPLEX, "(16,5)"},
     {"(infinity, -.5)", COMPLEX, "(+infinity,-5e-1)"},
     {"_Part2", STRING, R"("_Part2")"},
     {"Part2.Member_3", STRING, R"("Part2.Member_3")"},
-    {"3abc_2", STRING, R"("3abc_2")"},
-    {"part-name", STRING, R"("part-name")"},
-    {R"($\d+^)", STRING, R"("$\\d+^")"},
+    {R"("3abc_2")", STRING, R"("3abc_2")"},
+    {R"("part-name")", STRING, R"("part-name")"},
+    {R"($\d!~)", STRING, R"("$\\d!~")"},
     {"True", STRING, R"("True")"},
     {"true_2", STRING, R"("true_2")"},
     {"falsehood", STRING, R"("falsehood")"},
@@ -463,10 +469,6 @@ TEST_CASE(
     {"'false'", STRING, R"("false")"},
     {"Infinity", STRING, R"("Infinity")"},
     {"infinity2", STRING, R"("infinity2")"},
-    {"0xG", STRING, R"("0xG")"},
-    {"0b102", STRING, R"("0b102")"},
-    {"-0x10", STRING, R"("-0x10")"},
-    {"+0b10", STRING, R"("+0b10")"},
     {"nil", STRING, R"("nil")"},
     {"Nil", STRING, R"("Nil")"},
     {"NIL", STRING, R"("NIL")"},
@@ -513,7 +515,13 @@ TEST_CASE(
     "commented:@nil last:@nil sequence:[@nil,@nil] spaced:@nil table:{v:@nil}");
 
   for (auto const* input : {".",
-                            "+ 1",
+                            "+",
+                            "-",
+                            "3abc_2",
+                            "part-name",
+                            R"($\d+^)",
+                            "0xG",
+                            "0b102",
                             "(1, @nil)",
                             "(true, 1)",
                             "(1, '2')",
@@ -1569,6 +1577,11 @@ TEST_CASE_METHOD(lookup_fixture,
   write("root.fcl", "#include \"leaf.fcl\"");
   write("leaf.fcl", "leaf: [3,\r\n\r\n");
   CHECK_THROWS_MATCHES(
+    fhicl4::parse_document("leaf.fcl", policy),
+    fhicl4::exception,
+    diagnostic(error::parse_error,
+               {"leaf.fcl:2: syntax error", "near line 2, character 1)"}));
+  CHECK_THROWS_MATCHES(
     fhicl4::parse_document("root.fcl", policy),
     fhicl4::exception,
     diagnostic(error::parse_error,
@@ -1576,4 +1589,243 @@ TEST_CASE_METHOD(lookup_fixture,
                 "near line 2, character 1)\n"
                 "  included from line 1 of file \"root.fcl\"\n"
                 "  \n  \n  ^"}));
+}
+
+namespace {
+  unit_system
+  make_parser_test_units()
+  {
+    unit_system sys;
+    sys.register_base_dimension("m", "mm", {1.0, -3});
+    sys.register_base_dimension("s", "ns", {1.0, -9});
+    sys.register_preferred_unit("mm", {1.0, -3}, dimension_vec::base("m"));
+    sys.register_preferred_unit("ns", {1.0, -9}, dimension_vec::base("s"));
+
+    sys.register_unit("m", {1.0, 0}, dimension_vec::base("m"));
+    sys.register_unit("cm", {1.0, -2}, dimension_vec::base("m"));
+    sys.register_unit("mm", {1.0, -3}, dimension_vec::base("m"));
+    sys.register_unit("km", {1.0, 3}, dimension_vec::base("m"));
+    sys.register_unit("in", {2.54, -2}, dimension_vec::base("m"));
+    sys.register_unit("s", {1.0, 0}, dimension_vec::base("s"));
+    sys.register_unit("ns", {1.0, -9}, dimension_vec::base("s"));
+    sys.register_unit("h", {3.6, 3}, dimension_vec::base("s"));
+
+    dimension_vec const xs_dim = dimension_vec::base("kind_cross_section");
+    sys.register_base_dimension("kind_cross_section", "nb", {1.0, -37});
+    sys.register_preferred_unit("nb", {1.0, -37}, xs_dim);
+    sys.register_unit("nb", {1.0, -37}, xs_dim);
+    sys.register_unit("fb", {1.0, -43}, xs_dim);
+
+    dimension_vec const energy_dim{{{"g", 1}, {"m", 2}, {"s", -2}}};
+    sys.register_base_dimension("g", "g", {1.0, 0});
+    sys.register_preferred_unit("MeV", {1.602176634, -10}, energy_dim);
+    sys.register_unit("keV", {1.602176634, -13}, energy_dim);
+    sys.register_unit("MeV", {1.602176634, -10}, energy_dim);
+
+    dimension_vec const voltage_dim{{{"g", 1}, {"m", 2}, {"s", -3}, {"A", -1}}};
+    sys.register_base_dimension("A", "A", {1.0, 0});
+    sys.register_preferred_unit("V", {1.0, 3}, voltage_dim);
+    sys.register_unit("V", {1.0, 3}, voltage_dim);
+    return sys;
+  }
+}
+
+TEST_CASE_METHOD(
+  lookup_fixture,
+  "unit_system overloads parse quantities and preserve comma-free "
+  "tables, qualified keys, and binding modifiers")
+{
+  auto const units = make_parser_test_units();
+
+  std::string const doc = R"(
+    x: 5 mm
+    compact: 5mm
+    pitch: 5.4 mm
+    pitch_compact: 5.4mm
+    comma_free: { a: 5 s: 2 m: 3 in: 4 }
+    t: { s: [ { entry: 1 mm } ] }
+    t.s[0].entry: 8.12 cm
+    s @protect_ignore: 7 ns
+    s: 9 ns
+    m @protect_error: 2 s
+    in @protect_ignore: 1 in
+  )";
+
+  auto const tbl = fhicl4::parse_document(doc, units);
+  CHECK(tbl.find("x").is_a(QUANTITY));
+  CHECK(tbl.find("x").to_string() == "5 mm");
+  CHECK(tbl.find("compact").to_string() == "5 mm");
+  CHECK(tbl.find("pitch").to_string() == "5.4 mm");
+  CHECK(tbl.find("pitch_compact").to_string() == "5.4 mm");
+
+  std::istringstream iss{doc};
+  lookup_policy policy;
+  auto const stream_tbl = fhicl4::parse_document(iss, policy, units);
+  CHECK(ParameterSet::make(stream_tbl) == ParameterSet::make(doc, units));
+
+  write("units_cfg.fcl", doc);
+  auto const file_tbl = fhicl4::parse_document("units_cfg.fcl", policy, units);
+  auto const file_ps = ParameterSet::make("units_cfg.fcl", policy, units);
+  CHECK(ParameterSet::make(file_tbl) == file_ps);
+
+  CHECK(file_ps.get<int>("comma_free.a") == 5);
+  CHECK(file_ps.get<int>("comma_free.s") == 2);
+  CHECK(file_ps.get<int>("comma_free.m") == 3);
+  CHECK(file_ps.get<int>("comma_free.in") == 4);
+  CHECK(file_tbl.find("t.s[0].entry").to_string() == "81.2 mm");
+  CHECK(file_tbl.find("s").to_string() == "7 ns");
+  CHECK(file_tbl.find("m").to_string() == "2000000000 ns");
+  CHECK(file_tbl.find("in").to_string() == "25.4 mm");
+
+  // Unitless overloads default to empty unit_system and reject unit suffixes.
+  CHECK_THROWS_MATCHES(fhicl4::parse_document("x: 5 mm"),
+                       fhicl4::exception,
+                       diagnostic(error::parse_error, {"unknown unit", "mm"}));
+  CHECK_THROWS_MATCHES(ParameterSet::make("x: 5 mm"),
+                       fhicl4::exception,
+                       diagnostic(error::parse_error, {"unknown unit", "mm"}));
+}
+
+TEST_CASE("Compound derived units, arithmetic precedence, complex scalars, and "
+          "@local:: subexpressions evaluate and canonicalize accurately")
+{
+  auto const units = make_parser_test_units();
+
+  // Equivalent expressions canonicalize to identical ParameterSet and ID.
+  auto const ps_expr1 = ParameterSet::make("x: 5 * mm + 3 *in", units);
+  auto const ps_expr2 = ParameterSet::make("x: 3 in + 5mm", units);
+  auto const ps_expr3 = ParameterSet::make("x: 8.12 cm", units);
+  CHECK(ps_expr1.to_string() == "x:81.2 mm");
+  CHECK(ps_expr1 == ps_expr2);
+  CHECK(ps_expr1 == ps_expr3);
+  CHECK(ps_expr1.id() == ps_expr2.id());
+  CHECK(ps_expr1.id() == ps_expr3.id());
+
+  std::string const doc = R"(
+    BEGIN_PROLOG
+      pad_w @protect_error: 5 mm
+      pad_h @protect_ignore: 2 mm
+      re @protect_error: 3
+      im: 5
+    END_PROLOG
+
+    drift_speed: 5 mm/s
+    accel: 9.81 m/s^2
+    lumi: 100 fb^-1
+    density: 2.1e22 cm^-3
+    highway: 10 km / 2 h
+    exact_speed: 7.2 km / 2 h
+    grouped: (5 + 3) * (4 mm - 1.5 mm) / 2
+    squared: (5 mm)^2
+    neg_qty: -5.4e-1 cm
+    pos_qty: +2.5E+1 ns
+    pos_inf: +infinity
+    neg_inf: -infinity
+    double_neg_inf: --infinity
+    sum_inf: 10 + infinity
+    events: 6.5 nb * 100 fb^-1
+    cmplx: (1 + 2 * 3, @local::im - @local::re)
+    cmplx_inf: (-infinity, +0.5 * 4)
+    pad_area: @local::pad_w * @local::pad_h
+  )";
+
+  auto const tbl = fhicl4::parse_document(doc, units);
+  CHECK(tbl.find("drift_speed").to_string() == "5e-09 mm/ns");
+  CHECK(tbl.find("accel").to_string() == "9.81e-15 mm/ns^2");
+  CHECK(tbl.find("lumi").to_string() == "100000000 1/nb");
+  CHECK(tbl.find("density").to_string() == "2.1e+19 1/mm^3");
+
+  // 10 km / 2 h evaluates as (10 km) / (2 h), with speed dimension mm/ns.
+  auto const highway_qv = quantity_value(tbl.find("highway"));
+  CHECK(highway_qv.dim ==
+        (dimension_vec::base("m") / dimension_vec::base("s")));
+  auto const two_hours_in_five_km_ps =
+    ParameterSet::make("highway: (10 km) / (2 h)", units);
+  CHECK(
+    tbl.find("highway").to_string() ==
+    two_hours_in_five_km_ps.to_string().substr(std::string{"highway:"}.size()));
+  CHECK(tbl.find("exact_speed").to_string() == "1e-06 mm/ns");
+
+  CHECK(tbl.find("grouped").to_string() == "10 mm");
+  CHECK(tbl.find("squared").to_string() == "25 mm^2");
+  CHECK(tbl.find("neg_qty").to_string() == "-5.4 mm");
+  CHECK(tbl.find("pos_qty").to_string() == "25 ns");
+  CHECK(tbl.find("pos_inf").to_string() == "+infinity");
+  CHECK(tbl.find("neg_inf").to_string() == "-infinity");
+  CHECK(tbl.find("double_neg_inf").to_string() == "+infinity");
+  CHECK(tbl.find("sum_inf").to_string() == "+infinity");
+
+  // Cancelling dimensions yield a unitless NUMBER, not a QUANTITY.
+  CHECK(tbl.find("events").is_a(NUMBER));
+  CHECK(tbl.find("events").to_string() == "6.5e8");
+
+  CHECK(tbl.find("cmplx").is_a(COMPLEX));
+  CHECK(tbl.find("cmplx").to_string() == "(7,2)");
+  CHECK(tbl.find("cmplx_inf").to_string() == "(-infinity,2)");
+
+  // @local:: inside expressions does not propagate binding protection (ADR
+  // 0003).
+  CHECK(tbl.find("pad_area").to_string() == "10 mm^2");
+  CHECK(tbl.find("pad_area").protection == Protection::NONE);
+
+  auto const overridden =
+    fhicl4::parse_document(doc + "\npad_area: 20 mm^2\n", units);
+  CHECK(overridden.find("pad_area").to_string() == "20 mm^2");
+}
+
+TEST_CASE("Invalid units, incompatible dimensions, zero errors, and ambiguous "
+          "unquoted tokens fail eagerly with source line info including in "
+          "unused prologs")
+{
+  auto const units = make_parser_test_units();
+
+  struct BadCase {
+    char const* expr;
+    char const* detail_substr;
+  };
+  constexpr BadCase cases[]{
+    {"7 qs", "unknown unit 'qs'"},
+    {"7qs", "unknown unit 'qs'"},
+    {"5 mm + 7 ns", "incompatible dimensions"},
+    {"5 mm - 7 ns", "incompatible dimensions"},
+    {"5 mm + 3", "incompatible dimensions"},
+    {"10 mm^2 + 6.5 nb", "incompatible dimensions"},
+    {"5 mm / 0", "division by zero"},
+    {"5 mm / (2 s - 2 s)", "division by zero"},
+    {"0^-1", "zero raised to negative power"},
+    {"(1 mm, 2 mm)", "complex literal components must be unitless"},
+    {"(1, 2 ns)", "complex literal components must be unitless"},
+    {"0x10eV", "hexadecimal"},
+    {"0b101mm", "binary"},
+    {"3D", "unknown unit 'D'"},
+    {"2026-12-25", "2026-12-25"},
+    {"part-name", "syntax error"},
+  };
+
+  for (auto const& [expr, substr] : cases) {
+    // 1. Document body on line 2.
+    std::string const body_doc = std::string{"ok: 5 mm\nbad: "} + expr + "\n";
+    CAPTURE(expr, body_doc);
+    CHECK_THROWS_MATCHES(
+      fhicl4::parse_document(body_doc, units),
+      fhicl4::exception,
+      diagnostic(error::parse_error, {"-:2:", substr, "near line 2"}));
+
+    // 2. Unused prolog binding on line 3.
+    std::string const prolog_doc =
+      std::string{"BEGIN_PROLOG\n  ok: 1\n  unused_bad: "} + expr +
+      "\nEND_PROLOG\nresult: 5 mm\n";
+    CAPTURE(prolog_doc);
+    CHECK_THROWS_MATCHES(
+      fhicl4::parse_document(prolog_doc, units),
+      fhicl4::exception,
+      diagnostic(error::parse_error, {"-:3:", substr, "near line 3"}));
+  }
+
+  // Quoted legacy strings remain valid strings.
+  auto const quoted = ParameterSet::make(
+    R"(shape: "3D" date: "2026-12-25" hex_label: "0x10eV")", units);
+  CHECK(quoted.get<std::string>("shape") == "3D");
+  CHECK(quoted.get<std::string>("date") == "2026-12-25");
+  CHECK(quoted.get<std::string>("hex_label") == "0x10eV");
 }

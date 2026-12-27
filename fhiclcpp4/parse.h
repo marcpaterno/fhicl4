@@ -21,13 +21,28 @@ namespace fhicl4 {
                           extended_value& v,
                           std::string& unparsed);
 
+  bool parse_value_string(std::string const& s,
+                          extended_value& v,
+                          std::string& unparsed,
+                          unit_system const& units);
+
   intermediate_table parse_document(std::string const& filename,
                                     lookup_policy& policy);
 
+  intermediate_table parse_document(std::string const& filename,
+                                    lookup_policy& policy,
+                                    unit_system const& units);
+
+  intermediate_table parse_document(std::istream& is, lookup_policy& policy);
+
   intermediate_table parse_document(std::istream& is,
-                                    lookup_policy& policy);
+                                    lookup_policy& policy,
+                                    unit_system const& units);
 
   intermediate_table parse_document(std::string const& s);
+
+  intermediate_table parse_document(std::string const& s,
+                                    unit_system const& units);
 
 } // namespace fhicl4
 

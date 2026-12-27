@@ -68,6 +68,7 @@ DIGIT       [0-9]
 HEXDIG      [0-9a-fA-F]
 ALPHA       [a-zA-Z_]
 ALNUM       [a-zA-Z_0-9]
+UDEC        ({DIGIT}+("."{DIGIT}*)?|"."{DIGIT}+)
 
 %%
 %{
@@ -128,18 +129,16 @@ ALNUM       [a-zA-Z_0-9]
 "false"                    { return fhicl4::bison::Parser::make_BOOL_TOKEN("false", loc); }
 
  /* ---- infinity ----------------------------------------------------- */
-[+-]?"infinity"/{ALNUM}    { FHICL_RESET_LOCATION; REJECT; }
-[+-]?"infinity"            {
-                             std::string s(yytext);
-                             if (s[0] == 'i') s = "+" + s;
-                             return fhicl4::bison::Parser::make_INFINITY_TOKEN(std::move(s), loc);
+"infinity"/{ALNUM}         { FHICL_RESET_LOCATION; REJECT; }
+"infinity"                 {
+                             return fhicl4::bison::Parser::make_INFINITY_TOKEN("+infinity", loc);
                            }
 
  /* ================================================================== */
  /* Numeric literals                                                    */
  /* ================================================================== */
 
- /* Hex: 0x... or 0X... */
+ /* Hex: 0x... or 0X... (reject missing digits or adjacent alphanumeric suffix) */
 0[xX]{HEXDIG}+             {
                              std::string raw(yytext);
                              std::string result;
@@ -149,8 +148,16 @@ ALNUM       [a-zA-Z_0-9]
                              }
                              return fhicl4::bison::Parser::make_HEX_TOKEN(std::move(result), loc);
                            }
+0[xX]{ALNUM}*              {
+                             std::string tok(yytext, yyleng);
+                             drv.pending_lex_error = fhicl4::FHiCLDriver::lex_error{
+                               {loc.begin.line, loc.begin.column},
+                               "invalid hexadecimal literal '" + tok +
+                                 "' (separate unit with whitespace or quote string)"};
+                             return fhicl4::bison::Parser::make_YYUNDEF(loc);
+                           }
 
- /* Binary: 0b... or 0B... */
+ /* Binary: 0b... or 0B... (reject non-binary digits or adjacent alphanumeric suffix) */
 0[bB][01]+                 {
                              std::string raw(yytext);
                              std::string result;
@@ -160,20 +167,34 @@ ALNUM       [a-zA-Z_0-9]
                              }
                              return fhicl4::bison::Parser::make_BIN_TOKEN(std::move(result), loc);
                            }
+0[bB]{ALNUM}*              {
+                             std::string tok(yytext, yyleng);
+                             drv.pending_lex_error = fhicl4::FHiCLDriver::lex_error{
+                               {loc.begin.line, loc.begin.column},
+                               "invalid binary literal '" + tok +
+                                 "' (separate unit with whitespace or quote string)"};
+                             return fhicl4::bison::Parser::make_YYUNDEF(loc);
+                           }
+
+ /* Reject contiguous numeric subtraction runs such as '2026-12-25'. */
+{UDEC}("-"{UDEC})+         {
+                             std::string tok(yytext, yyleng);
+                             drv.pending_lex_error = fhicl4::FHiCLDriver::lex_error{
+                               {loc.begin.line, loc.begin.column},
+                               "ambiguous unquoted numeric subtraction run '" +
+                                 tok + "' (quote string or add spaces around '-')"};
+                             return fhicl4::bison::Parser::make_YYUNDEF(loc);
+                           }
 
  /* Decimal integer (unsigned) — requires maximal-munch guard. Leading
   * signs are matched as part of REAL tokens by the patterns below. */
 
- /* Real numbers — require at least one digit and one non-digit from {.eE+-}
-  * We use multiple specific patterns rather than a broad character class
-  * to avoid matching lone dots, signs, or other non-numeric tokens. */
+ /* Unsigned real numbers — leading '+' and '-' are tokenized as unary
+  * PLUS and MINUS operators so binary '+' and '-' and negative unit
+  * exponents ('fb^-1') tokenize unambiguously. */
 {DIGIT}+"."{DIGIT}*([eE][+-]?{DIGIT}+)?  |
 {DIGIT}*"."{DIGIT}+([eE][+-]?{DIGIT}+)?  |
-{DIGIT}+[eE][+-]?{DIGIT}+                |
-[+-]{DIGIT}+"."{DIGIT}*([eE][+-]?{DIGIT}+)?  |
-[+-]{DIGIT}*"."{DIGIT}+([eE][+-]?{DIGIT}+)?  |
-[+-]{DIGIT}+[eE][+-]?{DIGIT}+            |
-[+-]{DIGIT}+              {
+{DIGIT}+[eE][+-]?{DIGIT}+                {
                              std::string raw(yytext);
                              std::string result;
                              if (!fhicl4::detail::canonical_number(raw, result)) {
@@ -252,29 +273,10 @@ ALNUM       [a-zA-Z_0-9]
                              return fhicl4::bison::Parser::make_DOTTED_NAME(std::string(yytext, yyleng), loc);
                            }
 
- /* NAME — alpha-start identifier; maximal munch stops at non-alnum. */
+ /* RAW_NAME — alpha-start identifier; lookahead filter classifies as
+  * KEY_NAME, UNIT_IDENT, or IDENT. */
 {ALPHA}{ALNUM}*            {
-                             return fhicl4::bison::Parser::make_NAME(std::string(yytext, yyleng), loc);
-                           }
-
- /* DSS — digit-start string: starts with digit but contains non-digit
-  * characters (not entirely digits). Flex longest-match means that for
-  * e.g. "3abc", DSS (4 chars) beats UINT (1 char). For all-digit
-  * sequences, UINT wins by first-in-file ordering, but we add a guard. */
-{DIGIT}{ALNUM}*            {
-                             std::string s(yytext);
-                             bool all_digits = true;
-                             for (char c : s) {
-                               if (!std::isdigit(static_cast<unsigned char>(c))) {
-                                 all_digits = false;
-                                 break;
-                               }
-                             }
-                             if (all_digits) {
-                               FHICL_RESET_LOCATION;
-                               REJECT;
-                             }
-                             return fhicl4::bison::Parser::make_DSS_TOKEN(std::move(s), loc);
+                             return fhicl4::bison::Parser::make_RAW_NAME(std::string(yytext, yyleng), loc);
                            }
 
  /* ================================================================== */
@@ -290,12 +292,18 @@ ALNUM       [a-zA-Z_0-9]
 ")"                        { return fhicl4::bison::Parser::make_RPAREN(loc); }
 ","                        { return fhicl4::bison::Parser::make_COMMA(loc); }
 "."                        { return fhicl4::bison::Parser::make_DOT(loc); }
+"+"                        { return fhicl4::bison::Parser::make_PLUS(loc); }
+"-"                        { return fhicl4::bison::Parser::make_MINUS(loc); }
+"*"                        { return fhicl4::bison::Parser::make_STAR(loc); }
+"/"                        { return fhicl4::bison::Parser::make_SLASH(loc); }
+"^"                        { return fhicl4::bison::Parser::make_CARET(loc); }
 
  /* ================================================================== */
- /* Catch-all — any other graphic character sequence is a string.       */
+ /* Catch-all — graphic character sequence not starting with a digit    */
+ /* or dot and excluding arithmetic operators.                          */
  /* ================================================================== */
 
-[^\x00-\x20,\[\]{}()"'#:]+  {
+[^\x00-\x20,\[\]{}()"'#:+\-*/^.0-9][^\x00-\x20,\[\]{}()"'#:+\-*/^]* {
                              return fhicl4::bison::Parser::make_CATCHALL_TOKEN(std::string(yytext, yyleng), loc);
                            }
 

@@ -103,12 +103,28 @@ fhicl4::ParameterSet::make(std::string const& str)
   return ParameterSet::make(tbl);
 }
 
+fhicl4::ParameterSet
+fhicl4::ParameterSet::make(std::string const& str, unit_system const& units)
+{
+  auto const tbl = parse_document(str, units);
+  return ParameterSet::make(tbl);
+}
+
 // ----------------------------------------------------------------------
 
 fhicl4::ParameterSet
 fhicl4::ParameterSet::make(std::string const& filename, lookup_policy& policy)
 {
   auto const tbl = parse_document(filename, policy);
+  return ParameterSet::make(tbl);
+}
+
+fhicl4::ParameterSet
+fhicl4::ParameterSet::make(std::string const& filename,
+                           lookup_policy& policy,
+                           unit_system const& units)
+{
+  auto const tbl = parse_document(filename, policy, units);
   return ParameterSet::make(tbl);
 }
 

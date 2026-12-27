@@ -41,8 +41,11 @@ public:
   static ParameterSet make(intermediate_table const& tbl);
   static ParameterSet make(extended_value const& xval);
   static ParameterSet make(std::string const& str);
+  static ParameterSet make(std::string const& str, unit_system const& units);
+  static ParameterSet make(std::string const& filename, lookup_policy& policy);
   static ParameterSet make(std::string const& filename,
-                            lookup_policy& policy);
+                           lookup_policy& policy,
+                           unit_system const& units);
 
   // observers:
   bool is_empty() const;
