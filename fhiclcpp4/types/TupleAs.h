@@ -46,12 +46,13 @@ namespace fhicl4 {
     T
     operator()() const
     {
-      via_type via;
-      return tupleObj_(via) ? std::make_from_tuple<T>(via) :
-             tupleObj_.has_default() ?
-                              *t_ :
-                              throw fhicl4::exception(
-                                cant_find); // fix this exception category!
+      if (auto via = tupleObj_()) {
+        return std::make_from_tuple<T>(*via);
+      }
+      return tupleObj_.has_default() ?
+               *t_ :
+               throw fhicl4::exception(
+                 cant_find); // fix this exception category!
     }
 
     //=================================================================

@@ -14,6 +14,7 @@
 #include "fhiclcpp4/types/detail/type_traits_error_msgs.h"
 
 #include <memory>
+#include <optional>
 #include <set>
 #include <string>
 
@@ -39,17 +40,6 @@ namespace fhicl4 {
     operator()() const
     {
       return hasValue() ? std::make_optional(*value_) : std::nullopt;
-    }
-
-    // Obsolete
-    bool
-    operator()(T& value) const
-    {
-      auto opt = operator()();
-      if (opt) {
-        value = *value_;
-      }
-      return opt.has_value();
     }
 
     bool

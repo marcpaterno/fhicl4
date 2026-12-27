@@ -37,7 +37,6 @@ namespace fhicl4 {
     explicit OptionalTuple(Name&& name, Comment&& comment, F maybeUse);
 
     auto operator()() const -> std::optional<value_type>;
-    auto operator()(value_type&) const -> bool;
 
     bool
     hasValue() const
@@ -203,17 +202,6 @@ namespace fhicl4 {
       return std::nullopt;
     return std::make_optional(
       get_rtype_result(std::index_sequence_for<T...>()));
-  }
-
-  template <tuple_compatible... T>
-  auto
-  OptionalTuple<T...>::operator()(value_type& r) const -> bool
-  {
-    auto result = operator()();
-    if (result) {
-      r = *result;
-    }
-    return result.has_value();
   }
 }
 

@@ -266,10 +266,6 @@ TEST_CASE("ParameterSet put, put_or_replace, put_or_replace_compatible, get, "
   CHECK(*maybe_len == TestLength{5.4});
   CHECK_FALSE(ps.get_if_present<TestLength>("missing").has_value());
 
-  TestLength out_len{};
-  CHECK(ps.get_if_present("len", out_len));
-  CHECK(out_len == TestLength{5.4});
-
   CHECK_THROWS_MATCHES(
     ps.put("len", TestLength{1.0}), fhicl4::exception, is_cant_insert());
 

@@ -44,18 +44,6 @@ namespace fhicl4 {
       return pset_->get_if_present<T>(trimmed_key);
     }
 
-    // Obsolete interface
-    template <typename T>
-    bool
-    get_if_present(T& t) const
-    {
-      if (auto result = get_if_present<T>()) {
-        t = *result;
-        return true;
-      }
-      return false;
-    }
-
     // Expert
     struct fhicl_optional_tag {};
 

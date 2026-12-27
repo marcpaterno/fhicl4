@@ -56,7 +56,7 @@ TEST_CASE_METHOD(Fixture, "delegatedParameter_t/delegatedParameter_t/delegation_
   receive_PSet(config().dt.get<ParameterSet>());
   receive_vector(config().ds.get<std::vector<int>>());
   receive_int(config().nested().da.get<int>());
-  std::string maybe_string;
-  config().nested().oda.get_if_present(maybe_string);
-  CHECK("Hello, Billy"s == maybe_string);
+  auto const maybe_string = config().nested().oda.get_if_present<std::string>();
+  REQUIRE(maybe_string.has_value());
+  CHECK("Hello, Billy"s == *maybe_string);
 }

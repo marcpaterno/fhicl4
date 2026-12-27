@@ -143,8 +143,19 @@ TEST_CASE_METHOD(Fixture, "tableAs_t/tableAs_test/tableAs_inSequence")
 
 TEST_CASE_METHOD(Fixture, "tableAs_t/tableAs_test/optionalTableAs")
 {
-  ContactInfo info;
-  CHECK(config().contact_info(info));
+  auto const info = config().contact_info();
+  REQUIRE(info.has_value());
   auto const ref = ContactInfo{"123 S. 45th Ave.", "(123) 456-7890"};
-  CHECK(info == ref);
+  CHECK(*info == ref);
+}
+
+TEST_CASE("tableAs_t/tableAs_test/optionalTableAs_absent")
+{
+  auto const pset = ParameterSet::make(R"(
+    mother: { name: "Angela" age: 32 }
+    kids: []
+  )");
+  Table<Household> const cfg{pset};
+  CHECK_FALSE(cfg().contact_info.hasValue());
+  CHECK_FALSE(cfg().contact_info().has_value());
 }

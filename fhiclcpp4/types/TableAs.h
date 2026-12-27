@@ -67,12 +67,13 @@ namespace fhicl4 {
     T
     operator()() const
     {
-      via_type via;
-      return tableObj_(via) ? convert(via) :
-             tableObj_.has_default() ?
-                              *t_ :
-                              throw fhicl4::exception(
-                                cant_find); // fix this exception category!
+      if (auto via = tableObj_()) {
+        return convert(*via);
+      }
+      return tableObj_.has_default() ?
+               *t_ :
+               throw fhicl4::exception(
+                 cant_find); // fix this exception category!
     }
 
     // Allow implicit conversion from TableAs to ParameterBase to

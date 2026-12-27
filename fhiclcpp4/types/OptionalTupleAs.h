@@ -10,6 +10,7 @@
 #include "fhiclcpp4/types/detail/type_traits_error_msgs.h"
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <tuple>
 #include <utility>
@@ -34,20 +35,9 @@ namespace fhicl4 {
     operator()() const
     {
       if (auto via = tupleObj_()) {
-        return make_optional(std::make_from_tuple(*via));
+        return std::make_optional(std::make_from_tuple<T>(*via));
       }
       return std::nullopt;
-    }
-
-    // Obsolete
-    bool
-    operator()(T& result) const
-    {
-      auto t = operator()();
-      if (t) {
-        result = *t;
-      }
-      return t.has_value();
     }
 
     bool

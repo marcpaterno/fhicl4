@@ -194,7 +194,9 @@ namespace fhicl4 {
     auto const trimmed_key = detail::strip_first_containing_name(key());
     if (has_default()) {
       // Override default value if the key is present
-      pset.get_if_present<T>(trimmed_key, value_);
+      if (auto value = pset.get_if_present<T>(trimmed_key)) {
+        value_ = std::move(*value);
+      }
     } else
       value_ = pset.get<T>(trimmed_key);
   }

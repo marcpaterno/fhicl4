@@ -126,3 +126,24 @@ TEST_CASE_METHOD(Fixture, "tupleAs_t/tupleAs_test/tupleAs_inSequence_2")
   auto const ref = {Person{"Billy", 10}, Person{"Susie", 14}};
   CHECK_THAT(people, Catch::Matchers::RangeEquals(ref));
 }
+
+TEST_CASE_METHOD(Fixture, "tupleAs_t/tupleAs_test/optionalTupleAs_absent")
+{
+  CHECK_FALSE(config().person1.hasValue());
+  CHECK_FALSE(config().person1().has_value());
+}
+
+TEST_CASE("tupleAs_t/tupleAs_test/optionalTupleAs_present")
+{
+  auto const pset = ParameterSet::make(R"(
+    numbers1: [1, 9, 17]
+    person1: ["Dana", 42]
+    toVector: [5, [1, 2, 3, 4]]
+    people: [["Alice", 1]]
+  )");
+  Table<Config> const config{pset};
+  CHECK(config().person1.hasValue());
+  auto const person = config().person1();
+  REQUIRE(person.has_value());
+  CHECK(*person == Person{"Dana", 42});
+}

@@ -182,9 +182,9 @@ TEST_CASE_METHOD(SampleConfigFixture, "ParameterSet_t/sampleConfig/DeepInjection
 
 TEST_CASE_METHOD(SampleConfigFixture, "ParameterSet_t/sampleConfig/DoubleStringMismatchDefaulted")
 {
-  std::string s;
-  CHECK(pset.get_if_present("e", s));
-  CHECK(s == "rain");
+  auto const s = pset.get_if_present<std::string>("e");
+  REQUIRE(s.has_value());
+  CHECK(*s == "rain");
 
   REQUIRE_THROWS_MATCHES(
     pset.get<double>("e", 2.0),
@@ -483,9 +483,10 @@ hex(std::string const& from)
 TEST_CASE_METHOD(SampleConfigFixture, "ParameterSet_t/sampleConfig/Custom")
 {
   CHECK(pset.get<std::string>("n") == "0x123");
-  unsigned u{};
-  CHECK(pset.get_if_present("n", u, hex));
-  CHECK(pset.get<unsigned>("n", hex) == u);
+  auto const u = pset.get_if_present<unsigned>("n", hex);
+  REQUIRE(u.has_value());
+  CHECK(pset.get<unsigned>("n", hex) == *u);
   CHECK(pset.get<unsigned>("n", hex) == (((1u) * 16u + 2u) * 16u + 3u));
-  CHECK_THROWS_AS(pset.get_if_present("e", u, hex), std::string);
+  CHECK_FALSE(pset.get_if_present<unsigned>("missing_key", hex).has_value());
+  CHECK_THROWS_AS(pset.get_if_present<unsigned>("e", hex), std::string);
 }

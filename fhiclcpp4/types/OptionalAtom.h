@@ -39,17 +39,6 @@ namespace fhicl4 {
       return value_;
     }
 
-    // Obsolete
-    bool
-    operator()(T& value) const
-    {
-      if (hasValue()) {
-        value = *value_;
-        return true;
-      }
-      return false;
-    }
-
     bool
     hasValue() const
     {

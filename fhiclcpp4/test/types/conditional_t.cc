@@ -51,14 +51,13 @@ TEST_CASE("conditional_t/types_keymap_test/cond_03_t")
   Table<CondConfig> table{Name("pset")};
   table.validate(create_PSet(file).get<fhicl4::ParameterSet>("pset"));
   CHECK(table().flag() == true);
-  int number{16};
-  CHECK(table().num1(number) == false);
+  CHECK_FALSE(table().num1().has_value());
   CHECK(table().shape() == "box");
   auto ref = {4, 9, 2};
   auto hls = table().boxParams().halfLengths();
   CHECK_THAT(hls(), Catch::Matchers::RangeEquals(ref));
   CHECK(table().boxParams().material() == "Wood");
-  std::string name;
-  CHECK(table().boxParams().boxName(name) == true);
-  CHECK(name == "Stan");
+  auto const name = table().boxParams().boxName();
+  REQUIRE(name.has_value());
+  CHECK(*name == "Stan");
 }

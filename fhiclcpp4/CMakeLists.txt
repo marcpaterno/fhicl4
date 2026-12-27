@@ -55,7 +55,6 @@ cet_make_library(HEADERS_TARGET WITH_STATIC_LIBRARY
     exception.cc
     extended_value.cc
     intermediate_table.cc
-    make_ParameterSet.cc
     ParameterSet.cc
     ParameterSetID.cc
     ParameterSetIDDigest.cc

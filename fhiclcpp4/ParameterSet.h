@@ -74,14 +74,6 @@ public:
   std::optional<T> get_if_present(std::string const& key,
                                   T convert(Via const&)) const;
 
-  // Obsolete interface
-  template <class T>
-  bool get_if_present(std::string const& key, T& value) const;
-  template <class T, class Via>
-  bool get_if_present(std::string const& key,
-                      T& value,
-                      T convert(Via const&)) const;
-
   template <class T>
   T get(std::string const& key) const;
   template <class T, class Via>
@@ -280,30 +272,6 @@ fhicl4::ParameterSet::get_if_present(std::string const& key,
     return std::nullopt;
   }
   return std::make_optional(convert(*go_between));
-} // get_if_present<>()
-
-template <class T>
-bool
-fhicl4::ParameterSet::get_if_present(std::string const& key, T& value) const
-{
-  if (auto present_parameter = get_if_present<T>(key)) {
-    value = *present_parameter;
-    return true;
-  }
-  return false;
-}
-
-template <class T, class Via>
-bool
-fhicl4::ParameterSet::get_if_present(std::string const& key,
-                                     T& result,
-                                     T convert(Via const&)) const
-{
-  if (auto present_parameter = get_if_present<T>(key, convert)) {
-    result = *present_parameter;
-    return true;
-  }
-  return false;
 } // get_if_present<>()
 
 template <class T>

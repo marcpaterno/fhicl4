@@ -63,12 +63,10 @@ namespace {
 // [1] OptionalAtom<T>
 TEST_CASE_METHOD(Fixture, "return_optionalValues_from_fcl_t/optionalValues_from_fcl/optAtom_t")
 {
-  int i{};
-  std::string n;
-  CHECK(config().atom(i));
-  CHECK(!config().name(n));
-  CHECK(i == 5);
-  CHECK(n.empty());
+  auto const i = config().atom();
+  REQUIRE(i.has_value());
+  CHECK(*i == 5);
+  CHECK_FALSE(config().name().has_value());
 }
 
 // [2] OptionalTable<T>
@@ -86,19 +84,18 @@ TEST_CASE_METHOD(Fixture, "return_optionalValues_from_fcl_t/optionalValues_from_
 // [3] OptionalSequence<T>
 TEST_CASE_METHOD(Fixture, "return_optionalValues_from_fcl_t/optionalValues_from_fcl/optSeqVector_t1")
 {
-  std::vector<int> intList;
   CHECK(!config().list1.hasValue());
-  CHECK(!config().list1(intList));
+  CHECK_FALSE(config().list1().has_value());
 }
 
 // [4] OptionalSequence<T,SIZE>
 TEST_CASE_METHOD(Fixture, "return_optionalValues_from_fcl_t/optionalValues_from_fcl/optSeqVector_t2")
 {
-  std::array<int, 4> intList;
-  auto ref = {1, 2, 4, 8};
+  auto const ref = {1, 2, 4, 8};
   CHECK(config().list2.hasValue());
-  CHECK(config().list2(intList));
-  CHECK_THAT(intList, Catch::Matchers::RangeEquals(ref));
+  auto const intList = config().list2();
+  REQUIRE(intList.has_value());
+  CHECK_THAT(*intList, Catch::Matchers::RangeEquals(ref));
 }
 
 // [5] OptionalSequence<T>
@@ -119,14 +116,14 @@ TEST_CASE_METHOD(Fixture, "return_optionalValues_from_fcl_t/optionalValues_from_
 // [6] OptionalSequence<T>
 TEST_CASE_METHOD(Fixture, "return_optionalValues_from_fcl_t/optionalValues_from_fcl/optSeqVector_t4")
 {
-  std::array<Composer, 4> composers;
-  CHECK(config().list4(composers));
+  auto const composers = config().list4();
+  REQUIRE(composers.has_value());
 
   std::array<std::string, 4> const ref{
     {"Mozart", "Beethoven", "Brahms", "Mahler"}};
 
   std::size_t i{};
-  for (auto const& comp : composers) {
+  for (auto const& comp : *composers) {
     CHECK(comp.composer() == ref[i]);
     ++i;
   }
@@ -137,24 +134,40 @@ TEST_CASE_METHOD(Fixture, "return_optionalValues_from_fcl_t/optionalValues_from_
 {
   enum composer_t { Mozart, Beethoven, Brahms, Mahler };
 
-  std::array<Composer, 4> composers;
-  CHECK(config().list4(composers));
+  auto const composers = config().list4();
+  REQUIRE(composers.has_value());
 
   std::array<int, 4> const symphonyNumbers{{41, 3, 0, 8}};
   std::array<std::string, 4> const symphonyMonikers{
     {"Jupiter", "Eroica", "", "Symphony for a Thousand"}};
   std::size_t i{};
-  for (auto const& comp : composers) {
-
-    std::tuple<int, std::string> moniker;
+  for (auto const& comp : *composers) {
+    auto const moniker = comp.aSymphonyMoniker();
     if (i != static_cast<composer_t>(Brahms)) {
-      CHECK(comp.aSymphonyMoniker(moniker));
+      REQUIRE(moniker.has_value());
+      CHECK(std::get<int>(*moniker) == symphonyNumbers[i]);
+      CHECK(std::get<std::string>(*moniker) == symphonyMonikers[i]);
     } else {
-      CHECK(!comp.aSymphonyMoniker(moniker));
+      CHECK_FALSE(moniker.has_value());
     }
-
-    CHECK(std::get<int>(moniker) == symphonyNumbers[i]);
-    CHECK(std::get<std::string>(moniker) == symphonyMonikers[i]);
     ++i;
   }
+}
+
+TEST_CASE("return_optionalValues_from_fcl_t/optionalValues_from_fcl/"
+          "optTable_absent_and_optSeqVector_present")
+{
+  auto const pset = ParameterSet::make("list1: [3, 5, 8]");
+  Table<Configuration> const cfg{pset};
+  CHECK_FALSE(cfg().physics.hasValue());
+  CHECK_FALSE(cfg().physics().has_value());
+
+  auto const ref = {3, 5, 8};
+  CHECK(cfg().list1.hasValue());
+  auto const first = cfg().list1();
+  auto const second = cfg().list1();
+  REQUIRE(first.has_value());
+  REQUIRE(second.has_value());
+  CHECK_THAT(*first, Catch::Matchers::RangeEquals(ref));
+  CHECK_THAT(*second, Catch::Matchers::RangeEquals(ref));
 }

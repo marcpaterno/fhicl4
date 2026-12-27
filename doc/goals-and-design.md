@@ -238,6 +238,13 @@ members when a constructor throws. Public declarations and FHiCL syntax are
 unchanged. Recompile and relink clients built against the previous typed
 headers: their inline constructors can reference the removed name registry.
 
+The pre-C++17 out-parameter accessors (`bool ParameterSet::get_if_present(...,
+T&)`, `bool OptionalDelegatedParameter::get_if_present(T&)`, and
+`bool Optional*::operator()(T&)`) and the deprecated `make_ParameterSet` free
+functions (`fhiclcpp4/make_ParameterSet.h`) have been removed. Use the
+`std::optional<T>` accessors and `ParameterSet::make` instead, and recompile
+and relink consumers against matching headers and libraries.
+
 ### Migration to version 4
 
 The version 4 interface intentionally breaks source and binary compatibility:

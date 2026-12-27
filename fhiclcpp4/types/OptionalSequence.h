@@ -56,17 +56,6 @@ namespace fhicl4 {
       return std::make_optional(std::move(result));
     }
 
-    // Obsolete interface
-    bool
-    operator()(value_type& t) const
-    {
-      auto const result = operator()();
-      if (result) {
-        t = *result;
-      }
-      return result.has_value();
-    }
-
     bool
     hasValue() const noexcept
     {
@@ -149,7 +138,7 @@ namespace fhicl4 {
         return std::nullopt;
 
       if (auto value = std::get_if<value_type>(&value_)) {
-        return std::make_optional(std::move(*value));
+        return std::make_optional(*value); // Do not move!
       }
 
       value_type result;
@@ -157,17 +146,6 @@ namespace fhicl4 {
                              std::back_inserter(result),
                              [](auto const& elem) { return (*elem)(); });
       return std::make_optional(std::move(result));
-    }
-
-    // Obsolete
-    bool
-    operator()(value_type& t) const
-    {
-      if (auto result = operator()()) {
-        t = *result;
-        return true;
-      }
-      return false;
     }
 
     struct fhicl_optional_tag {};

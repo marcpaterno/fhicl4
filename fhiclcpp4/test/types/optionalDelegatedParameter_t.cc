@@ -26,17 +26,17 @@ namespace {
 
 TEST_CASE_METHOD(Fixture, "optionalDelegatedParameter_t/optionalDelegatedParameter_t/optional_delegation_check")
 {
-  ParameterSet ps;
-  CHECK(config().dt.get_if_present(ps));
+  auto const ps = config().dt.get_if_present<ParameterSet>();
+  REQUIRE(ps.has_value());
+  CHECK_FALSE(ps->is_empty());
 
-  std::vector<int> nums;
-  CHECK(config().ds.get_if_present(nums));
+  auto const nums = config().ds.get_if_present<std::vector<int>>();
+  REQUIRE(nums.has_value());
+  CHECK(*nums == std::vector<int>{1, 2, 3});
 
-  std::string greeting;
-  CHECK(config().nested().nda.get_if_present(greeting));
-  CHECK(greeting == "Hello, Billy");
+  auto const greeting = config().nested().nda.get_if_present<std::string>();
+  REQUIRE(greeting.has_value());
+  CHECK(*greeting == "Hello, Billy");
 
-  ps = ParameterSet{};
-  CHECK(not config().nested().ndt.get_if_present(ps));
-  CHECK(ps.is_empty());
+  CHECK_FALSE(config().nested().ndt.get_if_present<ParameterSet>().has_value());
 }

@@ -8,6 +8,7 @@
 #include "fhiclcpp4/types/detail/type_traits_error_msgs.h"
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -31,17 +32,6 @@ namespace fhicl4 {
         return std::make_optional(convert(*via));
       }
       return std::nullopt;
-    }
-
-    // Obsolete
-    bool
-    operator()(T& result) const
-    {
-      auto t = operator()();
-      if (t) {
-        result = *t;
-      }
-      return t.has_value();
     }
 
     bool
