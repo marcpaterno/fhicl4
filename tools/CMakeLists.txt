@@ -3,16 +3,16 @@ include(CetMakeCompletions)
 include(InstallHeaders)
 include(InstallSource)
 
-cet_make_library(SOURCE fhicl_get_impl.cc
+cet_make_library(SOURCE
+    fhicl_dump_main.cc
+    fhicl_get_main.cc
   LIBRARIES PRIVATE
     fhiclcpp4::fhiclcpp4
     Boost::program_options
 )
 
 cet_make_exec(NAME fhicl-dump
-  LIBRARIES PRIVATE
-    fhiclcpp4::fhiclcpp4
-    Boost::program_options
+  LIBRARIES PRIVATE fhiclcpp4::tools
 )
 
 cet_make_exec(NAME fhicl-expand

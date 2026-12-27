@@ -1,7 +1,7 @@
-#include "tools/fhicl_get_impl.h"
+#include "tools/fhicl_get_main.h"
 
 int
 main(int argc, char** argv)
 {
-  return fhicl4::detail::fhicl_get_impl(argc, argv);
+  return fhicl4::fhicl_get_main(argc, argv);
 }

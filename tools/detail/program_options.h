@@ -9,7 +9,7 @@ namespace fhicl4::detail {
   inline boost::program_options::variables_map
   parsed_program_options(
     int argc,
-    char** argv,
+    char const* const* argv,
     boost::program_options::options_description const& description,
     boost::program_options::positional_options_description const& positional)
   try {
@@ -26,8 +26,9 @@ namespace fhicl4::detail {
     return result;
   }
   catch (boost::program_options::error const& error) {
+    char const* const prog = (argc > 0 && argv && argv[0]) ? argv[0] : "fhicl";
     throw fhicl4::exception{fhicl4::other}
-      << "Error processing command line in " << argv[0] << ": " << error.what()
+      << "Error processing command line in " << prog << ": " << error.what()
       << '\n';
   }
 }

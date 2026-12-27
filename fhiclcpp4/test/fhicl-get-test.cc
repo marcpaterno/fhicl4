@@ -2,6 +2,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "tools/fhicl_get_impl.h"
+#include "tools/fhicl_get_main.h"
 
 #include <initializer_list>
 #include <iostream>
@@ -11,6 +12,7 @@
 #include <vector>
 
 using fhicl4::detail::fhicl_get_impl;
+using fhicl4::fhicl_get_main;
 
 namespace {
   class redirect_streams {
@@ -218,4 +220,16 @@ TEST_CASE("fhicl-get-test/fhicl_get_test/names_in_nontable")
   CHECK(stdout == "");
   CHECK(stderr.find("The parameter named 'c' does not have a table value.") !=
         std::string::npos);
+}
+
+TEST_CASE("fhicl-get-test/fhicl_get_main/const_argv_and_null_units")
+{
+  std::vector<char const*> args{
+    "fhicl-get", "--atom-as", "int", "d", "fhicl-get-t.fcl"};
+  redirect_streams sentry{};
+  auto const rc =
+    fhicl_get_main(static_cast<int>(args.size()), args.data(), nullptr);
+  CHECK(rc == 0);
+  CHECK(sentry.stdout() == "42\n");
+  CHECK(sentry.stderr() == "");
 }

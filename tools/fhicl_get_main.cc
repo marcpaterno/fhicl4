@@ -1,4 +1,6 @@
+#include "tools/fhicl_get_main.h"
 #include "tools/fhicl_get_impl.h"
+
 #include "fhiclcpp4/ParameterSet.h"
 #include "fhiclcpp4/exception.h"
 #include "fhiclcpp4/lookup_policy.h"
@@ -36,7 +38,7 @@ namespace {
 
   std::variant<Options, Help>
   process_arguments(int argc,
-                    char** argv,
+                    char const* const* argv,
                     supported_types_t const& supported_types)
   {
     namespace bpo = boost::program_options;
@@ -222,7 +224,9 @@ interpreted according to the user-specified command-line.
 }
 
 int
-fhicl4::detail::fhicl_get_impl(int argc, char** argv)
+fhicl4::fhicl_get_main(int argc,
+                       char const* const* argv,
+                       [[maybe_unused]] unit_system const* preloaded_units)
 try {
   supported_types_t const printer_for_types{};
   auto maybe_opts = process_arguments(argc, argv, printer_for_types);
@@ -265,4 +269,10 @@ try {
 catch (std::exception const& e) {
   std::cerr << e.what();
   return 1;
+}
+
+int
+fhicl4::detail::fhicl_get_impl(int argc, char** argv)
+{
+  return fhicl4::fhicl_get_main(argc, argv, nullptr);
 }
