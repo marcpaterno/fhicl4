@@ -1,9 +1,12 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include "fhiclcpp4/test/test_unit_catalog.h"
 #include "tools/fhicl_get_impl.h"
 #include "tools/fhicl_get_main.h"
 
+#include <filesystem>
+#include <fstream>
 #include <initializer_list>
 #include <iostream>
 #include <sstream>
@@ -232,4 +235,76 @@ TEST_CASE("fhicl-get-test/fhicl_get_main/const_argv_and_null_units")
   CHECK(rc == 0);
   CHECK(sentry.stdout() == "42\n");
   CHECK(sentry.stderr() == "");
+}
+
+TEST_CASE("fhicl-get-test/fhicl_get_main/preloaded_units_and_in_unit")
+{
+  namespace fs = std::filesystem;
+  auto const tmp = fs::temp_directory_path() / "fhicl-get-test-units-check.fcl";
+  {
+    std::ofstream ofs{tmp};
+    ofs << "x: 81.2 mm\n"
+           "seq: [10 mm, 25 mm, 1 in]\n"
+           "bare: 7\n";
+  }
+
+  auto const catalog = fhicl4_test::make_hep_catalog(false);
+  auto const path_str = tmp.string();
+
+  auto run_preloaded = [&](std::vector<char const*> args,
+                           fhicl4::unit_system const* units) {
+    args.insert(args.begin(), "fhicl-get");
+    redirect_streams sentry{};
+    auto const rc =
+      fhicl_get_main(static_cast<int>(args.size()), args.data(), units);
+    return std::make_tuple(rc, sentry.stdout(), sentry.stderr());
+  };
+
+  {
+    auto const [rc, out, err] =
+      run_preloaded({"--in-unit", "cm", "x", path_str.c_str()}, &catalog);
+    CHECK(rc == 0);
+    CHECK(out == "8.12\n");
+    CHECK(err.empty());
+  }
+  {
+    auto const [rc, out, err] =
+      run_preloaded({"--in-unit=cm", "seq", path_str.c_str()}, &catalog);
+    CHECK(rc == 0);
+    CHECK(out == "1\n2.5\n2.54\n");
+    CHECK(err.empty());
+  }
+  {
+    auto const [rc, out, err] =
+      run_preloaded({"--atom-as=double", "x", path_str.c_str()}, &catalog);
+    CHECK(rc == 1);
+    CHECK(out.empty());
+    CHECK(err.find("quantity") != std::string::npos);
+  }
+  {
+    auto const [rc, out, err] = run_preloaded(
+      {"--sequence-of=double", "seq", path_str.c_str()}, &catalog);
+    CHECK(rc == 1);
+    CHECK(out.empty());
+    CHECK(err.find("quantity") != std::string::npos);
+  }
+  {
+    auto const [rc, out, err] = run_preloaded(
+      {"--units-file", "unused.units", "--in-unit=cm", "x", path_str.c_str()},
+      &catalog);
+    CHECK(rc == 1);
+    CHECK(out.empty());
+    CHECK(err.find("statically preloaded") != std::string::npos);
+  }
+  {
+    auto const [rc, out, err] = run_preloaded(
+      {"--units-plugin", "unused.so", "--in-unit=cm", "x", path_str.c_str()},
+      &catalog);
+    CHECK(rc == 1);
+    CHECK(out.empty());
+    CHECK(err.find("statically preloaded") != std::string::npos);
+  }
+
+  std::error_code ignored;
+  fs::remove(tmp, ignored);
 }

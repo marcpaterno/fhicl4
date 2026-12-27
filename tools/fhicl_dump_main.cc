@@ -10,10 +10,13 @@
 #include "fhiclcpp4/detail/print_mode.h"
 #include "fhiclcpp4/exception.h"
 #include "fhiclcpp4/lookup_policy.h"
+#include "fhiclcpp4/unit_system.h"
 #include "tools/detail/program_options.h"
+#include "tools/detail/unit_loader.h"
 
 #include <fstream>
 #include <iostream>
+#include <optional>
 #include <sstream>
 #include <string>
 #include <variant>
@@ -39,10 +42,37 @@ namespace {
     lookup_policy policy;
     string policy_name;
     string lookup_path;
+    unit_source_options unit_source;
+    std::optional<string> emit_units_file;
   };
 
   std::variant<Options, Help> process_arguments(int argc,
                                                 char const* const* argv);
+
+  void
+  write_units_file(std::string const& path, unit_system const& units)
+  {
+    std::string const text = units.to_declarative_text();
+    if (path == "-") {
+      std::cout << text;
+      if (!std::cout) {
+        throw exception{other}
+          << "Failed to write declarative units to STDOUT.\n";
+      }
+      return;
+    }
+    std::ofstream out{path, std::ios::binary};
+    if (!out.is_open()) {
+      throw exception{other} << "Failed to open units output file '" << path
+                             << "'.\n";
+    }
+    out << text;
+    out.close();
+    if (!out) {
+      throw exception{other} << "Failed to write declarative units to '" << path
+                             << "'.\n";
+    }
+  }
 }
 
 //======================================================================
@@ -50,7 +80,7 @@ namespace {
 int
 fhicl4::fhicl_dump_main(int argc,
                         char const* const* argv,
-                        [[maybe_unused]] unit_system const* preloaded_units)
+                        unit_system const* preloaded_units)
 {
   auto opts_or_help = process_arguments(argc, argv);
   if (std::holds_alternative<Help>(opts_or_help)) {
@@ -59,8 +89,20 @@ fhicl4::fhicl_dump_main(int argc,
   }
 
   auto& opts = std::get<Options>(opts_or_help);
-  auto const pset =
-    fhicl4::ParameterSet::make(opts.input_filename, opts.policy);
+  auto const units =
+    loaded_unit_system::resolve(preloaded_units, opts.unit_source);
+
+  if (opts.emit_units_file.has_value() && opts.input_filename.empty()) {
+    write_units_file(*opts.emit_units_file, units.system());
+    return 0;
+  }
+
+  auto const pset = fhicl4::ParameterSet::make(
+    opts.input_filename, opts.policy, units.system());
+
+  if (opts.emit_units_file.has_value()) {
+    write_units_file(*opts.emit_units_file, units.system());
+  }
 
   if (opts.quiet)
     return 0;
@@ -115,8 +157,12 @@ namespace {
       ("path,p",
          bpo::value<std::string>(&opts.lookup_path)->default_value(fhicl_env_var),
          "path or environment variable to be used by lookup-policy")
-      ("supported-policies", "list the supported file lookup policies");
+      ("supported-policies", "list the supported file lookup policies")
+      ("emit-units-file",
+         bpo::value<std::string>(),
+         "serialize the active unit system to <path> (or '-' for STDOUT)");
     // clang-format on
+    add_unit_source_options(desc);
 
     bpo::positional_options_description p;
     p.add("config", -1);
@@ -131,6 +177,15 @@ namespace {
 
     if (vm.count("supported-policies")) {
       return Help{lookup_policy::help_message()};
+    }
+
+    opts.unit_source = extract_unit_source_options(vm);
+    if (vm.count("emit-units-file")) {
+      opts.emit_units_file = vm["emit-units-file"].as<std::string>();
+      if (opts.emit_units_file->empty()) {
+        throw exception{other}
+          << "Output path for '--emit-units-file' must not be empty.\n";
+      }
     }
 
     if (vm.count("quiet")) {
@@ -157,11 +212,20 @@ namespace {
     if (prefix_annotate)
       opts.mode = print_mode::prefix_annotated;
 
-    if (!vm.count("config")) {
+    if (!vm.count("config") && !opts.emit_units_file.has_value()) {
       std::ostringstream err_stream;
       err_stream << "\nMissing input configuration file.\n\n" << desc << '\n';
       throw exception{other} << err_stream.str();
     }
+
+    if (opts.emit_units_file.has_value() && *opts.emit_units_file == "-" &&
+        !opts.input_filename.empty() && !opts.quiet &&
+        opts.output_filename.empty()) {
+      throw exception{other}
+        << "Cannot use '--emit-units-file -' while also dumping configuration "
+           "to STDOUT; omit the input file or pass '--output' or '--quiet'.\n";
+    }
+
     return opts;
   }
 }

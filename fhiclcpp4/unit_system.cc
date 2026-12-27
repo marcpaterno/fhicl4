@@ -9,6 +9,7 @@
 #include "fhiclcpp4/exception.h"
 
 #include <algorithm>
+#include <charconv>
 #include <cmath>
 #include <iomanip>
 #include <locale>
@@ -43,6 +44,264 @@ namespace {
       return "(" + symbol + ")";
     }
     return symbol;
+  }
+
+  std::string
+  format_declarative_factor(double const factor)
+  {
+    char buf[64];
+    auto const [ptr, ec] = std::to_chars(buf, buf + sizeof(buf), factor);
+    if (ec != std::errc{}) {
+      throw fhicl4::exception(fhicl4::other, "failed to format scale factor");
+    }
+    return std::string{buf, ptr};
+  }
+
+  std::string
+  format_dimension_expr(fhicl4::dimension_vec const& d)
+  {
+    if (d.empty()) {
+      return "1";
+    }
+    std::string out;
+    auto const& terms = d.terms();
+    for (std::size_t i = 0; i < terms.size(); ++i) {
+      if (i > 0) {
+        out += '*';
+      }
+      out += terms[i].base_id;
+      if (terms[i].exp != 1) {
+        out += '^';
+        out += std::to_string(terms[i].exp);
+      }
+    }
+    return out;
+  }
+
+  bool
+  scales_exact_match(fhicl4::scaled_number const a,
+                     fhicl4::scaled_number const b)
+  {
+    if (a == b) {
+      return true;
+    }
+    if (a.factor == 0.0 || b.factor == 0.0) {
+      return a.factor == b.factor;
+    }
+    return (a / b).to_double() == 1.0;
+  }
+
+  void
+  ensure_declarative_token(std::string_view const token,
+                           std::string_view const what,
+                           std::string_view const forbidden = " \t\r\n\f\v#")
+  {
+    if (token.empty() ||
+        token.find_first_of(forbidden) != std::string_view::npos) {
+      throw fhicl4::exception(fhicl4::other, "cannot serialize ")
+        << what << " '" << token << "' in declarative units format";
+    }
+  }
+
+  std::vector<std::string_view>
+  split_whitespace(std::string_view line)
+  {
+    std::vector<std::string_view> tokens;
+    std::size_t i = 0;
+    while (i < line.size()) {
+      while (i < line.size() &&
+             (line[i] == ' ' || line[i] == '\t' || line[i] == '\r' ||
+              line[i] == '\f' || line[i] == '\v')) {
+        ++i;
+      }
+      if (i >= line.size()) {
+        break;
+      }
+      std::size_t const start = i;
+      while (i < line.size() && line[i] != ' ' && line[i] != '\t' &&
+             line[i] != '\r' && line[i] != '\f' && line[i] != '\v') {
+        ++i;
+      }
+      tokens.push_back(line.substr(start, i - start));
+    }
+    return tokens;
+  }
+
+  int
+  parse_signed_int(std::string_view text,
+                   std::size_t const line_no,
+                   std::string_view const field)
+  {
+    if (text.empty()) {
+      throw fhicl4::exception(fhicl4::other, "declarative units line ")
+        << line_no << ": empty " << field;
+    }
+    std::string_view view = text;
+    if (view.front() == '+') {
+      view.remove_prefix(1);
+      if (view.empty() || view.front() == '-' || view.front() == '+') {
+        throw fhicl4::exception(fhicl4::other, "declarative units line ")
+          << line_no << ": invalid " << field << " '" << text << "'";
+      }
+    }
+    int value{};
+    auto const [ptr, ec] =
+      std::from_chars(view.data(), view.data() + view.size(), value);
+    if (ec != std::errc{} || ptr != view.data() + view.size()) {
+      throw fhicl4::exception(fhicl4::other, "declarative units line ")
+        << line_no << ": invalid " << field << " '" << text << "'";
+    }
+    return value;
+  }
+
+  double
+  parse_positive_double(std::string_view const text,
+                        std::size_t const line_no,
+                        std::string_view const field)
+  {
+    std::istringstream iss{std::string{text}};
+    iss.imbue(std::locale::classic());
+    double value{};
+    if (!(iss >> value) || !iss.eof() || !std::isfinite(value) ||
+        value <= 0.0) {
+      throw fhicl4::exception(fhicl4::other, "declarative units line ")
+        << line_no << ": invalid " << field << " '" << text << "'";
+    }
+    return value;
+  }
+
+  class dim_expr_parser {
+  public:
+    dim_expr_parser(std::string_view const expr, std::size_t const line_no)
+      : expr_{expr}, line_no_{line_no}
+    {}
+
+    fhicl4::dimension_vec
+    parse()
+    {
+      auto result = parse_expr();
+      if (pos_ != expr_.size()) {
+        fail("unexpected trailing token");
+      }
+      return result;
+    }
+
+  private:
+    [[noreturn]] void
+    fail(std::string_view const reason) const
+    {
+      throw fhicl4::exception(fhicl4::other, "declarative units line ")
+        << line_no_ << ": invalid dimension expression '" << expr_
+        << "': " << reason;
+    }
+
+    fhicl4::dimension_vec
+    parse_expr()
+    {
+      auto acc = parse_factor();
+      while (pos_ < expr_.size() &&
+             (expr_[pos_] == '*' || expr_[pos_] == '/')) {
+        char const op = expr_[pos_++];
+        auto rhs = parse_factor();
+        acc = (op == '*') ? (acc * rhs) : (acc / rhs);
+      }
+      return acc;
+    }
+
+    fhicl4::dimension_vec
+    parse_factor()
+    {
+      auto base = parse_primary();
+      if (pos_ < expr_.size() && expr_[pos_] == '^') {
+        ++pos_;
+        std::size_t const start = pos_;
+        if (pos_ < expr_.size() && (expr_[pos_] == '+' || expr_[pos_] == '-')) {
+          ++pos_;
+        }
+        while (pos_ < expr_.size() && expr_[pos_] >= '0' &&
+               expr_[pos_] <= '9') {
+          ++pos_;
+        }
+        if (pos_ == start) {
+          fail("missing exponent after '^'");
+        }
+        int const exp = parse_signed_int(
+          expr_.substr(start, pos_ - start), line_no_, "exponent");
+        base = base.pow(exp);
+      }
+      return base;
+    }
+
+    fhicl4::dimension_vec
+    parse_primary()
+    {
+      if (pos_ >= expr_.size()) {
+        fail("unexpected end of dimension expression");
+      }
+      if (expr_[pos_] == '(') {
+        ++pos_;
+        auto inner = parse_expr();
+        if (pos_ >= expr_.size() || expr_[pos_] != ')') {
+          fail("unclosed '('");
+        }
+        ++pos_;
+        return inner;
+      }
+      std::size_t const start = pos_;
+      while (pos_ < expr_.size() && std::string_view{"*/^()"}.find(
+                                      expr_[pos_]) == std::string_view::npos) {
+        ++pos_;
+      }
+      if (pos_ == start) {
+        fail("expected base dimension identifier");
+      }
+      std::string_view const token = expr_.substr(start, pos_ - start);
+      if (token == "1") {
+        return fhicl4::dimension_vec{};
+      }
+      return fhicl4::dimension_vec::base(std::string{token});
+    }
+
+    std::string_view expr_;
+    std::size_t line_no_;
+    std::size_t pos_{0};
+  };
+
+  std::string
+  format_scale(fhicl4::scaled_number const s)
+  {
+    return format_declarative_factor(s.factor) + "e" + std::to_string(s.exp10);
+  }
+
+  template <typename Map,
+            typename KeyFmt,
+            typename EqualFn,
+            typename MismatchFn,
+            typename MissingFn,
+            typename ExtraFn>
+  void
+  compare_catalog_maps(Map const& expected,
+                       Map const& actual,
+                       std::ostringstream& diffs,
+                       KeyFmt&& fmt_key,
+                       EqualFn&& is_equal,
+                       MismatchFn&& fmt_mismatch,
+                       MissingFn&& fmt_missing,
+                       ExtraFn&& fmt_extra)
+  {
+    for (auto const& [k, exp_val] : expected) {
+      auto it = actual.find(k);
+      if (it == actual.end()) {
+        fmt_missing(diffs, fmt_key(k), exp_val);
+      } else if (!is_equal(exp_val, it->second)) {
+        fmt_mismatch(diffs, fmt_key(k), exp_val, it->second);
+      }
+    }
+    for (auto const& [k, act_val] : actual) {
+      if (!expected.contains(k)) {
+        fmt_extra(diffs, fmt_key(k), act_val);
+      }
+    }
   }
 
 } // namespace
@@ -516,4 +775,232 @@ fhicl4::unit_system::make_quantity(scaled_number const mag,
 {
   std::string text = format_quantity(mag, dim);
   return quantity_value{mag, std::move(dim), std::move(text)};
+}
+
+std::string
+fhicl4::unit_system::to_declarative_text() const
+{
+  auto check_dim_ids = [](dimension_vec const& d) {
+    for (auto const& t : d.terms()) {
+      ensure_declarative_token(
+        t.base_id, "base dimension in expression", " \t\r\n\f\v#*/^()");
+    }
+  };
+
+  std::ostringstream oss;
+  oss.imbue(std::locale::classic());
+  for (auto const& [base_id, disp] : base_display_units_) {
+    ensure_declarative_token(base_id, "base dimension", " \t\r\n\f\v#*/^()");
+    ensure_declarative_token(disp.symbol, "base display symbol");
+    oss << "BASE " << base_id << ' ' << disp.symbol << ' '
+        << format_declarative_factor(disp.scale_in_root.factor) << ' '
+        << disp.scale_in_root.exp10 << '\n';
+  }
+  for (auto const& [dim, disp] : preferred_units_) {
+    ensure_declarative_token(disp.symbol, "preferred display symbol");
+    check_dim_ids(dim);
+    oss << "PREFERRED " << disp.symbol << ' '
+        << format_declarative_factor(disp.scale_in_root.factor) << ' '
+        << disp.scale_in_root.exp10 << ' ' << format_dimension_expr(dim)
+        << '\n';
+  }
+  for (auto const& [symbol, def] : units_) {
+    ensure_declarative_token(symbol, "unit symbol");
+    check_dim_ids(def.dim);
+    oss << "UNIT " << symbol << ' '
+        << format_declarative_factor(def.scale.factor) << ' ' << def.scale.exp10
+        << ' ' << format_dimension_expr(def.dim) << '\n';
+  }
+  return oss.str();
+}
+
+fhicl4::unit_system
+fhicl4::unit_system::from_declarative_text(std::string_view const text)
+{
+  unit_system sys;
+  base_display_map seen_bases;
+  std::size_t pos = 0;
+  std::size_t line_no = 0;
+
+  auto parse_scale_and_dim = [&](std::vector<std::string_view> const& tokens,
+                                 std::string_view const usage) {
+    if (tokens.size() != 5) {
+      throw fhicl4::exception(fhicl4::other, "declarative units line ")
+        << line_no << ": expected '" << usage << "'";
+    }
+    double const factor = parse_positive_double(tokens[2], line_no, "factor");
+    int const exp10 = parse_signed_int(tokens[3], line_no, "exp10");
+    dimension_vec dim = dim_expr_parser{tokens[4], line_no}.parse();
+    return std::pair{scaled_number{factor, exp10}, std::move(dim)};
+  };
+
+  while (pos <= text.size()) {
+    std::size_t const nl = text.find('\n', pos);
+    std::string_view line = (nl == std::string_view::npos) ?
+                              text.substr(pos) :
+                              text.substr(pos, nl - pos);
+    ++line_no;
+
+    if (auto const hash = line.find('#'); hash != std::string_view::npos) {
+      line = line.substr(0, hash);
+    }
+
+    auto const tokens = split_whitespace(line);
+    if (!tokens.empty()) {
+      auto const directive = tokens[0];
+      try {
+        if (directive == "BASE") {
+          if (tokens.size() != 5) {
+            throw fhicl4::exception(fhicl4::other, "declarative units line ")
+              << line_no
+              << ": expected 'BASE <base_id> <display_symbol> <factor> "
+                 "<exp10>'";
+          }
+          double const factor =
+            parse_positive_double(tokens[3], line_no, "factor");
+          int const exp10 = parse_signed_int(tokens[4], line_no, "exp10");
+          scaled_number const scale{factor, exp10};
+          std::string base_id{tokens[1]};
+          std::string display_symbol{tokens[2]};
+          if (auto it = seen_bases.find(base_id); it != seen_bases.end()) {
+            if (it->second.symbol != display_symbol ||
+                !scales_equivalent(it->second.scale_in_root, scale)) {
+              throw fhicl4::exception(fhicl4::other,
+                                      "conflicting BASE definition for '")
+                << base_id << "'";
+            }
+          } else {
+            seen_bases.emplace(base_id, display_unit{display_symbol, scale});
+          }
+          sys.register_base_dimension(
+            std::move(base_id), std::move(display_symbol), scale);
+        } else if (directive == "PREFERRED") {
+          auto [scale, dim] = parse_scale_and_dim(
+            tokens, "PREFERRED <display_symbol> <factor> <exp10> <dim_expr>");
+          sys.register_preferred_unit(
+            std::string{tokens[1]}, scale, std::move(dim));
+        } else if (directive == "UNIT") {
+          auto [scale, dim] = parse_scale_and_dim(
+            tokens, "UNIT <symbol> <factor> <exp10> <dim_expr>");
+          sys.register_unit(std::string{tokens[1]}, scale, std::move(dim));
+        } else {
+          throw fhicl4::exception(fhicl4::other, "declarative units line ")
+            << line_no << ": unknown directive '" << directive << "'";
+        }
+      }
+      catch (fhicl4::exception const& e) {
+        std::string const msg = e.what();
+        if (msg.find("declarative units line ") != std::string::npos) {
+          throw;
+        }
+        throw fhicl4::exception(fhicl4::other, "declarative units line ")
+          << line_no << ": " << msg;
+      }
+    }
+
+    if (nl == std::string_view::npos) {
+      break;
+    }
+    pos = nl + 1;
+  }
+
+  return sys;
+}
+
+void
+fhicl4::unit_system::verify_matches(unit_system const& other) const
+{
+  std::ostringstream diffs;
+
+  compare_catalog_maps(
+    base_display_units_,
+    other.base_display_units_,
+    diffs,
+    [](std::string const& id) { return id; },
+    [](display_unit const& a, display_unit const& b) {
+      return a.symbol == b.symbol &&
+             scales_exact_match(a.scale_in_root, b.scale_in_root);
+    },
+    [](std::ostringstream& os,
+       std::string const& id,
+       display_unit const& exp_v,
+       display_unit const& act_v) {
+      os << "  base dimension '" << id << "': expected '" << exp_v.symbol
+         << "' (" << format_scale(exp_v.scale_in_root) << "), got '"
+         << act_v.symbol << "' (" << format_scale(act_v.scale_in_root) << ")\n";
+    },
+    [](std::ostringstream& os, std::string const& id, display_unit const&) {
+      os << "  base dimension '" << id << "': missing from compared catalog\n";
+    },
+    [](std::ostringstream& os,
+       std::string const& id,
+       display_unit const& act_v) {
+      os << "  base dimension '" << id << "': unexpected in compared catalog ('"
+         << act_v.symbol << "')\n";
+    });
+
+  compare_catalog_maps(
+    preferred_units_,
+    other.preferred_units_,
+    diffs,
+    [](dimension_vec const& d) { return format_dimension_expr(d); },
+    [](display_unit const& a, display_unit const& b) {
+      return a.symbol == b.symbol &&
+             scales_exact_match(a.scale_in_root, b.scale_in_root);
+    },
+    [](std::ostringstream& os,
+       std::string const& dim_str,
+       display_unit const& exp_v,
+       display_unit const& act_v) {
+      os << "  preferred unit for '" << dim_str << "': expected '"
+         << exp_v.symbol << "' (" << format_scale(exp_v.scale_in_root)
+         << "), got '" << act_v.symbol << "' ("
+         << format_scale(act_v.scale_in_root) << ")\n";
+    },
+    [](std::ostringstream& os,
+       std::string const& dim_str,
+       display_unit const& exp_v) {
+      os << "  preferred unit for '" << dim_str
+         << "': missing from compared catalog (expected '" << exp_v.symbol
+         << "')\n";
+    },
+    [](std::ostringstream& os,
+       std::string const& dim_str,
+       display_unit const& act_v) {
+      os << "  preferred unit for '" << dim_str
+         << "': unexpected in compared catalog ('" << act_v.symbol << "')\n";
+    });
+
+  compare_catalog_maps(
+    units_,
+    other.units_,
+    diffs,
+    [](std::string const& sym) { return sym; },
+    [](unit_def const& a, unit_def const& b) {
+      return a.dim == b.dim && scales_exact_match(a.scale, b.scale);
+    },
+    [](std::ostringstream& os,
+       std::string const& sym,
+       unit_def const& exp_v,
+       unit_def const& act_v) {
+      os << "  unit '" << sym << "': expected dim '"
+         << format_dimension_expr(exp_v.dim) << "' scale "
+         << format_scale(exp_v.scale) << ", got dim '"
+         << format_dimension_expr(act_v.dim) << "' scale "
+         << format_scale(act_v.scale) << "\n";
+    },
+    [](std::ostringstream& os, std::string const& sym, unit_def const&) {
+      os << "  unit '" << sym << "': missing from compared catalog\n";
+    },
+    [](std::ostringstream& os, std::string const& sym, unit_def const& act_v) {
+      os << "  unit '" << sym << "': unexpected in compared catalog (dim '"
+         << format_dimension_expr(act_v.dim) << "')\n";
+    });
+
+  std::string const details = diffs.str();
+  if (!details.empty()) {
+    throw fhicl4::exception(fhicl4::other,
+                            "unit_system catalogs do not match:\n")
+      << details;
+  }
 }

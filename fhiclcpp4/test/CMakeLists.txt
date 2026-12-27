@@ -51,11 +51,36 @@ cet_make_exec(NAME fhicl-config_t NO_INSTALL LIBRARIES PRIVATE fhiclcpp4::fhiclc
 cet_test(fhicl-expand_test.sh PREBUILT TEST_ARGS $<TARGET_FILE:fhicl-expand>)
 cet_test(fhicl-expand_test_path.sh PREBUILT TEST_ARGS $<TARGET_FILE:fhicl-expand>)
 cet_make_exec(NAME fhicl-cli-wrapper_t NO_INSTALL
-  LIBRARIES PRIVATE fhiclcpp4::tools)
+  LIBRARIES PRIVATE fhiclcpp4::tools fhiclcpp4::fhiclcpp4)
+set(fhicl_cli_test_env
+  "FHICL_DUMP_EXEC=$<TARGET_FILE:fhicl-dump>;FHICL_EXPAND_EXEC=$<TARGET_FILE:fhicl-expand>;FHICL_GET_EXEC=$<TARGET_FILE:fhicl-get>;FHICL_CLI_WRAPPER_EXEC=$<TARGET_FILE:fhicl-cli-wrapper_t>")
+set(fhicl_cli_test_deps fhicl-dump fhicl-expand fhicl-get fhicl-cli-wrapper_t)
+if(BUILD_SHARED_LIBS)
+  cet_make_library(LIBRARY_NAME fhicl_units_mev_plugin_testlib
+    NO_INSTALL
+    SOURCE fhicl_units_mev_plugin.cc
+    LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4
+  )
+  cet_make_library(LIBRARY_NAME fhicl_units_gev_plugin_testlib
+    NO_INSTALL
+    SOURCE fhicl_units_gev_plugin.cc
+    LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4
+  )
+  string(APPEND fhicl_cli_test_env
+    ";FHICL_UNITS_MEV_PLUGIN=$<TARGET_FILE:fhicl_units_mev_plugin_testlib>"
+    ";FHICL_UNITS_GEV_PLUGIN=$<TARGET_FILE:fhicl_units_gev_plugin_testlib>"
+    ";FHICL_UNITS_NOSYM_PLUGIN=$<TARGET_FILE:fhiclcpp4>")
+  list(APPEND fhicl_cli_test_deps
+    fhicl_units_mev_plugin_testlib
+    fhicl_units_gev_plugin_testlib)
+endif()
 cet_test(fhicl-cli-test USE_CATCH2_MAIN
-  TEST_PROPERTIES ENVIRONMENT
-    "FHICL_DUMP_EXEC=$<TARGET_FILE:fhicl-dump>;FHICL_EXPAND_EXEC=$<TARGET_FILE:fhicl-expand>;FHICL_GET_EXEC=$<TARGET_FILE:fhicl-get>;FHICL_CLI_WRAPPER_EXEC=$<TARGET_FILE:fhicl-cli-wrapper_t>")
-add_dependencies(fhicl-cli-test fhicl-dump fhicl-expand fhicl-get fhicl-cli-wrapper_t)
+  LIBRARIES PRIVATE fhiclcpp4::fhiclcpp4
+  TEST_PROPERTIES ENVIRONMENT "${fhicl_cli_test_env}")
+if(BUILD_SHARED_LIBS)
+  target_compile_definitions(fhicl-cli-test PRIVATE FHICL4_TEST_HAS_UNIT_PLUGINS)
+endif()
+add_dependencies(fhicl-cli-test ${fhicl_cli_test_deps})
 cet_test(issue_0923_t.sh PREBUILT
   TEST_ARGS $<TARGET_FILE:fhicl-config_t>
   DATAFILES issue_0923_ref.txt
@@ -188,5 +213,5 @@ cet_test(DatabaseSupport_t USE_CATCH2_MAIN
 
 # Tests for facilities provided in the tools directory
 cet_test(fhicl-get-test USE_CATCH2_MAIN
-  LIBRARIES PRIVATE fhiclcpp4::tools
+  LIBRARIES PRIVATE fhiclcpp4::tools fhiclcpp4::fhiclcpp4
   DATAFILES fhicl-get-t.fcl)

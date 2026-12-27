@@ -1,5 +1,9 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include "fhiclcpp4/exception.h"
+#include "fhiclcpp4/test/test_unit_catalog.h"
+#include "fhiclcpp4/unit_system.h"
+
 #include <csignal>
 #include <cstdlib>
 #include <filesystem>
@@ -514,4 +518,464 @@ TEST_CASE("fhicl-get executable queries and diagnostics")
       contains(r.err, "answer");
     }
   }
+}
+
+TEST_CASE("fhicl-expand handles includes and unit expressions with zero unit "
+          "flags")
+{
+  fixture f;
+  auto const work = f.root / "work";
+  auto const search = f.root / "search";
+  f.write(search / "included_units.fcl",
+          "energy: 500 keV\ngain: 0.25 mV / 1 ADC\n");
+  f.write(work / "main_units.fcl",
+          "#include \"included_units.fcl\"\nlength: 5 mm + 3 in\n");
+
+  auto const r = f.run("FHICL_EXPAND_EXEC", {"main_units.fcl"});
+  success(r);
+  contains(r.out, "energy: 500 keV\n");
+  contains(r.out, "gain: 0.25 mV / 1 ADC\n");
+  contains(r.out, "length: 5 mm + 3 in\n");
+}
+
+TEST_CASE("fhicl-dump and fhicl-get support preloaded, plugin, and "
+          "declarative units-file modes and --in-unit")
+{
+  fixture f;
+  auto const work = f.root / "work";
+  f.write(work / "units.fcl",
+          "x: 81.2 mm\n"
+          "sum_len: 5 mm + 3 in\n"
+          "energy: 500 keV\n"
+          "gain: 0.25 mV / 1 ADC\n"
+          "sigma: 6500 pb\n"
+          "area: 5 mm * 2 mm\n"
+          "lumi: 100 fb^-1\n"
+          "zero_bare: 0\n"
+          "zero_len: 0 mm\n"
+          "bare_num: 7\n"
+          "lengths: [10 mm, 25 mm, 1 in, 0]\n"
+          "empty_seq: []\n"
+          "mixed_dim: [10 mm, 5 ns]\n"
+          "mixed_bare: [10 mm, 7]\n"
+          "nested: { pitch: 5.4 mm }\n");
+
+  auto const mev_expected = fhicl4_test::make_hep_catalog(false);
+  auto const gev_expected = fhicl4_test::make_hep_catalog(true);
+
+  auto const mev_units_path = (f.root / "mev.units").string();
+  auto const gev_units_path = (f.root / "gev.units").string();
+
+  // Emit MeV declarative units file from statically preloaded wrapper (no
+  // input config file required) and verify lossless match against C++ catalog.
+  {
+    auto const r = f.run("FHICL_CLI_WRAPPER_EXEC",
+                         {"dump-mev", "--emit-units-file", mev_units_path});
+    success(r);
+    CHECK(r.out.empty());
+    auto const emitted =
+      fhicl4::unit_system::from_declarative_text(f.read(mev_units_path));
+    CHECK_NOTHROW(mev_expected.verify_matches(emitted));
+  }
+
+  // Emit GeV declarative units file to stdout via '-' and verify match.
+  {
+    auto const r =
+      f.run("FHICL_CLI_WRAPPER_EXEC", {"dump-gev", "--emit-units-file", "-"});
+    success(r);
+    f.write(gev_units_path, r.out);
+    auto const emitted = fhicl4::unit_system::from_declarative_text(r.out);
+    CHECK_NOTHROW(gev_expected.verify_matches(emitted));
+    CHECK_THROWS_AS(mev_expected.verify_matches(emitted), fhicl4::exception);
+  }
+
+  // Emit units file alongside dumping a config file.
+  {
+    auto const side_units = (f.root / "side.units").string();
+    auto const r =
+      f.run("FHICL_CLI_WRAPPER_EXEC",
+            {"dump-mev", "--emit-units-file", side_units, "units.fcl"});
+    success(r);
+    line(r.out, "energy: 0.5 MeV");
+    auto const emitted =
+      fhicl4::unit_system::from_declarative_text(f.read(side_units));
+    CHECK_NOTHROW(mev_expected.verify_matches(emitted));
+  }
+
+  // Build deployment-mode specs for MeV and GeV catalogs.
+  struct dump_mode {
+    std::string label;
+    char const* var;
+    std::vector<std::string> prefix;
+    std::string expected_energy;
+  };
+  std::vector<dump_mode> dump_modes{
+    {"preloaded MeV wrapper",
+     "FHICL_CLI_WRAPPER_EXEC",
+     {"dump-mev"},
+     "energy: 0.5 MeV"},
+    {"preloaded GeV wrapper",
+     "FHICL_CLI_WRAPPER_EXEC",
+     {"dump-gev"},
+     "energy: 0.0005 GeV"},
+    {"stock fhicl-dump --units-file MeV",
+     "FHICL_DUMP_EXEC",
+     {"--units-file", mev_units_path},
+     "energy: 0.5 MeV"},
+    {"stock fhicl-dump --units-file GeV",
+     "FHICL_DUMP_EXEC",
+     {"--units-file", gev_units_path},
+     "energy: 0.0005 GeV"},
+  };
+
+#ifdef FHICL4_TEST_HAS_UNIT_PLUGINS
+  auto const* mev_plugin_env = std::getenv("FHICL_UNITS_MEV_PLUGIN");
+  auto const* gev_plugin_env = std::getenv("FHICL_UNITS_GEV_PLUGIN");
+  auto const* nosym_plugin_env = std::getenv("FHICL_UNITS_NOSYM_PLUGIN");
+  REQUIRE(mev_plugin_env != nullptr);
+  REQUIRE(gev_plugin_env != nullptr);
+  REQUIRE(nosym_plugin_env != nullptr);
+  std::string const mev_plugin{mev_plugin_env};
+  std::string const gev_plugin{gev_plugin_env};
+  std::string const nosym_plugin{nosym_plugin_env};
+
+  dump_modes.push_back({"stock fhicl-dump --units-plugin MeV",
+                        "FHICL_DUMP_EXEC",
+                        {"--units-plugin", mev_plugin},
+                        "energy: 0.5 MeV"});
+  dump_modes.push_back({"stock fhicl-dump --units-plugin GeV",
+                        "FHICL_DUMP_EXEC",
+                        {"--units-plugin", gev_plugin},
+                        "energy: 0.0005 GeV"});
+
+  // Also test --emit-units-file from a plugin into a declarative units file.
+  {
+    auto const plugin_emitted = (f.root / "plugin-gev.units").string();
+    auto const r = f.run(
+      "FHICL_DUMP_EXEC",
+      {"--units-plugin", gev_plugin, "--emit-units-file", plugin_emitted});
+    success(r);
+    CHECK(r.out.empty());
+    auto const parsed =
+      fhicl4::unit_system::from_declarative_text(f.read(plugin_emitted));
+    CHECK_NOTHROW(gev_expected.verify_matches(parsed));
+  }
+#endif
+
+  for (auto const& mode : dump_modes) {
+    CAPTURE(mode.label);
+    auto const r = f.run(mode.var, mode.prefix, {"units.fcl"});
+    success(r);
+    line(r.out, mode.expected_energy);
+    line(r.out, "sum_len: 81.2 mm");
+    line(r.out, "gain: 0.00025 V/ADC");
+    line(r.out, "sigma: 6.5 nb");
+    line(r.out, "area: 10 mm^2");
+    line(r.out, "lumi: 100000000 1/nb");
+  }
+
+  // fhicl-dump error and mutual-exclusion diagnostics.
+  auto dump_failed = [&](char const* var,
+                         std::vector<std::string> const& prefix,
+                         std::initializer_list<std::string> args,
+                         std::string_view expected_err) {
+    auto const r = f.run(var, prefix, args);
+    INFO("stdout: " << r.out << "\nstderr: " << r.err);
+    REQUIRE(r.status != -1);
+    REQUIRE((WIFSIGNALED(r.status) ||
+             (WIFEXITED(r.status) && WEXITSTATUS(r.status) != 0)));
+    CHECK(r.out.empty());
+    contains(r.err, expected_err);
+  };
+
+  dump_failed("FHICL_DUMP_EXEC", {}, {"units.fcl"}, "unknown unit");
+  dump_failed("FHICL_CLI_WRAPPER_EXEC",
+              {"dump-mev"},
+              {"--units-file", mev_units_path, "units.fcl"},
+              "statically preloaded");
+  dump_failed("FHICL_CLI_WRAPPER_EXEC",
+              {"dump-mev"},
+              {"--emit-units-file", "-", "units.fcl"},
+              "STDOUT");
+  dump_failed(
+    "FHICL_DUMP_EXEC",
+    {},
+    {"--units-file", (f.root / "does-not-exist.units").string(), "units.fcl"},
+    "Failed to open units file");
+  dump_failed(
+    "FHICL_DUMP_EXEC",
+    {},
+    {"--units-plugin", (f.root / "missing-plugin.so").string(), "units.fcl"},
+    "Failed to load units plugin");
+#ifdef FHICL4_TEST_HAS_UNIT_PLUGINS
+  dump_failed(
+    "FHICL_DUMP_EXEC",
+    {},
+    {"--units-plugin", mev_plugin, "--units-file", mev_units_path, "units.fcl"},
+    "Cannot specify both '--units-plugin' and '--units-file'");
+  dump_failed("FHICL_CLI_WRAPPER_EXEC",
+              {"dump-mev"},
+              {"--units-plugin", mev_plugin, "units.fcl"},
+              "statically preloaded");
+  dump_failed("FHICL_DUMP_EXEC",
+              {},
+              {"--units-plugin", nosym_plugin, "units.fcl"},
+              "fhicl_get_unit_system");
+#endif
+
+  // fhicl-get --in-unit across all three deployment modes.
+  struct get_mode {
+    std::string label;
+    char const* var;
+    std::vector<std::string> prefix;
+  };
+  std::vector<get_mode> get_modes{
+    {"preloaded MeV wrapper", "FHICL_CLI_WRAPPER_EXEC", {"get-mev"}},
+    {"preloaded GeV wrapper", "FHICL_CLI_WRAPPER_EXEC", {"get-gev"}},
+    {"stock fhicl-get --units-file MeV",
+     "FHICL_GET_EXEC",
+     {"--units-file", mev_units_path}},
+    {"stock fhicl-get --units-file GeV",
+     "FHICL_GET_EXEC",
+     {"--units-file", gev_units_path}},
+  };
+#ifdef FHICL4_TEST_HAS_UNIT_PLUGINS
+  get_modes.push_back({"stock fhicl-get --units-plugin MeV",
+                       "FHICL_GET_EXEC",
+                       {"--units-plugin", mev_plugin}});
+  get_modes.push_back({"stock fhicl-get --units-plugin GeV",
+                       "FHICL_GET_EXEC",
+                       {"--units-plugin", gev_plugin}});
+#endif
+
+  for (auto const& mode : get_modes) {
+    CAPTURE(mode.label);
+    auto run_get = [&](std::initializer_list<std::string> args) {
+      return f.run(mode.var, mode.prefix, args);
+    };
+
+    // Scalar conversions.
+    {
+      auto const r = run_get({"--in-unit=cm", "x", "units.fcl"});
+      success(r);
+      CHECK(r.out == "8.12\n");
+    }
+    {
+      auto const r = run_get({"--in-unit=MeV", "energy", "units.fcl"});
+      success(r);
+      CHECK(r.out == "0.5\n");
+    }
+    {
+      auto const r = run_get({"--in-unit=GeV", "energy", "units.fcl"});
+      success(r);
+      CHECK(r.out == "0.0005\n");
+    }
+    {
+      auto const r = run_get({"--in-unit=mV/ADC", "gain", "units.fcl"});
+      success(r);
+      CHECK(r.out == "0.25\n");
+    }
+    {
+      auto const r = run_get({"--in-unit=1/nb", "lumi", "units.fcl"});
+      success(r);
+      CHECK(r.out == "100000000\n");
+    }
+    {
+      auto const r = run_get({"--in-unit=fb^-1", "lumi", "units.fcl"});
+      success(r);
+      CHECK(r.out == "100\n");
+    }
+    {
+      auto const r = run_get({"--in-unit=cm^2", "area", "units.fcl"});
+      success(r);
+      CHECK(r.out == "0.1\n");
+    }
+    {
+      auto const r = run_get({"--in-unit=pb", "sigma", "units.fcl"});
+      success(r);
+      CHECK(r.out == "6500\n");
+    }
+    {
+      auto const r = run_get({"--in-unit=mm", "nested.pitch", "units.fcl"});
+      success(r);
+      CHECK(r.out == "5.4\n");
+    }
+    {
+      auto const r = run_get({"--in-unit=cm", "zero_bare", "units.fcl"});
+      success(r);
+      CHECK(r.out == "0\n");
+    }
+    {
+      auto const r = run_get({"--in-unit=cm", "zero_len", "units.fcl"});
+      success(r);
+      CHECK(r.out == "0\n");
+    }
+
+    // Homogeneous quantity sequence and indexed element.
+    {
+      auto const r = run_get({"--in-unit=cm", "lengths", "units.fcl"});
+      success(r);
+      CHECK(r.out == "1\n2.5\n2.54\n0\n");
+    }
+    {
+      auto const r = run_get({"--in-unit=cm", "empty_seq", "units.fcl"});
+      success(r);
+      CHECK(r.out.empty());
+    }
+    {
+      auto const r = run_get({"--in-unit=cm", "lengths[2]", "units.fcl"});
+      success(r);
+      CHECK(r.out == "2.54\n");
+    }
+
+    // Incompatible dimensions and specialized kind separation.
+    {
+      auto const r = run_get({"--in-unit=ns", "x", "units.fcl"});
+      exited(r, 1);
+      CHECK(r.out.empty());
+      contains(r.err, "Incompatible dimensions");
+    }
+    {
+      auto const r = run_get({"--in-unit=ns", "zero_len", "units.fcl"});
+      exited(r, 1);
+      CHECK(r.out.empty());
+      contains(r.err, "Incompatible dimensions");
+    }
+    {
+      auto const r = run_get({"--in-unit=nb", "area", "units.fcl"});
+      exited(r, 1);
+      CHECK(r.out.empty());
+      contains(r.err, "Incompatible dimensions");
+    }
+    {
+      auto const r = run_get({"--in-unit=mm^2", "sigma", "units.fcl"});
+      exited(r, 1);
+      CHECK(r.out.empty());
+      contains(r.err, "Incompatible dimensions");
+    }
+
+    // Missing units on bare non-zero number, mixed sequences, and tables.
+    {
+      auto const r = run_get({"--in-unit=cm", "bare_num", "units.fcl"});
+      exited(r, 1);
+      CHECK(r.out.empty());
+      contains(r.err, "expected quantity value");
+    }
+    {
+      auto const r = run_get({"--in-unit=cm", "mixed_dim", "units.fcl"});
+      exited(r, 1);
+      CHECK(r.out.empty());
+      contains(r.err, "Incompatible dimensions");
+    }
+    {
+      auto const r = run_get({"--in-unit=cm", "mixed_bare", "units.fcl"});
+      exited(r, 1);
+      CHECK(r.out.empty());
+      contains(r.err, "expected quantity value");
+    }
+    {
+      auto const r = run_get({"--in-unit=cm", "nested", "units.fcl"});
+      exited(r, 1);
+      CHECK(r.out.empty());
+      contains(r.err, "table");
+    }
+
+    // Reject --atom-as=double and --sequence-of=double on unit-bearing
+    // quantities.
+    {
+      auto const r = run_get({"--atom-as=double", "x", "units.fcl"});
+      exited(r, 1);
+      CHECK(r.out.empty());
+      contains(r.err, "quantity");
+    }
+    {
+      auto const r = run_get({"--sequence-of=double", "lengths", "units.fcl"});
+      exited(r, 1);
+      CHECK(r.out.empty());
+      contains(r.err, "quantity");
+    }
+
+    // Unknown target unit and dimensionless target unit.
+    {
+      auto const r = run_get({"--in-unit=qs", "x", "units.fcl"});
+      exited(r, 1);
+      CHECK(r.out.empty());
+      contains(r.err, "Unknown unit 'qs'");
+    }
+    {
+      auto const r = run_get({"--in-unit=1", "x", "units.fcl"});
+      exited(r, 1);
+      CHECK(r.out.empty());
+      contains(r.err, "dimensionless");
+    }
+
+    // Mutually exclusive query flags with --in-unit.
+    {
+      auto const r =
+        run_get({"--in-unit=cm", "--atom-as=double", "x", "units.fcl"});
+      exited(r, 1);
+      CHECK(r.out.empty());
+      contains(r.err, "mutually exclusive");
+    }
+    {
+      auto const r = run_get({"--in-unit=cm", "--names-in", "x", "units.fcl"});
+      exited(r, 1);
+      CHECK(r.out.empty());
+      contains(r.err, "mutually exclusive");
+    }
+    {
+      auto const r = run_get(
+        {"--in-unit=cm", "--sequence-of=double", "lengths", "units.fcl"});
+      exited(r, 1);
+      CHECK(r.out.empty());
+      contains(r.err, "mutually exclusive");
+    }
+  }
+
+  // fhicl-get missing catalog and unit-flag mutual exclusion checks.
+  {
+    auto const r = f.run("FHICL_GET_EXEC", {"--in-unit=cm", "x", "units.fcl"});
+    exited(r, 1);
+    CHECK(r.out.empty());
+    contains(r.err, "no unit catalog is active");
+  }
+  {
+    auto const r = f.run("FHICL_CLI_WRAPPER_EXEC",
+                         {"get-mev",
+                          "--units-file",
+                          mev_units_path,
+                          "--in-unit=cm",
+                          "x",
+                          "units.fcl"});
+    exited(r, 1);
+    CHECK(r.out.empty());
+    contains(r.err, "statically preloaded");
+  }
+#ifdef FHICL4_TEST_HAS_UNIT_PLUGINS
+  {
+    auto const r = f.run("FHICL_GET_EXEC",
+                         {"--units-plugin",
+                          mev_plugin,
+                          "--units-file",
+                          mev_units_path,
+                          "--in-unit=cm",
+                          "x",
+                          "units.fcl"});
+    exited(r, 1);
+    CHECK(r.out.empty());
+    contains(r.err, "Cannot specify both '--units-plugin' and '--units-file'");
+  }
+  {
+    auto const r = f.run("FHICL_CLI_WRAPPER_EXEC",
+                         {"get-mev",
+                          "--units-plugin",
+                          mev_plugin,
+                          "--in-unit=cm",
+                          "x",
+                          "units.fcl"});
+    exited(r, 1);
+    CHECK(r.out.empty());
+    contains(r.err, "statically preloaded");
+  }
+#endif
 }

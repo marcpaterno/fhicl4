@@ -4,11 +4,13 @@ include(InstallHeaders)
 include(InstallSource)
 
 cet_make_library(SOURCE
+    detail/unit_loader.cc
     fhicl_dump_main.cc
     fhicl_get_main.cc
   LIBRARIES PRIVATE
     fhiclcpp4::fhiclcpp4
     Boost::program_options
+    ${CMAKE_DL_LIBS}
 )
 
 cet_make_exec(NAME fhicl-dump

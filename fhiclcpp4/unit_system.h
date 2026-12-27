@@ -61,6 +61,9 @@ namespace fhicl4 {
     std::vector<dimension_term> terms_;
   };
 
+  dimension_vec operator*(dimension_vec const& a, dimension_vec const& b);
+  dimension_vec operator/(dimension_vec const& a, dimension_vec const& b);
+
   struct scaled_number {
     double factor{0.0};
     int exp10{0};
@@ -78,6 +81,11 @@ namespace fhicl4 {
     friend scaled_number operator+(scaled_number a, scaled_number b);
     friend scaled_number operator-(scaled_number a, scaled_number b);
   };
+
+  scaled_number operator*(scaled_number a, scaled_number b);
+  scaled_number operator/(scaled_number a, scaled_number b);
+  scaled_number operator+(scaled_number a, scaled_number b);
+  scaled_number operator-(scaled_number a, scaled_number b);
 
   struct unit_def {
     scaled_number scale;
@@ -154,6 +162,10 @@ namespace fhicl4 {
     std::string format_quantity(scaled_number mag,
                                 dimension_vec const& d) const;
     quantity_value make_quantity(scaled_number mag, dimension_vec dim) const;
+
+    std::string to_declarative_text() const;
+    static unit_system from_declarative_text(std::string_view text);
+    void verify_matches(unit_system const& other) const;
 
   private:
     struct resolved_display {

@@ -1,78 +1,19 @@
 #include "fhiclcpp4/unit_system.h"
 
 #include "fhiclcpp4/exception.h"
+#include "fhiclcpp4/test/test_unit_catalog.h"
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <cmath>
 #include <limits>
+#include <string>
 
 using namespace fhicl4;
-
-namespace {
-
-  dimension_vec
-  energy_dim()
-  {
-    return dimension_vec{{{"g", 1}, {"m", 2}, {"s", -2}}};
-  }
-
-  dimension_vec
-  voltage_dim()
-  {
-    return dimension_vec{{{"g", 1}, {"m", 2}, {"s", -3}, {"A", -1}}};
-  }
-
-  dimension_vec
-  cross_section_dim()
-  {
-    return dimension_vec::base("kind_cross_section");
-  }
-
-  unit_system
-  make_hep_catalog(bool prefer_gev = false)
-  {
-    unit_system sys;
-    // Base display units
-    sys.register_base_dimension("m", "mm", {1.0, -3});
-    sys.register_base_dimension("s", "ns", {1.0, -9});
-    sys.register_base_dimension("g", "g", {1.0, 0});
-    sys.register_base_dimension("A", "A", {1.0, 0});
-    sys.register_base_dimension("ADC", "ADC", {1.0, 0});
-    sys.register_base_dimension("kind_cross_section", "nb", {1.0, -37});
-
-    // Preferred canonical display units
-    sys.register_preferred_unit("mm", {1.0, -3}, dimension_vec::base("m"));
-    sys.register_preferred_unit("ns", {1.0, -9}, dimension_vec::base("s"));
-    sys.register_preferred_unit("nb", {1.0, -37}, cross_section_dim());
-    sys.register_preferred_unit("V", {1.0, 3}, voltage_dim());
-    if (prefer_gev) {
-      sys.register_preferred_unit("GeV", {1.602176634, -7}, energy_dim());
-    } else {
-      sys.register_preferred_unit("MeV", {1.602176634, -10}, energy_dim());
-    }
-
-    // Explicit allowlisted unit symbols (no automatic SI prefix synthesis)
-    sys.register_unit("m", {1.0, 0}, dimension_vec::base("m"));
-    sys.register_unit("cm", {1.0, -2}, dimension_vec::base("m"));
-    sys.register_unit("mm", {1.0, -3}, dimension_vec::base("m"));
-    sys.register_unit("in", {2.54, -2}, dimension_vec::base("m"));
-    sys.register_unit("s", {1.0, 0}, dimension_vec::base("s"));
-    sys.register_unit("ns", {1.0, -9}, dimension_vec::base("s"));
-    sys.register_unit("eV", {1.602176634, -16}, energy_dim());
-    sys.register_unit("keV", {1.602176634, -13}, energy_dim());
-    sys.register_unit("MeV", {1.602176634, -10}, energy_dim());
-    sys.register_unit("GeV", {1.602176634, -7}, energy_dim());
-    sys.register_unit("nb", {1.0, -37}, cross_section_dim());
-    sys.register_unit("pb", {1.0, -40}, cross_section_dim());
-    sys.register_unit("fb", {1.0, -43}, cross_section_dim());
-    sys.register_unit("V", {1.0, 3}, voltage_dim());
-    sys.register_unit("mV", {1.0, 0}, voltage_dim());
-    sys.register_unit("ADC", {1.0, 0}, dimension_vec::base("ADC"));
-    return sys;
-  }
-
-} // namespace
+using fhicl4_test::cross_section_dim;
+using fhicl4_test::energy_dim;
+using fhicl4_test::make_hep_catalog;
+using fhicl4_test::voltage_dim;
 
 TEST_CASE("dimension_vec normalizes, multiplies, divides, and exponentiates")
 {
@@ -258,4 +199,131 @@ TEST_CASE("Two-tier canonical formatting handles preferred, inverse, mixed "
   // Dimensionless formatting.
   CHECK(mev_sys.format_dimension(dimension_vec{}) == "1");
   CHECK(mev_sys.format_quantity({-0.0, 0}, dimension_vec{}) == "0");
+}
+
+TEST_CASE("Declarative text round-trips unit_system losslessly and "
+          "verify_matches detects catalog drift")
+{
+  auto const mev_sys = make_hep_catalog(false);
+  auto const gev_sys = make_hep_catalog(true);
+
+  std::string const text = mev_sys.to_declarative_text();
+  CHECK(text.find("BASE m mm 1 -3\n") != std::string::npos);
+  CHECK(text.find("PREFERRED MeV 1.602176634 -10 g*m^2*s^-2\n") !=
+        std::string::npos);
+  CHECK(text.find("UNIT in 2.54 -2 m\n") != std::string::npos);
+
+  unit_system const round_tripped = unit_system::from_declarative_text(text);
+  CHECK_NOTHROW(mev_sys.verify_matches(round_tripped));
+  CHECK_NOTHROW(round_tripped.verify_matches(mev_sys));
+  CHECK(round_tripped.to_declarative_text() == text);
+
+  // Empty catalog round-trips cleanly.
+  unit_system const empty_sys;
+  unit_system const empty_rt =
+    unit_system::from_declarative_text(empty_sys.to_declarative_text());
+  CHECK(empty_rt.empty());
+  CHECK_NOTHROW(empty_sys.verify_matches(empty_rt));
+
+  // Dimensionless unit and full-precision double factor round-trip losslessly.
+  unit_system custom;
+  custom.register_base_dimension("m", "mm", {1.0, -3});
+  custom.register_unit("rad", {1.0, 0}, dimension_vec{});
+  custom.register_unit(
+    "deg", {3.14159265358979323846 / 180.0, 0}, dimension_vec{});
+  custom.register_unit("third_m", {1.0 / 3.0, 0}, dimension_vec::base("m"));
+  auto const custom_rt =
+    unit_system::from_declarative_text(custom.to_declarative_text());
+  CHECK_NOTHROW(custom.verify_matches(custom_rt));
+  REQUIRE(custom_rt.lookup("third_m").has_value());
+  CHECK(custom_rt.lookup("third_m")->scale.factor == (1.0 / 3.0));
+  REQUIRE(custom_rt.lookup("rad").has_value());
+  CHECK(custom_rt.lookup("rad")->dim.empty());
+
+  // Comments, blank lines, CRLF, and division syntax in dim_expr are accepted.
+  unit_system const parsed_handwritten =
+    unit_system::from_declarative_text("# comment line\r\n"
+                                       "\r\n"
+                                       "BASE m mm 1 -3 # inline comment\r\n"
+                                       "PREFERRED m/s 1 0 m/s\r\n"
+                                       "UNIT inv_s 1 0 1/s\r\n"
+                                       "UNIT acc 1 0 m/(s*s)\r\n"
+                                       "UNIT pct 1 -2 1\r\n");
+  REQUIRE(parsed_handwritten.lookup("inv_s").has_value());
+  CHECK(parsed_handwritten.lookup("inv_s")->dim ==
+        dimension_vec::base("s", -1));
+  REQUIRE(parsed_handwritten.lookup("acc").has_value());
+  CHECK(parsed_handwritten.lookup("acc")->dim ==
+        (dimension_vec::base("m") / dimension_vec::base("s", 2)));
+  REQUIRE(parsed_handwritten.lookup("pct").has_value());
+  CHECK(parsed_handwritten.lookup("pct")->dim.empty());
+
+  // verify_matches rejects preferred unit drift (MeV vs GeV).
+  try {
+    mev_sys.verify_matches(gev_sys);
+    FAIL("expected verify_matches to throw on MeV vs GeV drift");
+  }
+  catch (fhicl4::exception const& e) {
+    std::string const msg = e.what();
+    CHECK(msg.find("MeV") != std::string::npos);
+    CHECK(msg.find("GeV") != std::string::npos);
+  }
+
+  // verify_matches rejects missing unit, extra unit, scale drift, dim drift,
+  // and base display unit drift.
+  auto extra_unit = mev_sys;
+  extra_unit.register_unit("km", {1.0, 3}, dimension_vec::base("m"));
+  CHECK_THROWS_AS(mev_sys.verify_matches(extra_unit), fhicl4::exception);
+  CHECK_THROWS_AS(extra_unit.verify_matches(mev_sys), fhicl4::exception);
+
+  unit_system scale_drift;
+  scale_drift.register_unit(
+    "mm", {1.000000000000001, -3}, dimension_vec::base("m"));
+  unit_system scale_ref;
+  scale_ref.register_unit("mm", {1.0, -3}, dimension_vec::base("m"));
+  CHECK_THROWS_AS(scale_ref.verify_matches(scale_drift), fhicl4::exception);
+
+  // Equivalent exact base-10 scale representation matches.
+  unit_system scale_equiv;
+  scale_equiv.register_unit("mm", {0.001, 0}, dimension_vec::base("m"));
+  CHECK_NOTHROW(scale_ref.verify_matches(scale_equiv));
+
+  // Unserializable symbols or dimension base IDs are rejected on emit.
+  unit_system bad_hash;
+  bad_hash.register_unit("u#1", {1.0, 0}, dimension_vec::base("m"));
+  CHECK_THROWS_AS(bad_hash.to_declarative_text(), fhicl4::exception);
+
+  unit_system bad_dim_id;
+  bad_dim_id.register_unit("u1", {1.0, 0}, dimension_vec::base("m*s"));
+  CHECK_THROWS_AS(bad_dim_id.to_declarative_text(), fhicl4::exception);
+
+  unit_system dim_drift;
+  dim_drift.register_unit("mm", {1.0, -3}, dimension_vec::base("s"));
+  CHECK_THROWS_AS(scale_ref.verify_matches(dim_drift), fhicl4::exception);
+
+  unit_system base_ref;
+  base_ref.register_base_dimension("m", "mm", {1.0, -3});
+  unit_system base_drift;
+  base_drift.register_base_dimension("m", "cm", {1.0, -2});
+  CHECK_THROWS_AS(base_ref.verify_matches(base_drift), fhicl4::exception);
+
+  // Malformed declarative text throws fhicl4::exception with line info.
+  CHECK_THROWS_AS(unit_system::from_declarative_text("BOGUS a b 1 0\n"),
+                  fhicl4::exception);
+  CHECK_THROWS_AS(unit_system::from_declarative_text("UNIT mm 1 -3\n"),
+                  fhicl4::exception);
+  CHECK_THROWS_AS(
+    unit_system::from_declarative_text("UNIT mm notanumber 0 m\n"),
+    fhicl4::exception);
+  CHECK_THROWS_AS(unit_system::from_declarative_text("UNIT mm 1 1.5 m\n"),
+                  fhicl4::exception);
+  CHECK_THROWS_AS(unit_system::from_declarative_text("UNIT mm -1 0 m\n"),
+                  fhicl4::exception);
+  CHECK_THROWS_AS(unit_system::from_declarative_text("UNIT mm 1 0 m^\n"),
+                  fhicl4::exception);
+  CHECK_THROWS_AS(unit_system::from_declarative_text("UNIT mm 1 0 (m\n"),
+                  fhicl4::exception);
+  CHECK_THROWS_AS(
+    unit_system::from_declarative_text("BASE m mm 1 -3\nBASE m cm 1 -2\n"),
+    fhicl4::exception);
 }
