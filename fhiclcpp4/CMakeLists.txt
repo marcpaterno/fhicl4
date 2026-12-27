@@ -83,6 +83,10 @@ install_source(SUBDIRS detail)
 
 add_subdirectory(types)
 
+if(FHICL4_ENABLE_MP_UNITS)
+  add_subdirectory(mp_units)
+endif()
+
 if (BUILD_TESTING)
   add_subdirectory(test)
 endif()

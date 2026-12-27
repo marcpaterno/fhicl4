@@ -1,4 +1,29 @@
 @PACKAGE_INIT@
 
+set(_fhiclcpp4_saved_find_components "${fhicl4_FIND_COMPONENTS}")
+set(fhicl4_FIND_COMPONENTS "")
+foreach(_fhiclcpp4_comp IN LISTS fhiclcpp4_FIND_COMPONENTS)
+  set(_fhiclcpp4_saved_req_${_fhiclcpp4_comp} "${fhicl4_FIND_REQUIRED_${_fhiclcpp4_comp}}")
+  set(fhicl4_FIND_REQUIRED_${_fhiclcpp4_comp} "${fhiclcpp4_FIND_REQUIRED_${_fhiclcpp4_comp}}")
+  if(EXISTS "@PACKAGE_fhicl4_CONFIG_DIR@/fhicl4Targets_${_fhiclcpp4_comp}.cmake")
+    list(APPEND fhicl4_FIND_COMPONENTS "${_fhiclcpp4_comp}")
+  else()
+    set(fhiclcpp4_${_fhiclcpp4_comp}_FOUND FALSE)
+  endif()
+endforeach()
+
 include("@PACKAGE_fhicl4_CONFIG_DIR@/fhicl4Config.cmake")
+
+foreach(_fhiclcpp4_comp IN LISTS fhiclcpp4_FIND_COMPONENTS)
+  if(DEFINED fhicl4_${_fhiclcpp4_comp}_FOUND)
+    set(fhiclcpp4_${_fhiclcpp4_comp}_FOUND "${fhicl4_${_fhiclcpp4_comp}_FOUND}")
+  endif()
+  set(fhicl4_FIND_REQUIRED_${_fhiclcpp4_comp} "${_fhiclcpp4_saved_req_${_fhiclcpp4_comp}}")
+  unset(_fhiclcpp4_saved_req_${_fhiclcpp4_comp})
+endforeach()
+
+set(fhicl4_FIND_COMPONENTS "${_fhiclcpp4_saved_find_components}")
+unset(_fhiclcpp4_saved_find_components)
+unset(_fhiclcpp4_comp)
+
 check_required_components(fhiclcpp4)

@@ -14,6 +14,8 @@ include(CTest)
 
 # Installed dependencies may live outside the system loader's search path.
 option(CMAKE_INSTALL_RPATH_USE_LINK_PATH "Include dependency library directories in the install RPATH" ON)
+option(FHICL4_ENABLE_MP_UNITS "Enable optional fhiclcpp4::mp_units header-only integration target" OFF)
+option(FHICL4_MP_UNITS_STD_FORMAT "Use C++23 <format> (ON, MP_UNITS_API_STD_FORMAT=1) instead of fmt (OFF, MP_UNITS_API_STD_FORMAT=0) for fhiclcpp4::mp_units" ON)
 
 include(CetCMakeEnv)
 include(SetCompilerFlags)
@@ -32,6 +34,17 @@ cet_report_compiler_flags(REPORT_THRESHOLD VERBOSE)
 
 find_package(Boost CONFIG REQUIRED COMPONENTS headers program_options EXPORT)
 
+if(FHICL4_ENABLE_MP_UNITS)
+  find_package(mp-units 2.5.0 CONFIG REQUIRED)
+  include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/mp-units-validate.cmake")
+  fhicl4_validate_mp_units("${FHICL4_MP_UNITS_STD_FORMAT}")
+  if(FHICL4_MP_UNITS_STD_FORMAT)
+    set(FHICL4_MP_UNITS_STD_FORMAT_BOOL "ON")
+  else()
+    set(FHICL4_MP_UNITS_STD_FORMAT_BOOL "OFF")
+  endif()
+endif()
+
 if(APPLE)
   set(fhicl4_loader_origin "@loader_path")
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
@@ -47,7 +60,38 @@ add_subdirectory(fhiclcpp4)
 add_subdirectory(tools)
 
 # packaging utility
-cet_cmake_config(CONFIG_POST_DEPS "${CMAKE_CURRENT_SOURCE_DIR}/cmake/xxhash-dependency.cmake")
+set(fhicl4_CONFIG_POST_DEPS "${CMAKE_CURRENT_SOURCE_DIR}/cmake/xxhash-dependency.cmake")
+set(fhicl4_CONFIG_POST_TARGETS "")
+if(FHICL4_ENABLE_MP_UNITS)
+  configure_file(
+    "${CMAKE_CURRENT_SOURCE_DIR}/cmake/mp-units-deps.cmake.in"
+    "${CMAKE_CURRENT_BINARY_DIR}/genConfig/mp-units-deps.cmake"
+    @ONLY
+  )
+  configure_file(
+    "${CMAKE_CURRENT_SOURCE_DIR}/cmake/mp-units-config.cmake.in"
+    "${CMAKE_CURRENT_BINARY_DIR}/genConfig/mp-units-config.cmake"
+    @ONLY
+  )
+  configure_file(
+    "${CMAKE_CURRENT_SOURCE_DIR}/cmake/mp-units-validate.cmake"
+    "${CMAKE_CURRENT_BINARY_DIR}/mp-units-validate.cmake"
+    COPYONLY
+  )
+  export(EXPORT fhicl4_mp_units
+    FILE "${CMAKE_CURRENT_BINARY_DIR}/fhicl4Targets_mp_units.cmake"
+    NAMESPACE fhiclcpp4::
+  )
+  list(APPEND fhicl4_CONFIG_POST_DEPS
+    "${CMAKE_CURRENT_BINARY_DIR}/genConfig/mp-units-deps.cmake")
+  set(fhicl4_CONFIG_POST_TARGETS
+    CONFIG_POST_TARGETS "${CMAKE_CURRENT_BINARY_DIR}/genConfig/mp-units-config.cmake")
+endif()
+
+cet_cmake_config(
+  CONFIG_POST_DEPS ${fhicl4_CONFIG_POST_DEPS}
+  ${fhicl4_CONFIG_POST_TARGETS}
+)
 
 include(CMakePackageConfigHelpers)
 function(configure_fhiclcpp4_install_package)
@@ -61,6 +105,17 @@ function(configure_fhiclcpp4_install_package)
   endif()
   set(fhicl4_CONFIG_DIR "${config_root}/fhicl4/cmake")
   set(fhiclcpp4_CONFIG_DIR "${config_root}/fhiclcpp4/cmake")
+  if(FHICL4_ENABLE_MP_UNITS)
+    install(EXPORT fhicl4_mp_units
+      DESTINATION "${fhicl4_CONFIG_DIR}"
+      FILE fhicl4Targets_mp_units.cmake
+      NAMESPACE fhiclcpp4::
+    )
+    install(FILES
+      "${CMAKE_CURRENT_SOURCE_DIR}/cmake/mp-units-validate.cmake"
+      DESTINATION "${fhicl4_CONFIG_DIR}"
+    )
+  endif()
   configure_package_config_file(
     fhiclcpp4Config.cmake.in
     ${CMAKE_CURRENT_BINARY_DIR}/genConfig/fhiclcpp4Config.cmake
