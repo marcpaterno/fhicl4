@@ -5,7 +5,7 @@
 // ======================================================================
 
 #include "fhicl4/ParameterSet.h"
-#include "fhicl4/intermediate_table.h"
+#include "fhicl4/intermediate_table.h" // IWYU pragma: keep
 #include "fhicl4/lookup_policy.h"
 #include "fhicl4/parse.h"
 

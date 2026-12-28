@@ -2,7 +2,6 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "fhicl4/ParameterSet.h"
-#include "fhicl4/types/Atom.h"
 #include "fhicl4/types/Name.h"
 #include "fhicl4/types/Sequence.h"
 #include "fhicl4/types/Table.h"

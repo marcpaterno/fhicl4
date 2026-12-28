@@ -331,7 +331,6 @@ namespace fhicl4 {
 }
 
 #include "fhicl4/detail/printing_helpers.h"
-#include "fhicl4/type_traits.h"
 #include "fhicl4/types/detail/TableMemberRegistry.h"
 #include "fhicl4/types/detail/ostream_helpers.h"
 #include "fhicl4/types/detail/type_traits_error_msgs.h"
