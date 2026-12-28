@@ -1,0 +1,144 @@
+---
+# Clang-tidy configuration for fhicl4 project
+# Enforces C++ Core Guidelines and modern C++23 best practices
+# Modeled on Framework-R-D/phlex .clang-tidy; see doc/clang-tidy.md for
+# documented differences and justifications.
+
+Checks:
+  - '-*'
+  - 'bugprone-*'
+  - '-bugprone-easily-swappable-parameters'
+  - '-bugprone-exception-escape'
+  - 'cert-*'
+  - 'clang-analyzer-*'
+  - 'concurrency-*'
+  - 'cppcoreguidelines-*'
+  - '-cppcoreguidelines-avoid-magic-numbers'
+  - '-cppcoreguidelines-avoid-c-arrays'
+  - '-cppcoreguidelines-pro-bounds-array-to-pointer-decay'
+  - '-cppcoreguidelines-pro-bounds-avoid-unchecked-container-access'
+  - '-cppcoreguidelines-pro-bounds-pointer-arithmetic'
+  - '-cppcoreguidelines-macro-usage'
+  - '-cppcoreguidelines-non-private-member-variables-in-classes'
+  - '-llvm-header-guard' # Use scripts/fix_header_guards.py instead
+  - 'misc-*'
+  - '-misc-non-private-member-variables-in-classes'
+  - '-misc-no-recursion'
+  - 'modernize-*'
+  - '-modernize-use-trailing-return-type'
+  - '-modernize-use-nodiscard'
+  - 'performance-*'
+  - 'portability-*'
+  - '-portability-template-virtual-member-function'
+  - 'readability-*'
+  - '-readability-function-cognitive-complexity'
+  - '-readability-identifier-length'
+  - '-readability-implicit-bool-conversion'
+  - '-readability-magic-numbers'
+  - '-readability-named-parameter'
+  - '-readability-uppercase-literal-suffix'
+
+WarningsAsErrors: ''
+
+HeaderFilterRegex: '.*/(fhiclcpp4|tools)/.*\.h$'
+# Bison generates fhicl_parser.tab.h inside <build>/.../fhiclcpp4/.
+ExcludeHeaderFilterRegex: '.*\.tab\.h$'
+
+CheckOptions:
+  # Allow calls to optional::value() without guards
+  - key: bugprone-unchecked-optional-access.IgnoreValueCalls
+    value: 'true'
+
+  # Naming conventions: phlex lower_case baseline, plus IgnoredRegexp
+  # exemptions for fhicl4 CamelCase types, UPPER_CASE enum constants, and
+  # preserved public camelBack member functions.
+  - key: readability-identifier-naming.NamespaceCase
+    value: lower_case
+  - key: readability-identifier-naming.ClassCase
+    value: lower_case
+  - key: readability-identifier-naming.ClassIgnoredRegexp
+    value: '^[A-Z][A-Za-z0-9]*$'
+  - key: readability-identifier-naming.StructCase
+    value: lower_case
+  - key: readability-identifier-naming.StructIgnoredRegexp
+    value: '^[A-Z][A-Za-z0-9]*$'
+  - key: readability-identifier-naming.EnumCase
+    value: lower_case
+  - key: readability-identifier-naming.EnumIgnoredRegexp
+    value: '^[A-Z][A-Za-z0-9]*$'
+  - key: readability-identifier-naming.FunctionCase
+    value: lower_case
+  - key: readability-identifier-naming.FunctionIgnoredRegexp
+    value: '^(hasValue|hasEmpty|categoryCode|returnCode|codeToString|putEmptySequence|putEmptyTable|putNil|get_PSet)$'
+  - key: readability-identifier-naming.VariableCase
+    value: lower_case
+  - key: readability-identifier-naming.ParameterCase
+    value: lower_case
+  - key: readability-identifier-naming.MacroDefinitionCase
+    value: UPPER_CASE
+  - key: readability-identifier-naming.MemberCase
+    value: lower_case
+  - key: readability-identifier-naming.ConstantMemberSuffix
+    value: '_'
+  - key: readability-identifier-naming.PrivateMemberSuffix
+    value: '_'
+  - key: readability-identifier-naming.ProtectedMemberSuffix
+    value: '_'
+  - key: readability-identifier-naming.ConstantCase
+    value: lower_case
+  - key: readability-identifier-naming.EnumConstantCase
+    value: lower_case
+  - key: readability-identifier-naming.EnumConstantIgnoredRegexp
+    value: '^[A-Z][A-Z0-9_]*$'
+  - key: readability-identifier-naming.GlobalConstantCase
+    value: lower_case
+  - key: readability-identifier-naming.StaticConstantCase
+    value: lower_case
+  - key: readability-identifier-naming.TypeAliasCase
+    value: lower_case
+  - key: readability-identifier-naming.TypeAliasIgnoredRegexp
+    value: '^[A-Z][A-Za-z0-9]*(_t)?$'
+  - key: readability-identifier-naming.TypedefCase
+    value: lower_case
+  - key: readability-identifier-naming.TemplateParameterCase
+    value: CamelCase
+
+  # Core Guidelines settings
+  - key: cppcoreguidelines-special-member-functions.AllowSoleDefaultDtor
+    value: '1'
+  - key: cppcoreguidelines-special-member-functions.AllowMissingMoveFunctions
+    value: '0'
+  - key: cppcoreguidelines-avoid-do-while.IgnoreMacros
+    value: 'true'
+
+  # Readability settings
+  - key: readability-function-size.LineThreshold
+    value: '100'
+  - key: readability-function-size.StatementThreshold
+    value: '50'
+  - key: readability-function-size.BranchThreshold
+    value: '10'
+
+  # Performance settings
+  - key: performance-move-const-arg.CheckTriviallyCopyableMove
+    value: '1'
+
+  # Modernize settings
+  - key: modernize-use-override.AllowOverrideAndFinal
+    value: '0'
+  - key: modernize-use-override.OverrideSpelling
+    value: 'override'
+  - key: modernize-use-override.FinalSpelling
+    value: 'final'
+
+  # Misc settings
+  - key: misc-include-cleaner.IgnoreHeaders
+    value: >-
+      __[^/]+/.*;
+      bits/.*;
+      boost/program_options/.*;
+      boost/algorithm/string/.*
+  - key: misc-non-private-member-variables-in-classes.IgnoreClassesWithAllMemberVariablesBeingPublic
+    value: '1'
+  - key: misc-override-with-different-visibility.DisallowedVisibilityChange
+    value: widening
