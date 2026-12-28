@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_test_types_CondConfig_h
-#define fhiclcpp4_test_types_CondConfig_h
+#ifndef FHICLCPP4_TEST_TYPES_CONDCONFIG_H
+#define FHICLCPP4_TEST_TYPES_CONDCONFIG_H
 
 #include "fhiclcpp4/types/Atom.h"
 #include "fhiclcpp4/types/OptionalAtom.h"
@@ -72,7 +72,7 @@ namespace fhicl4 {
   };
 }
 
-#endif /* fhiclcpp4_test_types_CondConfig_h */
+#endif // FHICLCPP4_TEST_TYPES_CONDCONFIG_H
 
 // Local variables:
 // mode: c++

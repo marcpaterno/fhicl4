@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_test_mp_units_test_mp_units_kinds_h
-#define fhiclcpp4_test_mp_units_test_mp_units_kinds_h
+#ifndef FHICLCPP4_TEST_MP_UNITS_TEST_MP_UNITS_KINDS_H
+#define FHICLCPP4_TEST_MP_UNITS_TEST_MP_UNITS_KINDS_H
 
 // ======================================================================
 //
@@ -51,7 +51,7 @@ namespace fhicl4_mp_test {
 
 } // namespace fhicl4_mp_test
 
-#endif /* fhiclcpp4_test_mp_units_test_mp_units_kinds_h */
+#endif // FHICLCPP4_TEST_MP_UNITS_TEST_MP_UNITS_KINDS_H
 
 // Local Variables:
 // mode: c++

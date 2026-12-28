@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_detail_encode_extended_value_h
-#define fhiclcpp4_detail_encode_extended_value_h
+#ifndef FHICLCPP4_DETAIL_ENCODE_EXTENDED_VALUE_H
+#define FHICLCPP4_DETAIL_ENCODE_EXTENDED_VALUE_H
 
 // ======================================================================
 //
@@ -14,7 +14,7 @@ namespace fhicl4::detail {
   std::any encode(extended_value const& xval);
 }
 
-#endif /* fhiclcpp4_detail_encode_extended_value_h */
+#endif // FHICLCPP4_DETAIL_ENCODE_EXTENDED_VALUE_H
 
 // Local Variables:
 // mode: c++

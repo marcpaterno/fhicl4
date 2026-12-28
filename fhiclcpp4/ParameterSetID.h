@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_ParameterSetID_h
-#define fhiclcpp4_ParameterSetID_h
+#ifndef FHICLCPP4_PARAMETERSETID_H
+#define FHICLCPP4_PARAMETERSETID_H
 
 // ======================================================================
 //
@@ -61,7 +61,7 @@ fhicl4::ParameterSetID::max_str_size() noexcept
 
 // ======================================================================
 
-#endif /* fhiclcpp4_ParameterSetID_h */
+#endif // FHICLCPP4_PARAMETERSETID_H
 
 // Local Variables:
 // mode: c++

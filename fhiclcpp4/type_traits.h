@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_type_traits_h
-#define fhiclcpp4_type_traits_h
+#ifndef FHICLCPP4_TYPE_TRAITS_H
+#define FHICLCPP4_TYPE_TRAITS_H
 // ======================================================================
 //
 // type traits
@@ -241,7 +241,7 @@ namespace fhicl4 {
 
 }
 
-#endif /* fhiclcpp4_type_traits_h */
+#endif // FHICLCPP4_TYPE_TRAITS_H
 
 // Local Variables:
 // mode: c++

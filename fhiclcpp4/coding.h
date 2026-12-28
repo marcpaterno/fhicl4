@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_coding_h
-#define fhiclcpp4_coding_h
+#ifndef FHICLCPP4_CODING_H
+#define FHICLCPP4_CODING_H
 
 // ======================================================================
 //
@@ -439,7 +439,7 @@ fhicl4::detail::decode(std::any const& a, T& result)
 
 // ======================================================================
 
-#endif /* fhiclcpp4_coding_h */
+#endif // FHICLCPP4_CODING_H
 
 // Local Variables:
 // mode: c++

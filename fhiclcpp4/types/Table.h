@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_types_Table_h
-#define fhiclcpp4_types_Table_h
+#ifndef FHICLCPP4_TYPES_TABLE_H
+#define FHICLCPP4_TYPES_TABLE_H
 
 #include "fhiclcpp4/ParameterSet.h"
 #include "fhiclcpp4/type_traits.h"
@@ -168,7 +168,7 @@ namespace fhicl4 {
 
 }
 
-#endif /* fhiclcpp4_types_Table_h */
+#endif // FHICLCPP4_TYPES_TABLE_H
 
 // Local variables:
 // mode: c++

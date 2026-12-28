@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_types_detail_TableMemberRegistry_h
-#define fhiclcpp4_types_detail_TableMemberRegistry_h
+#ifndef FHICLCPP4_TYPES_DETAIL_TABLEMEMBERREGISTRY_H
+#define FHICLCPP4_TYPES_DETAIL_TABLEMEMBERREGISTRY_H
 
 namespace fhicl4::detail {
   class ParameterBase;
@@ -12,4 +12,4 @@ namespace fhicl4::detail {
   };
 }
 
-#endif
+#endif // FHICLCPP4_TYPES_DETAIL_TABLEMEMBERREGISTRY_H

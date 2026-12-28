@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_ParameterSet_h
-#define fhiclcpp4_ParameterSet_h
+#ifndef FHICLCPP4_PARAMETERSET_H
+#define FHICLCPP4_PARAMETERSET_H
 
 // ======================================================================
 //
@@ -390,7 +390,7 @@ namespace fhicl4 {
 
 // ======================================================================
 
-#endif /* fhiclcpp4_ParameterSet_h */
+#endif // FHICLCPP4_PARAMETERSET_H
 
 // Local Variables:
 // mode: c++

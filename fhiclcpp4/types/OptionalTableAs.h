@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_types_OptionalTableAs_h
-#define fhiclcpp4_types_OptionalTableAs_h
+#ifndef FHICLCPP4_TYPES_OPTIONALTABLEAS_H
+#define FHICLCPP4_TYPES_OPTIONALTABLEAS_H
 
 #include "fhiclcpp4/detail/demangle.h"
 #include "fhiclcpp4/types/ConfigPredicate.h"
@@ -92,7 +92,7 @@ namespace fhicl4 {
   {}
 }
 
-#endif /* fhiclcpp4_types_OptionalTableAs_h */
+#endif // FHICLCPP4_TYPES_OPTIONALTABLEAS_H
 
 // Local variables:
 // mode: c++

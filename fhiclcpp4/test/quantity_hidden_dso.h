@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_test_quantity_hidden_dso_h
-#define fhiclcpp4_test_quantity_hidden_dso_h
+#ifndef FHICLCPP4_TEST_QUANTITY_HIDDEN_DSO_H
+#define FHICLCPP4_TEST_QUANTITY_HIDDEN_DSO_H
 
 #include "fhiclcpp4/ParameterSet.h"
 #include "fhiclcpp4/test/test_quantity_types.h"
@@ -28,4 +28,4 @@ namespace fhicl4_test {
 
 } // namespace fhicl4_test
 
-#endif /* fhiclcpp4_test_quantity_hidden_dso_h */
+#endif // FHICLCPP4_TEST_QUANTITY_HIDDEN_DSO_H

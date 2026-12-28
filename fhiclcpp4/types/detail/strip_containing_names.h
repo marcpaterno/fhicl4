@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_types_detail_strip_containing_names_h
-#define fhiclcpp4_types_detail_strip_containing_names_h
+#ifndef FHICLCPP4_TYPES_DETAIL_STRIP_CONTAINING_NAMES_H
+#define FHICLCPP4_TYPES_DETAIL_STRIP_CONTAINING_NAMES_H
 
 #include <string>
 
@@ -8,7 +8,7 @@ namespace fhicl4::detail {
   std::string strip_all_containing_names(std::string const& key);
 }
 
-#endif /* fhiclcpp4_types_detail_strip_containing_names_h */
+#endif // FHICLCPP4_TYPES_DETAIL_STRIP_CONTAINING_NAMES_H
 
 // Local variables:
 // mode: c++

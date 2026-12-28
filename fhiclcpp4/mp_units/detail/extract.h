@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_mp_units_detail_extract_h
-#define fhiclcpp4_mp_units_detail_extract_h
+#ifndef FHICLCPP4_MP_UNITS_DETAIL_EXTRACT_H
+#define FHICLCPP4_MP_UNITS_DETAIL_EXTRACT_H
 
 // ======================================================================
 //
@@ -287,7 +287,7 @@ namespace fhicl4::detail {
 
 } // namespace fhicl4::detail
 
-#endif /* fhiclcpp4_mp_units_detail_extract_h */
+#endif // FHICLCPP4_MP_UNITS_DETAIL_EXTRACT_H
 
 // Local Variables:
 // mode: c++

@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_Protection_h
-#define fhiclcpp4_Protection_h
+#ifndef FHICLCPP4_PROTECTION_H
+#define FHICLCPP4_PROTECTION_H
 
 #include <string>
 
@@ -9,7 +9,7 @@ namespace fhicl4 {
   std::string to_string(Protection p);
 }
 
-#endif /* fhiclcpp4_Protection_h */
+#endif // FHICLCPP4_PROTECTION_H
 
 // Local Variables:
 // mode: c++

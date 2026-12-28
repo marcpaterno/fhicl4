@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_detail_document_source_h
-#define fhiclcpp4_detail_document_source_h
+#ifndef FHICLCPP4_DETAIL_DOCUMENT_SOURCE_H
+#define FHICLCPP4_DETAIL_DOCUMENT_SOURCE_H
 
 #include <cstddef>
 #include <iosfwd>
@@ -75,4 +75,4 @@ namespace fhicl4::detail {
   };
 }
 
-#endif
+#endif // FHICLCPP4_DETAIL_DOCUMENT_SOURCE_H

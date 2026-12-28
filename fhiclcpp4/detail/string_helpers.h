@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_detail_string_helpers_h
-#define fhiclcpp4_detail_string_helpers_h
+#ifndef FHICLCPP4_DETAIL_STRING_HELPERS_H
+#define FHICLCPP4_DETAIL_STRING_HELPERS_H
 
 #include <regex>
 #include <string>
@@ -30,4 +30,4 @@ namespace fhicl4::detail {
   }
 }
 
-#endif
+#endif // FHICLCPP4_DETAIL_STRING_HELPERS_H

@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_DatabaseSupport_h
-#define fhiclcpp4_DatabaseSupport_h
+#ifndef FHICLCPP4_DATABASESUPPORT_H
+#define FHICLCPP4_DATABASESUPPORT_H
 
 #include <string>
 #include <vector>
@@ -25,7 +25,7 @@ namespace fhicl4 {
                        std::vector<std::string>& hashes);
 }
 
-#endif /* fhiclcpp4_DatabaseSupport_h */
+#endif // FHICLCPP4_DATABASESUPPORT_H
 
 // Local Variables:
 // mode: c++

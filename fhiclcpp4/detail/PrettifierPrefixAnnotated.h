@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_detail_PrettifierPrefixAnnotated_h
-#define fhiclcpp4_detail_PrettifierPrefixAnnotated_h
+#ifndef FHICLCPP4_DETAIL_PRETTIFIERPREFIXANNOTATED_H
+#define FHICLCPP4_DETAIL_PRETTIFIERPREFIXANNOTATED_H
 
 /*
   ======================================================================
@@ -179,7 +179,7 @@ namespace fhicl4::detail {
   };
 }
 
-#endif /* fhiclcpp4_detail_PrettifierPrefixAnnotated_h */
+#endif // FHICLCPP4_DETAIL_PRETTIFIERPREFIXANNOTATED_H
 
 // Local variables:
 // mode: c++

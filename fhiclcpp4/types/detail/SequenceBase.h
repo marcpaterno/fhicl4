@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_types_detail_SequenceBase_h
-#define fhiclcpp4_types_detail_SequenceBase_h
+#ifndef FHICLCPP4_TYPES_DETAIL_SEQUENCEBASE_H
+#define FHICLCPP4_TYPES_DETAIL_SEQUENCEBASE_H
 
 #include "fhiclcpp4/types/detail/PW_fwd.h"
 #include "fhiclcpp4/types/detail/ParameterBase.h"
@@ -67,7 +67,7 @@ namespace fhicl4::detail {
   };
 }
 
-#endif /* fhiclcpp4_types_detail_SequenceBase_h */
+#endif // FHICLCPP4_TYPES_DETAIL_SEQUENCEBASE_H
 
 // Local variables:
 // mode: c++

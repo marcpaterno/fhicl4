@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_types_TableAs_h
-#define fhiclcpp4_types_TableAs_h
+#ifndef FHICLCPP4_TYPES_TABLEAS_H
+#define FHICLCPP4_TYPES_TABLEAS_H
 
 // ====================================================================
 // The 'TableAs' class template allows the conversion of a
@@ -99,7 +99,7 @@ namespace fhicl4 {
   };
 }
 
-#endif /* fhiclcpp4_types_TableAs_h */
+#endif // FHICLCPP4_TYPES_TABLEAS_H
 
 // Local variables:
 // mode: c++

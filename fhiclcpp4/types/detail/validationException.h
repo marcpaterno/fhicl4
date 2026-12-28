@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_types_detail_validationException_h
-#define fhiclcpp4_types_detail_validationException_h
+#ifndef FHICLCPP4_TYPES_DETAIL_VALIDATIONEXCEPTION_H
+#define FHICLCPP4_TYPES_DETAIL_VALIDATIONEXCEPTION_H
 
 #include <exception>
 #include <string>
@@ -19,7 +19,7 @@ namespace fhicl4::detail {
   };
 }
 
-#endif /* fhiclcpp4_types_detail_validationException_h */
+#endif // FHICLCPP4_TYPES_DETAIL_VALIDATIONEXCEPTION_H
 
 // Local variables:
 // mode:c++

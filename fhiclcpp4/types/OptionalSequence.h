@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_types_OptionalSequence_h
-#define fhiclcpp4_types_OptionalSequence_h
+#ifndef FHICLCPP4_TYPES_OPTIONALSEQUENCE_H
+#define FHICLCPP4_TYPES_OPTIONALSEQUENCE_H
 
 #include "fhiclcpp4/detail/printing_helpers.h"
 #include "fhiclcpp4/type_traits.h"
@@ -272,7 +272,7 @@ namespace fhicl4 {
   }
 }
 
-#endif /* fhiclcpp4_types_OptionalSequence_h */
+#endif // FHICLCPP4_TYPES_OPTIONALSEQUENCE_H
 
 // Local variables:
 // mode: c++

@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_types_detail_type_traits_error_msgs_h
-#define fhiclcpp4_types_detail_type_traits_error_msgs_h
+#ifndef FHICLCPP4_TYPES_DETAIL_TYPE_TRAITS_ERROR_MSGS_H
+#define FHICLCPP4_TYPES_DETAIL_TYPE_TRAITS_ERROR_MSGS_H
 
 #define NO_STD_CONTAINERS                                                      \
   "\n\n"                                                                       \
@@ -75,7 +75,7 @@
   "                types cannot be template arguments to any fhiclcpp4 "       \
   "types.\n\n"
 
-#endif /* fhiclcpp4_types_detail_type_traits_error_msgs_h */
+#endif // FHICLCPP4_TYPES_DETAIL_TYPE_TRAITS_ERROR_MSGS_H
 
 // Local Variables:
 // mode: c++

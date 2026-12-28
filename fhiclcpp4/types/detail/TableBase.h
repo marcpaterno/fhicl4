@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_types_detail_TableBase_h
-#define fhiclcpp4_types_detail_TableBase_h
+#ifndef FHICLCPP4_TYPES_DETAIL_TABLEBASE_H
+#define FHICLCPP4_TYPES_DETAIL_TABLEBASE_H
 
 #include "fhiclcpp4/ParameterSet.h"
 #include "fhiclcpp4/fwd.h"
@@ -59,7 +59,7 @@ fhicl4::detail::TableBase::TableBase(Name const& name,
   : ParameterBase{name, comment, vt, par_type::TABLE, std::move(maybeUse)}
 {}
 
-#endif /* fhiclcpp4_types_detail_TableBase_h */
+#endif // FHICLCPP4_TYPES_DETAIL_TABLEBASE_H
 
 // Local variables:
 // mode: c++

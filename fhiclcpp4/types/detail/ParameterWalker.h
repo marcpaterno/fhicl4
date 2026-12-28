@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_types_detail_ParameterWalker_h
-#define fhiclcpp4_types_detail_ParameterWalker_h
+#ifndef FHICLCPP4_TYPES_DETAIL_PARAMETERWALKER_H
+#define FHICLCPP4_TYPES_DETAIL_PARAMETERWALKER_H
 
 /*
   ======================================================================
@@ -111,7 +111,7 @@ namespace fhicl4::detail {
     ParameterWalkerImpl<tt::const_flavor::require_const>;
 }
 
-#endif /* fhiclcpp4_types_detail_ParameterWalker_h */
+#endif // FHICLCPP4_TYPES_DETAIL_PARAMETERWALKER_H
 
 // Local variables:
 // mode: c++

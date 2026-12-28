@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_types_detail_ConstructionScope_h
-#define fhiclcpp4_types_detail_ConstructionScope_h
+#ifndef FHICLCPP4_TYPES_DETAIL_CONSTRUCTIONSCOPE_H
+#define FHICLCPP4_TYPES_DETAIL_CONSTRUCTIONSCOPE_H
 
 #include <cstddef>
 #include <string>
@@ -40,4 +40,4 @@ namespace fhicl4::detail {
   };
 }
 
-#endif
+#endif // FHICLCPP4_TYPES_DETAIL_CONSTRUCTIONSCOPE_H

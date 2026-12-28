@@ -1,5 +1,5 @@
-#ifndef tools_detail_unit_loader_h
-#define tools_detail_unit_loader_h
+#ifndef TOOLS_DETAIL_UNIT_LOADER_H
+#define TOOLS_DETAIL_UNIT_LOADER_H
 
 #include "fhiclcpp4/unit_system.h"
 
@@ -49,7 +49,7 @@ namespace fhicl4::detail {
 
 } // namespace fhicl4::detail
 
-#endif /* tools_detail_unit_loader_h */
+#endif // TOOLS_DETAIL_UNIT_LOADER_H
 
 // Local Variables:
 // mode: c++

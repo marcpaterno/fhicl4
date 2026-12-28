@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_types_detail_MaybeDisplayParent_h
-#define fhiclcpp4_types_detail_MaybeDisplayParent_h
+#ifndef FHICLCPP4_TYPES_DETAIL_MAYBEDISPLAYPARENT_H
+#define FHICLCPP4_TYPES_DETAIL_MAYBEDISPLAYPARENT_H
 
 #include "fhiclcpp4/detail/Indentation.h"
 #include "fhiclcpp4/types/detail/ParameterBase.h"
@@ -99,7 +99,7 @@ namespace fhicl4::detail {
   };
 }
 
-#endif /* fhiclcpp4_types_detail_MaybeDisplayParent_h */
+#endif // FHICLCPP4_TYPES_DETAIL_MAYBEDISPLAYPARENT_H
 
 // Local variables:
 // mode: c++

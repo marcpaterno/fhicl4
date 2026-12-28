@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_types_ConfigurationTable_h
-#define fhiclcpp4_types_ConfigurationTable_h
+#ifndef FHICLCPP4_TYPES_CONFIGURATIONTABLE_H
+#define FHICLCPP4_TYPES_CONFIGURATIONTABLE_H
 
 #include "fhiclcpp4/types/Table.h"
 
@@ -54,4 +54,4 @@ namespace fhicl4 {
 // Local variables:
 // mode: c++
 // End:
-#endif /* fhiclcpp4_types_ConfigurationTable_h */
+#endif // FHICLCPP4_TYPES_CONFIGURATIONTABLE_H

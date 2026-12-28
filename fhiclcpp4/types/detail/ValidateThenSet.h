@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_types_detail_ValidateThenSet_h
-#define fhiclcpp4_types_detail_ValidateThenSet_h
+#ifndef FHICLCPP4_TYPES_DETAIL_VALIDATETHENSET_H
+#define FHICLCPP4_TYPES_DETAIL_VALIDATETHENSET_H
 
 #include "fhiclcpp4/ParameterSet.h"
 #include "fhiclcpp4/types/detail/ParameterBase.h"
@@ -35,7 +35,7 @@ namespace fhicl4::detail {
   };
 }
 
-#endif /* fhiclcpp4_types_detail_ValidateThenSet_h */
+#endif // FHICLCPP4_TYPES_DETAIL_VALIDATETHENSET_H
 
 // Local variables:
 // mode: c++

@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_lookup_policy_h
-#define fhiclcpp4_lookup_policy_h
+#ifndef FHICLCPP4_LOOKUP_POLICY_H
+#define FHICLCPP4_LOOKUP_POLICY_H
 
 #include <string>
 #include <string_view>
@@ -34,4 +34,4 @@ namespace fhicl4 {
   };
 }
 
-#endif
+#endif // FHICLCPP4_LOOKUP_POLICY_H

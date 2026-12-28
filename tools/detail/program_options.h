@@ -1,5 +1,5 @@
-#ifndef tools_detail_program_options_h
-#define tools_detail_program_options_h
+#ifndef TOOLS_DETAIL_PROGRAM_OPTIONS_H
+#define TOOLS_DETAIL_PROGRAM_OPTIONS_H
 
 #include "fhiclcpp4/exception.h"
 
@@ -33,4 +33,4 @@ namespace fhicl4::detail {
   }
 }
 
-#endif
+#endif // TOOLS_DETAIL_PROGRAM_OPTIONS_H

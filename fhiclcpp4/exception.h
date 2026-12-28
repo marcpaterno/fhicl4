@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_exception_h
-#define fhiclcpp4_exception_h
+#ifndef FHICLCPP4_EXCEPTION_H
+#define FHICLCPP4_EXCEPTION_H
 
 // ======================================================================
 //
@@ -120,7 +120,7 @@ namespace fhicl4 {
 
 // ======================================================================
 
-#endif /* fhiclcpp4_exception_h */
+#endif // FHICLCPP4_EXCEPTION_H
 
 // Local Variables:
 // mode: c++

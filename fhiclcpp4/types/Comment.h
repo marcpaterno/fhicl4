@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_types_Comment_h
-#define fhiclcpp4_types_Comment_h
+#ifndef FHICLCPP4_TYPES_COMMENT_H
+#define FHICLCPP4_TYPES_COMMENT_H
 
 // There are two ways to initialize a fhicl4::Comment:
 //
@@ -38,7 +38,7 @@ namespace fhicl4 {
   };
 }
 
-#endif /* fhiclcpp4_types_Comment_h */
+#endif // FHICLCPP4_TYPES_COMMENT_H
 
 // Local variables:
 // mode: c++

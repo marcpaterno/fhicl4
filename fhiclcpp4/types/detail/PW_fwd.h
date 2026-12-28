@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_types_detail_PW_fwd_h
-#define fhiclcpp4_types_detail_PW_fwd_h
+#ifndef FHICLCPP4_TYPES_DETAIL_PW_FWD_H
+#define FHICLCPP4_TYPES_DETAIL_PW_FWD_H
 
 namespace tt {
   //=======================================================
@@ -26,7 +26,7 @@ namespace fhicl4::detail {
   class ParameterWalkerImpl;
 }
 
-#endif /* fhiclcpp4_types_detail_PW_fwd_h */
+#endif // FHICLCPP4_TYPES_DETAIL_PW_FWD_H
 
 // Local variables:
 // mode: c++

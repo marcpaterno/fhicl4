@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_mp_units_Quantity_h
-#define fhiclcpp4_mp_units_Quantity_h
+#ifndef FHICLCPP4_MP_UNITS_QUANTITY_H
+#define FHICLCPP4_MP_UNITS_QUANTITY_H
 
 // ======================================================================
 //
@@ -466,7 +466,7 @@ namespace fhicl4 {
 
 } // namespace fhicl4
 
-#endif /* fhiclcpp4_mp_units_Quantity_h */
+#endif // FHICLCPP4_MP_UNITS_QUANTITY_H
 
 // Local Variables:
 // mode: c++

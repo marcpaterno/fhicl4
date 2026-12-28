@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_fwd_h
-#define fhiclcpp4_fwd_h
+#ifndef FHICLCPP4_FWD_H
+#define FHICLCPP4_FWD_H
 
 // ======================================================================
 //
@@ -24,7 +24,7 @@ namespace fhicl4 {
 
 // ======================================================================
 
-#endif /* fhiclcpp4_fwd_h */
+#endif // FHICLCPP4_FWD_H
 
 // Local Variables:
 // mode: c++

@@ -1,11 +1,11 @@
-#ifndef fhiclcpp4_detail_print_mode_h
-#define fhiclcpp4_detail_print_mode_h
+#ifndef FHICLCPP4_DETAIL_PRINT_MODE_H
+#define FHICLCPP4_DETAIL_PRINT_MODE_H
 
 namespace fhicl4::detail {
   enum class print_mode { raw, annotated, prefix_annotated };
 }
 
-#endif /* fhiclcpp4_detail_print_mode_h */
+#endif // FHICLCPP4_DETAIL_PRINT_MODE_H
 
 // Local Variables:
 // mode: c++

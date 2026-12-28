@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_FHiCLDriver_h
-#define fhiclcpp4_FHiCLDriver_h
+#ifndef FHICLCPP4_FHICLDRIVER_H
+#define FHICLCPP4_FHICLDRIVER_H
 // ======================================================================
 // FHiCLDriver — glue between a Bison/Flex FHiCL parser and
 //               fhicl4::intermediate_table.
@@ -682,4 +682,4 @@ namespace fhicl4 {
   }; // FHiCLDriver
 
 } // namespace fhicl4
-#endif /* fhiclcpp4_FHiCLDriver_h */
+#endif // FHICLCPP4_FHICLDRIVER_H

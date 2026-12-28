@@ -1,5 +1,5 @@
-#ifndef tools_Printer_h
-#define tools_Printer_h
+#ifndef TOOLS_PRINTER_H
+#define TOOLS_PRINTER_H
 
 #include "fhiclcpp4/ParameterSet.h"
 #include "fhiclcpp4/detail/demangle.h"
@@ -126,7 +126,7 @@ namespace fhicl4 {
 
 }
 
-#endif /* tools_Printer_h */
+#endif // TOOLS_PRINTER_H
 
 // Local Variables:
 // mode: c++

@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_types_ConfigPredicate_h
-#define fhiclcpp4_types_ConfigPredicate_h
+#ifndef FHICLCPP4_TYPES_CONFIGPREDICATE_H
+#define FHICLCPP4_TYPES_CONFIGPREDICATE_H
 
 #include <functional>
 
@@ -27,7 +27,7 @@ namespace fhicl4 {
   }
 }
 
-#endif /* fhiclcpp4_types_ConfigPredicate_h */
+#endif // FHICLCPP4_TYPES_CONFIGPREDICATE_H
 
 // Local variables:
 // mode: c++

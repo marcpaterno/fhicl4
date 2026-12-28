@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_types_detail_optional_parameter_message_h
-#define fhiclcpp4_types_detail_optional_parameter_message_h
+#ifndef FHICLCPP4_TYPES_DETAIL_OPTIONAL_PARAMETER_MESSAGE_H
+#define FHICLCPP4_TYPES_DETAIL_OPTIONAL_PARAMETER_MESSAGE_H
 
 namespace fhicl4::detail {
   inline std::string
@@ -14,7 +14,7 @@ namespace fhicl4::detail {
   }
 }
 
-#endif /* fhiclcpp4_types_detail_optional_parameter_message_h */
+#endif // FHICLCPP4_TYPES_DETAIL_OPTIONAL_PARAMETER_MESSAGE_H
 
 // Local variables:
 // mode: c++

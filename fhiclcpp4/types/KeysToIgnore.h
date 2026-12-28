@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_types_KeysToIgnore_h
-#define fhiclcpp4_types_KeysToIgnore_h
+#ifndef FHICLCPP4_TYPES_KEYSTOIGNORE_H
+#define FHICLCPP4_TYPES_KEYSTOIGNORE_H
 
 #include "fhiclcpp4/type_traits.h"
 
@@ -38,7 +38,7 @@ namespace fhicl4 {
 
 }
 
-#endif /* fhiclcpp4_types_KeysToIgnore_h */
+#endif // FHICLCPP4_TYPES_KEYSTOIGNORE_H
 
 // Local variables:
 // mode: c++

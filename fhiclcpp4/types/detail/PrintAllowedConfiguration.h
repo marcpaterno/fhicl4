@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_types_detail_PrintAllowedConfiguration_h
-#define fhiclcpp4_types_detail_PrintAllowedConfiguration_h
+#ifndef FHICLCPP4_TYPES_DETAIL_PRINTALLOWEDCONFIGURATION_H
+#define FHICLCPP4_TYPES_DETAIL_PRINTALLOWEDCONFIGURATION_H
 
 #include "fhiclcpp4/detail/Indentation.h"
 #include "fhiclcpp4/types/detail/MaybeDisplayParent.h"
@@ -65,7 +65,7 @@ namespace fhicl4::detail {
   };
 }
 
-#endif /* fhiclcpp4_types_detail_PrintAllowedConfiguration_h */
+#endif // FHICLCPP4_TYPES_DETAIL_PRINTALLOWEDCONFIGURATION_H
 
 // Local variables:
 // mode: c++

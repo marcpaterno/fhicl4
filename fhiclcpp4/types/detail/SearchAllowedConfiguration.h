@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_types_detail_SearchAllowedConfiguration_h
-#define fhiclcpp4_types_detail_SearchAllowedConfiguration_h
+#ifndef FHICLCPP4_TYPES_DETAIL_SEARCHALLOWEDCONFIGURATION_H
+#define FHICLCPP4_TYPES_DETAIL_SEARCHALLOWEDCONFIGURATION_H
 
 // ============================================================================
 //
@@ -85,7 +85,7 @@ namespace fhicl4::detail {
   };
 }
 
-#endif /* fhiclcpp4_types_detail_SearchAllowedConfiguration_h */
+#endif // FHICLCPP4_TYPES_DETAIL_SEARCHALLOWEDCONFIGURATION_H
 
 // Local variables:
 // mode: c++

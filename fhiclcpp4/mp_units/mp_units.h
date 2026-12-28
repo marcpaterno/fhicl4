@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_mp_units_mp_units_h
-#define fhiclcpp4_mp_units_mp_units_h
+#ifndef FHICLCPP4_MP_UNITS_MP_UNITS_H
+#define FHICLCPP4_MP_UNITS_MP_UNITS_H
 
 // ======================================================================
 //
@@ -13,7 +13,7 @@
 #include "fhiclcpp4/mp_units/catalog.h"
 #include "fhiclcpp4/mp_units/value_codec.h"
 
-#endif /* fhiclcpp4_mp_units_mp_units_h */
+#endif // FHICLCPP4_MP_UNITS_MP_UNITS_H
 
 // Local Variables:
 // mode: c++

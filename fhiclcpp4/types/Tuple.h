@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_types_Tuple_h
-#define fhiclcpp4_types_Tuple_h
+#ifndef FHICLCPP4_TYPES_TUPLE_H
+#define FHICLCPP4_TYPES_TUPLE_H
 
 #include "fhiclcpp4/detail/printing_helpers.h"
 #include "fhiclcpp4/type_traits.h"
@@ -322,7 +322,7 @@ namespace fhicl4 {
   }
 }
 
-#endif /* fhiclcpp4_types_Tuple_h */
+#endif // FHICLCPP4_TYPES_TUPLE_H
 
 // Local variables:
 // mode: c++

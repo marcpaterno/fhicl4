@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_types_OptionalTupleAs_h
-#define fhiclcpp4_types_OptionalTupleAs_h
+#ifndef FHICLCPP4_TYPES_OPTIONALTUPLEAS_H
+#define FHICLCPP4_TYPES_OPTIONALTUPLEAS_H
 
 #include "fhiclcpp4/detail/demangle.h"
 #include "fhiclcpp4/type_traits.h"
@@ -94,7 +94,7 @@ namespace fhicl4 {
   {}
 }
 
-#endif /* fhiclcpp4_types_OptionalTupleAs_h */
+#endif // FHICLCPP4_TYPES_OPTIONALTUPLEAS_H
 
 // Local variables:
 // mode: c++

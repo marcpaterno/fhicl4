@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_types_detail_ostream_helpers_h
-#define fhiclcpp4_types_detail_ostream_helpers_h
+#ifndef FHICLCPP4_TYPES_DETAIL_OSTREAM_HELPERS_H
+#define FHICLCPP4_TYPES_DETAIL_OSTREAM_HELPERS_H
 
 #include "fhiclcpp4/detail/demangle.h"
 #include "fhiclcpp4/value_codec.h"
@@ -107,7 +107,7 @@ namespace fhicl4::detail::no_defaults {
   }
 } // fhicl4::detail::no_defaults
 
-#endif /* fhiclcpp4_types_detail_ostream_helpers_h */
+#endif // FHICLCPP4_TYPES_DETAIL_OSTREAM_HELPERS_H
 
 // Local variables:
 // mode : c++

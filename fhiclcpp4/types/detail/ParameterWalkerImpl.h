@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_types_detail_ParameterWalkerImpl_h
-#define fhiclcpp4_types_detail_ParameterWalkerImpl_h
+#ifndef FHICLCPP4_TYPES_DETAIL_PARAMETERWALKERIMPL_H
+#define FHICLCPP4_TYPES_DETAIL_PARAMETERWALKERIMPL_H
 
 #include "fhiclcpp4/types/detail/AtomBase.h"
 #include "fhiclcpp4/types/detail/DelegateBase.h"
@@ -132,7 +132,7 @@ namespace fhicl4::detail {
     tt::const_flavor::require_non_const>;
 }
 
-#endif /* fhiclcpp4_types_detail_ParameterWalkerImpl_h */
+#endif // FHICLCPP4_TYPES_DETAIL_PARAMETERWALKERIMPL_H
 
 // Local variables:
 // mode: c++

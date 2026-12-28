@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_parse_h
-#define fhiclcpp4_parse_h
+#ifndef FHICLCPP4_PARSE_H
+#define FHICLCPP4_PARSE_H
 
 // ======================================================================
 //
@@ -48,7 +48,7 @@ namespace fhicl4 {
 
 // ======================================================================
 
-#endif /* fhiclcpp4_parse_h */
+#endif // FHICLCPP4_PARSE_H
 
 // Local Variables:
 // mode: c++

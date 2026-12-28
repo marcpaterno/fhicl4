@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_test_mp_units_test_mp_units_catalog_h
-#define fhiclcpp4_test_mp_units_test_mp_units_catalog_h
+#ifndef FHICLCPP4_TEST_MP_UNITS_TEST_MP_UNITS_CATALOG_H
+#define FHICLCPP4_TEST_MP_UNITS_TEST_MP_UNITS_CATALOG_H
 
 // ======================================================================
 //
@@ -118,7 +118,7 @@ extern template std::optional<fhicl4_mp_test::Length>
 fhicl4::ParameterSet::get_if_present<fhicl4_mp_test::Length>(
   std::string const&) const;
 
-#endif /* fhiclcpp4_test_mp_units_test_mp_units_catalog_h */
+#endif // FHICLCPP4_TEST_MP_UNITS_TEST_MP_UNITS_CATALOG_H
 
 // Local Variables:
 // mode: c++

@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_detail_ValuePrinter_h
-#define fhiclcpp4_detail_ValuePrinter_h
+#ifndef FHICLCPP4_DETAIL_VALUEPRINTER_H
+#define FHICLCPP4_DETAIL_VALUEPRINTER_H
 
 /*
   ======================================================================
@@ -123,7 +123,7 @@ namespace fhicl4::detail {
   };
 }
 
-#endif /* fhiclcpp4_detail_ValuePrinter_h */
+#endif // FHICLCPP4_DETAIL_VALUEPRINTER_H
 
 // Local variables:
 // mode: c++

@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_detail_printing_helpers_h
-#define fhiclcpp4_detail_printing_helpers_h
+#ifndef FHICLCPP4_DETAIL_PRINTING_HELPERS_H
+#define FHICLCPP4_DETAIL_PRINTING_HELPERS_H
 
 // ===================================================
 //
@@ -80,7 +80,7 @@ namespace fhicl4::detail {
   std::size_t index_for_sequence_element(std::string const& name);
 }
 
-#endif /* fhiclcpp4_detail_printing_helpers_h */
+#endif // FHICLCPP4_DETAIL_PRINTING_HELPERS_H
 
 // Local variables:
 // mode: c++

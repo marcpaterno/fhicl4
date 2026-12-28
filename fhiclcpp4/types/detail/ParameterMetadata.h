@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_types_detail_ParameterMetadata_h
-#define fhiclcpp4_types_detail_ParameterMetadata_h
+#ifndef FHICLCPP4_TYPES_DETAIL_PARAMETERMETADATA_H
+#define FHICLCPP4_TYPES_DETAIL_PARAMETERMETADATA_H
 
 #include "fhiclcpp4/types/Comment.h"
 #include "fhiclcpp4/types/Name.h"
@@ -87,7 +87,7 @@ namespace fhicl4::detail {
   };
 }
 
-#endif /* fhiclcpp4_types_detail_ParameterMetadata_h */
+#endif // FHICLCPP4_TYPES_DETAIL_PARAMETERMETADATA_H
 
 // Local variables:
 // mode: c++

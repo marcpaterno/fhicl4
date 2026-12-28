@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_types_detail_DelegateBase_h
-#define fhiclcpp4_types_detail_DelegateBase_h
+#ifndef FHICLCPP4_TYPES_DETAIL_DELEGATEBASE_H
+#define FHICLCPP4_TYPES_DETAIL_DELEGATEBASE_H
 
 #include "fhiclcpp4/types/ConfigPredicate.h"
 #include "fhiclcpp4/types/detail/ParameterBase.h"
@@ -18,7 +18,7 @@ namespace fhicl4::detail {
   };
 }
 
-#endif /* fhiclcpp4_types_detail_DelegateBase_h */
+#endif // FHICLCPP4_TYPES_DETAIL_DELEGATEBASE_H
 
 // Local variables:
 // mode: c++

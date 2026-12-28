@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_types_TupleAs_h
-#define fhiclcpp4_types_TupleAs_h
+#ifndef FHICLCPP4_TYPES_TUPLEAS_H
+#define FHICLCPP4_TYPES_TUPLEAS_H
 
 #include "fhiclcpp4/type_traits.h"
 #include "fhiclcpp4/types/ConfigPredicate.h"
@@ -69,7 +69,7 @@ namespace fhicl4 {
   };
 }
 
-#endif /* fhiclcpp4_types_TupleAs_h */
+#endif // FHICLCPP4_TYPES_TUPLEAS_H
 
 // Local variables:
 // mode: c++

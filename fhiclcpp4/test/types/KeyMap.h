@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_test_types_KeyMap_h
-#define fhiclcpp4_test_types_KeyMap_h
+#ifndef FHICLCPP4_TEST_TYPES_KEYMAP_H
+#define FHICLCPP4_TEST_TYPES_KEYMAP_H
 
 #include "fhiclcpp4/type_traits.h"
 #include "fhiclcpp4/types/detail/ParameterWalker.h"
@@ -59,7 +59,7 @@ namespace fhicl4 {
   };
 }
 
-#endif /* fhiclcpp4_test_types_KeyMap_h */
+#endif // FHICLCPP4_TEST_TYPES_KEYMAP_H
 
 // Local variables:
 // mode: c++

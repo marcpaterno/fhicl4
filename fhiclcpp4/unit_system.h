@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_unit_system_h
-#define fhiclcpp4_unit_system_h
+#ifndef FHICLCPP4_UNIT_SYSTEM_H
+#define FHICLCPP4_UNIT_SYSTEM_H
 
 // ======================================================================
 //
@@ -185,7 +185,7 @@ namespace fhicl4 {
 
 } // namespace fhicl4
 
-#endif /* fhiclcpp4_unit_system_h */
+#endif // FHICLCPP4_UNIT_SYSTEM_H
 
 // Local Variables:
 // mode: c++

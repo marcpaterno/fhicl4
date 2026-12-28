@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_test_test_unit_catalog_h
-#define fhiclcpp4_test_test_unit_catalog_h
+#ifndef FHICLCPP4_TEST_TEST_UNIT_CATALOG_H
+#define FHICLCPP4_TEST_TEST_UNIT_CATALOG_H
 
 #include "fhiclcpp4/unit_system.h"
 
@@ -70,7 +70,7 @@ namespace fhicl4_test {
 
 } // namespace fhicl4_test
 
-#endif /* fhiclcpp4_test_test_unit_catalog_h */
+#endif // FHICLCPP4_TEST_TEST_UNIT_CATALOG_H
 
 // Local Variables:
 // mode: c++

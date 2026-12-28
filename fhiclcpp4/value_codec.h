@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_value_codec_h
-#define fhiclcpp4_value_codec_h
+#ifndef FHICLCPP4_VALUE_CODEC_H
+#define FHICLCPP4_VALUE_CODEC_H
 
 // ======================================================================
 //
@@ -38,7 +38,7 @@ namespace fhicl4 {
 
 } // namespace fhicl4
 
-#endif /* fhiclcpp4_value_codec_h */
+#endif // FHICLCPP4_VALUE_CODEC_H
 
 // Local Variables:
 // mode: c++

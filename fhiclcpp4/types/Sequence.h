@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_types_Sequence_h
-#define fhiclcpp4_types_Sequence_h
+#ifndef FHICLCPP4_TYPES_SEQUENCE_H
+#define FHICLCPP4_TYPES_SEQUENCE_H
 
 #include "fhiclcpp4/type_traits.h"
 #include "fhiclcpp4/types/Atom.h"
@@ -602,7 +602,7 @@ namespace fhicl4 {
   }
 }
 
-#endif /* fhiclcpp4_types_Sequence_h */
+#endif // FHICLCPP4_TYPES_SEQUENCE_H
 
 // Local variables:
 // mode: c++

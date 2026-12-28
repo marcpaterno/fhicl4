@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_test_types_FixtureBase_h
-#define fhiclcpp4_test_types_FixtureBase_h
+#ifndef FHICLCPP4_TEST_TYPES_FIXTUREBASE_H
+#define FHICLCPP4_TEST_TYPES_FIXTUREBASE_H
 
 // ======================================================================
 //
@@ -36,7 +36,7 @@ namespace fhiclcpp4_types {
   };
 }
 
-#endif /* fhiclcpp4_test_types_FixtureBase_h */
+#endif // FHICLCPP4_TEST_TYPES_FIXTUREBASE_H
 
 // Local variables:
 // mode: c++

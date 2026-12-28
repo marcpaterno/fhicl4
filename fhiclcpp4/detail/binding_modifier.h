@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_detail_binding_modifier_h
-#define fhiclcpp4_detail_binding_modifier_h
+#ifndef FHICLCPP4_DETAIL_BINDING_MODIFIER_H
+#define FHICLCPP4_DETAIL_BINDING_MODIFIER_H
 
 namespace fhicl4::detail {
   enum class binding_modifier : unsigned char {
@@ -15,7 +15,7 @@ namespace fhicl4::detail {
   };
 }
 
-#endif /* fhiclcpp4_detail_binding_modifier_h */
+#endif // FHICLCPP4_DETAIL_BINDING_MODIFIER_H
 
 // Local Variables:
 // mode: c++

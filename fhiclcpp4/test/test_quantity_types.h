@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_test_test_quantity_types_h
-#define fhiclcpp4_test_test_quantity_types_h
+#ifndef FHICLCPP4_TEST_TEST_QUANTITY_TYPES_H
+#define FHICLCPP4_TEST_TEST_QUANTITY_TYPES_H
 
 // Test-only non-mp-units quantity types specializing fhicl4::value_codec<T>.
 
@@ -134,4 +134,4 @@ struct fhicl4::value_codec<fhicl4_test::TestEnergy> {
   }
 };
 
-#endif /* fhiclcpp4_test_test_quantity_types_h */
+#endif // FHICLCPP4_TEST_TEST_QUANTITY_TYPES_H

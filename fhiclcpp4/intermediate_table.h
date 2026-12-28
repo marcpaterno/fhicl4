@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_intermediate_table_h
-#define fhiclcpp4_intermediate_table_h
+#ifndef FHICLCPP4_INTERMEDIATE_TABLE_H
+#define FHICLCPP4_INTERMEDIATE_TABLE_H
 
 ////////////////////////////////////////////////////////////////////////
 // intermediate table: generic representation of parameters.
@@ -385,7 +385,7 @@ fhicl4::intermediate_table::update(std::string const& key)
   return *located.first;
 }
 
-#endif /* fhiclcpp4_intermediate_table_h */
+#endif // FHICLCPP4_INTERMEDIATE_TABLE_H
 
 // Local Variables:
 // mode: c++

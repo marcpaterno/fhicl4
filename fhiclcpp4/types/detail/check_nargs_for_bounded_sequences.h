@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_types_detail_check_nargs_for_bounded_sequences_h
-#define fhiclcpp4_types_detail_check_nargs_for_bounded_sequences_h
+#ifndef FHICLCPP4_TYPES_DETAIL_CHECK_NARGS_FOR_BOUNDED_SEQUENCES_H
+#define FHICLCPP4_TYPES_DETAIL_CHECK_NARGS_FOR_BOUNDED_SEQUENCES_H
 
 #include <cstddef>
 #include <string>
@@ -10,7 +10,7 @@ namespace fhicl4::detail {
                                          std::size_t provided);
 }
 
-#endif /* fhiclcpp4_types_detail_check_nargs_for_bounded_sequences_h */
+#endif // FHICLCPP4_TYPES_DETAIL_CHECK_NARGS_FOR_BOUNDED_SEQUENCES_H
 
 // Local variables:
 // mode: c++

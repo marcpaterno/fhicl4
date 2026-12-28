@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_detail_ParameterSetImplHelpers_h
-#define fhiclcpp4_detail_ParameterSetImplHelpers_h
+#ifndef FHICLCPP4_DETAIL_PARAMETERSETIMPLHELPERS_H
+#define FHICLCPP4_DETAIL_PARAMETERSETIMPLHELPERS_H
 
 #include <any>
 #include <string>
@@ -52,7 +52,7 @@ namespace fhicl4::detail {
                    std::any& a);
 }
 
-#endif /* fhiclcpp4_detail_ParameterSetImplHelpers_h */
+#endif // FHICLCPP4_DETAIL_PARAMETERSETIMPLHELPERS_H
 
 // Local variables:
 // mode: c++

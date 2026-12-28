@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_ParameterSetRegistry_h
-#define fhiclcpp4_ParameterSetRegistry_h
+#ifndef FHICLCPP4_PARAMETERSETREGISTRY_H
+#define FHICLCPP4_PARAMETERSETREGISTRY_H
 
 // ======================================================================
 //
@@ -202,7 +202,7 @@ fhicl4::detail::HashParameterSetID::operator()(ParameterSetID const& id) const
   return hash_(id.to_string());
 }
 
-#endif /* fhiclcpp4_ParameterSetRegistry_h */
+#endif // FHICLCPP4_PARAMETERSETREGISTRY_H
 
 // Local Variables:
 // mode: c++

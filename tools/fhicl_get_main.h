@@ -1,5 +1,5 @@
-#ifndef tools_fhicl_get_main_h
-#define tools_fhicl_get_main_h
+#ifndef TOOLS_FHICL_GET_MAIN_H
+#define TOOLS_FHICL_GET_MAIN_H
 
 namespace fhicl4 {
   class unit_system;
@@ -9,7 +9,7 @@ namespace fhicl4 {
                      unit_system const* preloaded_units = nullptr);
 }
 
-#endif /* tools_fhicl_get_main_h */
+#endif // TOOLS_FHICL_GET_MAIN_H
 
 // Local Variables:
 // mode: c++

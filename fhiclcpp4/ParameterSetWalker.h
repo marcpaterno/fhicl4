@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_ParameterSetWalker_h
-#define fhiclcpp4_ParameterSetWalker_h
+#ifndef FHICLCPP4_PARAMETERSETWALKER_H
+#define FHICLCPP4_PARAMETERSETWALKER_H
 
 /*
 
@@ -139,7 +139,7 @@ namespace fhicl4 {
 
 } // fhicl
 
-#endif /* fhiclcpp4_ParameterSetWalker_h */
+#endif // FHICLCPP4_PARAMETERSETWALKER_H
 
 // Local variables:
 // mode: c++

@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_types_detail_ParameterBase_h
-#define fhiclcpp4_types_detail_ParameterBase_h
+#ifndef FHICLCPP4_TYPES_DETAIL_PARAMETERBASE_H
+#define FHICLCPP4_TYPES_DETAIL_PARAMETERBASE_H
 
 // clang-format off
 /*
@@ -78,7 +78,7 @@ fhicl4::detail::ParameterBase::ParameterBase(Name const& name,
   : mdata_{name, comment, vt, type}, maybeUse_{std::move(maybeUse)}
 {}
 
-#endif /* fhiclcpp4_types_detail_ParameterBase_h */
+#endif // FHICLCPP4_TYPES_DETAIL_PARAMETERBASE_H
 
 // Local variables:
 // mode: c++

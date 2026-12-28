@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_mp_units_value_codec_h
-#define fhiclcpp4_mp_units_value_codec_h
+#ifndef FHICLCPP4_MP_UNITS_VALUE_CODEC_H
+#define FHICLCPP4_MP_UNITS_VALUE_CODEC_H
 
 // ======================================================================
 //
@@ -197,7 +197,7 @@ namespace fhicl4 {
 
 } // namespace fhicl4
 
-#endif /* fhiclcpp4_mp_units_value_codec_h */
+#endif // FHICLCPP4_MP_UNITS_VALUE_CODEC_H
 
 // Local Variables:
 // mode: c++

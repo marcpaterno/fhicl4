@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_detail_canonical_value_h
-#define fhiclcpp4_detail_canonical_value_h
+#ifndef FHICLCPP4_DETAIL_CANONICAL_VALUE_H
+#define FHICLCPP4_DETAIL_CANONICAL_VALUE_H
 
 #include <string>
 #include <string_view>
@@ -13,4 +13,4 @@ namespace fhicl4::detail {
   std::string unescape(std::string_view input);
 }
 
-#endif
+#endif // FHICLCPP4_DETAIL_CANONICAL_VALUE_H

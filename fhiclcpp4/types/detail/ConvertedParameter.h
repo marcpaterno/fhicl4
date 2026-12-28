@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_types_detail_ConvertedParameter_h
-#define fhiclcpp4_types_detail_ConvertedParameter_h
+#ifndef FHICLCPP4_TYPES_DETAIL_CONVERTEDPARAMETER_H
+#define FHICLCPP4_TYPES_DETAIL_CONVERTEDPARAMETER_H
 
 #include "fhiclcpp4/detail/demangle.h"
 #include "fhiclcpp4/exception.h"
@@ -156,7 +156,7 @@ namespace fhicl4::detail {
 
 } // namespace fhicl4::detail
 
-#endif /* fhiclcpp4_types_detail_ConvertedParameter_h */
+#endif // FHICLCPP4_TYPES_DETAIL_CONVERTEDPARAMETER_H
 
 // Local variables:
 // mode: c++

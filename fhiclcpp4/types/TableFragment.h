@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_types_TableFragment_h
-#define fhiclcpp4_types_TableFragment_h
+#ifndef FHICLCPP4_TYPES_TABLEFRAGMENT_H
+#define FHICLCPP4_TYPES_TABLEFRAGMENT_H
 
 /*
   'TableFragment' is an auxiliary class used to support the situation
@@ -65,7 +65,7 @@ namespace fhicl4 {
   };
 }
 
-#endif /* fhiclcpp4_types_TableFragment_h */
+#endif // FHICLCPP4_TYPES_TABLEFRAGMENT_H
 
 // Local variables:
 // mode: c++

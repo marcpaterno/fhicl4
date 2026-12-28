@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_types_detail_maybe_insert_h
-#define fhiclcpp4_types_detail_maybe_insert_h
+#ifndef FHICLCPP4_TYPES_DETAIL_MAYBE_INSERT_H
+#define FHICLCPP4_TYPES_DETAIL_MAYBE_INSERT_H
 
 #include <ostream>
 #include <sstream>
@@ -27,7 +27,7 @@ namespace fhicl4::detail {
   }
 }
 
-#endif /* fhiclcpp4_types_detail_maybe_insert_h */
+#endif // FHICLCPP4_TYPES_DETAIL_MAYBE_INSERT_H
 
 // Local variables:
 // mode: c++

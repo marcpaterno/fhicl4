@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_extended_value_h
-#define fhiclcpp4_extended_value_h
+#ifndef FHICLCPP4_EXTENDED_VALUE_H
+#define FHICLCPP4_EXTENDED_VALUE_H
 
 // ======================================================================
 //
@@ -118,7 +118,7 @@ public:
 
 // ======================================================================
 
-#endif /* fhiclcpp4_extended_value_h */
+#endif // FHICLCPP4_EXTENDED_VALUE_H
 
 // Local Variables:
 // mode: c++

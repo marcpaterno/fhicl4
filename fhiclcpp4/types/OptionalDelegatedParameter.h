@@ -1,5 +1,5 @@
-#ifndef fhiclcpp4_types_OptionalDelegatedParameter_h
-#define fhiclcpp4_types_OptionalDelegatedParameter_h
+#ifndef FHICLCPP4_TYPES_OPTIONALDELEGATEDPARAMETER_H
+#define FHICLCPP4_TYPES_OPTIONALDELEGATEDPARAMETER_H
 
 #include "fhiclcpp4/ParameterSet.h"
 #include "fhiclcpp4/types/Comment.h"
@@ -66,7 +66,7 @@ namespace fhicl4 {
   };
 }
 
-#endif /* fhiclcpp4_types_OptionalDelegatedParameter_h */
+#endif // FHICLCPP4_TYPES_OPTIONALDELEGATEDPARAMETER_H
 
 // Local variables:
 // mode: c++
