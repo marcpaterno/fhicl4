@@ -8,14 +8,14 @@ variant. Reviving or removing that legacy path is not part of this audit.
 
 ## Public changes
 
-- Recompile and relink for the `fhicl4` namespace, the `fhiclcpp4/` include
-  prefix, and the `fhiclcpp4` CMake package and targets. See
+- Recompile and relink for the `fhicl4` namespace, the `fhicl4/` include
+  prefix, and the `fhicl4` CMake package and targets. See
   [migration to version 4](goals-and-design.md#migration-to-version-4).
 - Use `fhicl4::exception` and `fhicl4::lookup_policy` instead of the former
   external types. A policy used across documents retains first-file state until
   explicitly reset. Typed table construction now restores enclosing state
   after failure.
-- Use `fhiclcpp4/parse.h` rather than `parse_bison.h`. Flex/Bison is the sole
+- Use `fhicl4/parse.h` rather than `parse_bison.h`. Flex/Bison is the sole
   parser; snippet mode is gone, `table_t` uses `std::map`, and
   `parse_value_string` returns the exact unconsumed suffix. Require it to be
   empty when parsing a whole value is necessary.

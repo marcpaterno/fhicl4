@@ -1,7 +1,7 @@
 #ifndef TOOLS_DETAIL_UNIT_LOADER_H
 #define TOOLS_DETAIL_UNIT_LOADER_H
 
-#include "fhiclcpp4/unit_system.h"
+#include "fhicl4/unit_system.h"
 
 #include <boost/program_options.hpp>
 

@@ -14,7 +14,7 @@ A *parameter set* is a structured collection of named values (each a *parameter*
 Two or more FHiCL documents are *equivalent* if they produce identical parameter sets.
 
 Depending on the programming language used to write the user program, a software subsystem—known as a *language binding* (or *implementation*)—parses a FHiCL document into a native parameter set.
-The reference implementation is the C++23 `fhicl-cpp` (`fhiclcpp4`) package, which represents a parameter set as `fhicl4::ParameterSet` and ships the `fhicl-dump`, `fhicl-expand`, and `fhicl-get` command-line tools (see [Command-line tools (`fhicl-cpp`)](#command-line-tools-fhicl-cpp)); other language bindings (such as Python) may expose the same configuration model through native types.
+The reference implementation is the C++23 `fhicl-cpp` (`fhicl4`) package, which represents a parameter set as `fhicl4::ParameterSet` and ships the `fhicl-dump`, `fhicl-expand`, and `fhicl-get` command-line tools (see [Command-line tools (`fhicl-cpp`)](#command-line-tools-fhicl-cpp)); other language bindings (such as Python) may expose the same configuration model through native types.
 
 While each language binding defines its own programming interface, any binding allows callers to query a parameter set by key to retrieve its value, and to serialize a parameter set back into an equivalent FHiCL document.
 

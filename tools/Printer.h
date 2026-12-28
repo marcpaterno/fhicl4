@@ -1,9 +1,9 @@
 #ifndef TOOLS_PRINTER_H
 #define TOOLS_PRINTER_H
 
-#include "fhiclcpp4/ParameterSet.h"
-#include "fhiclcpp4/detail/demangle.h"
-#include "fhiclcpp4/exception.h"
+#include "fhicl4/ParameterSet.h"
+#include "fhicl4/detail/demangle.h"
+#include "fhicl4/exception.h"
 
 #include <iostream>
 #include <map>

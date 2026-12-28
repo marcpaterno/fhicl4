@@ -177,7 +177,7 @@ target_patterns=()
 
 if [[ "$all_tus" == 1 ]]; then
     dir_paths=()
-    for subdir in fhiclcpp4 tools; do
+    for subdir in fhicl4 tools; do
         if [[ -d "$source_dir/$subdir" ]]; then
             dir_paths+=("$source_dir/$subdir/")
         fi

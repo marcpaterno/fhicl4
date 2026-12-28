@@ -15,14 +15,13 @@ include(CTest)
 
 # Installed dependencies may live outside the system loader's search path.
 option(CMAKE_INSTALL_RPATH_USE_LINK_PATH "Include dependency library directories in the install RPATH" ON)
-option(FHICL4_ENABLE_MP_UNITS "Enable optional fhiclcpp4::mp_units header-only integration target" OFF)
-option(FHICL4_MP_UNITS_STD_FORMAT "Use C++23 <format> (ON, MP_UNITS_API_STD_FORMAT=1) instead of fmt (OFF, MP_UNITS_API_STD_FORMAT=0) for fhiclcpp4::mp_units" ON)
+option(FHICL4_ENABLE_MP_UNITS "Enable optional fhicl4::mp_units header-only integration target" OFF)
+option(FHICL4_MP_UNITS_STD_FORMAT "Use C++23 <format> (ON, MP_UNITS_API_STD_FORMAT=1) instead of fmt (OFF, MP_UNITS_API_STD_FORMAT=0) for fhicl4::mp_units" ON)
 
 include(CetCMakeEnv)
 include(SetCompilerFlags)
 include(CetCMakeConfig)
 
-set(fhicl4_NAMESPACE fhiclcpp4)
 cet_cmake_env()
 
 cet_set_compiler_flags(DIAGS VIGILANT DWARF_VER 4
@@ -57,7 +56,7 @@ if(DEFINED fhicl4_loader_origin)
 endif()
 
 # source code
-add_subdirectory(fhiclcpp4)
+add_subdirectory(fhicl4)
 add_subdirectory(tools)
 
 # packaging utility
@@ -81,7 +80,7 @@ if(FHICL4_ENABLE_MP_UNITS)
   )
   export(EXPORT fhicl4_mp_units
     FILE "${CMAKE_CURRENT_BINARY_DIR}/fhicl4Targets_mp_units.cmake"
-    NAMESPACE fhiclcpp4::
+    NAMESPACE fhicl4::
   )
   list(APPEND fhicl4_CONFIG_POST_DEPS
     "${CMAKE_CURRENT_BINARY_DIR}/genConfig/mp-units-deps.cmake")
@@ -94,51 +93,26 @@ cet_cmake_config(
   ${fhicl4_CONFIG_POST_TARGETS}
 )
 
-include(CMakePackageConfigHelpers)
-function(configure_fhiclcpp4_install_package)
-  # Match the location selected by cet_cmake_config, including older cetmodules.
-  if(DEFINED fhicl4_CONFIG_OUTPUT_ROOT_DIR)
-    set(config_root "${fhicl4_CONFIG_OUTPUT_ROOT_DIR}")
-  elseif(fhicl4_NOARCH)
-    set(config_root "${fhicl4_DATA_ROOT_DIR}")
-  else()
-    set(config_root "${fhicl4_LIBRARY_DIR}")
-  endif()
-  set(fhicl4_CONFIG_DIR "${config_root}/fhicl4/cmake")
-  set(fhiclcpp4_CONFIG_DIR "${config_root}/fhiclcpp4/cmake")
-  if(FHICL4_ENABLE_MP_UNITS)
+if(FHICL4_ENABLE_MP_UNITS)
+  function(configure_fhicl4_mp_units_install)
+    # Match the location selected by cet_cmake_config, including older cetmodules.
+    if(DEFINED fhicl4_CONFIG_OUTPUT_ROOT_DIR)
+      set(config_root "${fhicl4_CONFIG_OUTPUT_ROOT_DIR}")
+    elseif(fhicl4_NOARCH)
+      set(config_root "${fhicl4_DATA_ROOT_DIR}")
+    else()
+      set(config_root "${fhicl4_LIBRARY_DIR}")
+    endif()
+    set(fhicl4_CONFIG_DIR "${config_root}/fhicl4/cmake")
     install(EXPORT fhicl4_mp_units
       DESTINATION "${fhicl4_CONFIG_DIR}"
       FILE fhicl4Targets_mp_units.cmake
-      NAMESPACE fhiclcpp4::
+      NAMESPACE fhicl4::
     )
     install(FILES
       "${CMAKE_CURRENT_SOURCE_DIR}/cmake/mp-units-validate.cmake"
       DESTINATION "${fhicl4_CONFIG_DIR}"
     )
-  endif()
-  configure_package_config_file(
-    fhiclcpp4Config.cmake.in
-    ${CMAKE_CURRENT_BINARY_DIR}/genConfig/fhiclcpp4Config.cmake
-    INSTALL_DESTINATION "${fhiclcpp4_CONFIG_DIR}"
-    PATH_VARS fhicl4_CONFIG_DIR
-  )
-  install(FILES
-    ${CMAKE_CURRENT_BINARY_DIR}/genConfig/fhiclcpp4Config.cmake
-    ${CMAKE_CURRENT_BINARY_DIR}/fhiclcpp4ConfigVersion.cmake
-    DESTINATION "${fhiclcpp4_CONFIG_DIR}"
-  )
-endfunction()
-cmake_language(DEFER CALL configure_fhiclcpp4_install_package)
-set(fhicl4_CONFIG_DIR ".")
-configure_package_config_file(
-  fhiclcpp4Config.cmake.in
-  ${CMAKE_CURRENT_BINARY_DIR}/fhiclcpp4Config.cmake
-  INSTALL_PREFIX "${CMAKE_CURRENT_BINARY_DIR}"
-  INSTALL_DESTINATION "."
-  PATH_VARS fhicl4_CONFIG_DIR
-)
-write_basic_package_version_file(
-  ${CMAKE_CURRENT_BINARY_DIR}/fhiclcpp4ConfigVersion.cmake
-  VERSION ${PROJECT_VERSION} COMPATIBILITY AnyNewerVersion
-)
+  endfunction()
+  cmake_language(DEFER CALL configure_fhicl4_mp_units_install)
+endif()

@@ -1,8 +1,7 @@
 set(_fhicl4_mp_units_req FALSE)
 set(_fhicl4_mp_units_opt FALSE)
-if("mp_units" IN_LIST fhicl4_FIND_COMPONENTS OR
-   "mp_units" IN_LIST fhiclcpp4_FIND_COMPONENTS)
-  if(fhicl4_FIND_REQUIRED_mp_units OR fhiclcpp4_FIND_REQUIRED_mp_units)
+if("mp_units" IN_LIST fhicl4_FIND_COMPONENTS)
+  if(fhicl4_FIND_REQUIRED_mp_units)
     set(_fhicl4_mp_units_req TRUE)
   else()
     set(_fhicl4_mp_units_opt TRUE)
@@ -22,7 +21,6 @@ elseif(_fhicl4_mp_units_opt)
     # Component was optional and mp-units is unavailable, so skip target import.
     list(REMOVE_ITEM fhicl4_FIND_COMPONENTS mp_units)
     set(fhicl4_mp_units_FOUND FALSE)
-    set(fhiclcpp4_mp_units_FOUND FALSE)
   endif()
 endif()
 unset(_fhicl4_mp_units_req)

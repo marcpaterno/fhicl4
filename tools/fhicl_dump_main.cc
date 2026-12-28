@@ -6,11 +6,11 @@
 
 #include "tools/fhicl_dump_main.h"
 
-#include "fhiclcpp4/ParameterSet.h"
-#include "fhiclcpp4/detail/print_mode.h"
-#include "fhiclcpp4/exception.h"
-#include "fhiclcpp4/lookup_policy.h"
-#include "fhiclcpp4/unit_system.h"
+#include "fhicl4/ParameterSet.h"
+#include "fhicl4/detail/print_mode.h"
+#include "fhicl4/exception.h"
+#include "fhicl4/lookup_policy.h"
+#include "fhicl4/unit_system.h"
 #include "tools/detail/program_options.h"
 #include "tools/detail/unit_loader.h"
 

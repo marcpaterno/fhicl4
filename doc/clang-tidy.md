@@ -3,7 +3,7 @@
 ## Overview
 
 `fhicl4` uses `clang-tidy` to enforce C++ Core Guidelines and modern C++23 practices.
-The configuration in [`.clang-tidy`](../.clang-tidy) and [`fhiclcpp4/test/.clang-tidy`](../fhiclcpp4/test/.clang-tidy) is aligned with the configuration used by `Framework-R-D/phlex`, with only the project-specific adaptations documented below.
+The configuration in [`.clang-tidy`](../.clang-tidy) and [`fhicl4/test/.clang-tidy`](../fhicl4/test/.clang-tidy) is aligned with the configuration used by `Framework-R-D/phlex`, with only the project-specific adaptations documented below.
 
 `WarningsAsErrors` is currently empty (`''`) so that new and modified code can be checked locally with diff-scoped gating while existing baseline diagnostics are remediated incrementally.
 
@@ -22,37 +22,37 @@ The root [`.clang-tidy`](../.clang-tidy) enables the same check families and sub
 - `portability-*` (excluding `template-virtual-member-function`)
 - `readability-*` (excluding `function-cognitive-complexity`, `identifier-length`, `implicit-bool-conversion`, `magic-numbers`, `named-parameter`, and `uppercase-literal-suffix`)
 
-[`fhiclcpp4/test/.clang-tidy`](../fhiclcpp4/test/.clang-tidy) inherits the parent configuration and disables Catch2 macro noise (`misc-use-anonymous-namespace`, `bugprone-throwing-static-initialization`, `cert-err58-cpp`, `readability-function-size`, and `clang-analyzer-optin.core.EnumCastOutOfRange`), matching `phlex/test/.clang-tidy`.
+[`fhicl4/test/.clang-tidy`](../fhicl4/test/.clang-tidy) inherits the parent configuration and disables Catch2 macro noise (`misc-use-anonymous-namespace`, `bugprone-throwing-static-initialization`, `cert-err58-cpp`, `readability-function-size`, and `clang-analyzer-optin.core.EnumCastOutOfRange`), matching `phlex/test/.clang-tidy`.
 
 ## Header Guards
 
-`llvm-header-guard` is disabled in `.clang-tidy` in favor of [`scripts/fix_header_guards.py`](../scripts/fix_header_guards.py), which enforces `UPPER_CASE` path-derived `#ifndef` / `#define` / `#endif // ...` guards (for example, `FHICLCPP4_PARAMETERSET_H` for `fhiclcpp4/ParameterSet.h`):
+`llvm-header-guard` is disabled in `.clang-tidy` in favor of [`scripts/fix_header_guards.py`](../scripts/fix_header_guards.py), which enforces `UPPER_CASE` path-derived `#ifndef` / `#define` / `#endif // ...` guards (for example, `FHICL4_PARAMETERSET_H` for `fhicl4/ParameterSet.h`):
 
 ```bash
 # Verify header guards
-python3 scripts/fix_header_guards.py --check --root . fhiclcpp4 tools
+python3 scripts/fix_header_guards.py --check --root . fhicl4 tools
 
 # Fix header guards in place
-python3 scripts/fix_header_guards.py --root . fhiclcpp4 tools
+python3 scripts/fix_header_guards.py --root . fhicl4 tools
 ```
 
 ## Justified Differences from `phlex`
 
 Every difference from `phlex`'s configuration corresponds to a concrete architectural, build, or public-interface difference in `fhicl4`:
 
-1. **`HeaderFilterRegex: '.*/(fhiclcpp4|tools)/.*\.h$'`**
-   `fhicl4` headers live under `fhiclcpp4/` and `tools/` and use `.h` exclusively.
+1. **`HeaderFilterRegex: '.*/(fhicl4|tools)/.*\.h$'`**
+   `fhicl4` headers live under `fhicl4/` and `tools/` and use `.h` exclusively.
 2. **`ExcludeHeaderFilterRegex: '.*\.tab\.h$'`**
-   Bison generates `fhicl_parser.tab.h` inside `<build>/.../fhiclcpp4/fhicl_parser.tab.h`, which is on the include path so internal parser sources can include it. Excluding `*.tab.h` prevents `clang-tidy` from reporting diagnostics in generated Bison skeleton code.
-3. **Test override path (`fhiclcpp4/test/.clang-tidy`) and omitted component overrides**
-   Tests live under `fhiclcpp4/test/` rather than a top-level `test/` directory. `phlex`'s overrides for `tbb::flow` (`phlex/core/`), ROOT storage (`form/root_storage/`), and CPython C-API bindings (`plugins/python/src/`) are omitted because `fhicl4` contains none of those components (`oneTBB` is test-only in `fhicl4`).
+   Bison generates `fhicl_parser.tab.h` inside `<build>/.../fhicl4/fhicl_parser.tab.h`, which is on the include path so internal parser sources can include it. Excluding `*.tab.h` prevents `clang-tidy` from reporting diagnostics in generated Bison skeleton code.
+3. **Test override path (`fhicl4/test/.clang-tidy`) and omitted component overrides**
+   Tests live under `fhicl4/test/` rather than a top-level `test/` directory. `phlex`'s overrides for `tbb::flow` (`phlex/core/`), ROOT storage (`form/root_storage/`), and CPython C-API bindings (`plugins/python/src/`) are omitted because `fhicl4` contains none of those components (`oneTBB` is test-only in `fhicl4`).
 4. **Omitted `performance-unnecessary-value-param.AllowedTypes`**
    `phlex` allowlists `data_cell_cursor;handle`, which are `phlex`-specific types absent from `fhicl4`.
 5. **`misc-include-cleaner.IgnoreHeaders`**
    Retains `__[^/]+/.*`, `bits/.*`, and `boost/program_options/.*`; drops `phlex`-only Python and `Boost.Mp11` entries; and adds `boost/algorithm/string/.*` because Boost's `<boost/algorithm/string.hpp>` umbrella header does not export its subheaders via IWYU pragmas.
 6. **`readability-identifier-naming` `*IgnoredRegexp` patterns**
    `fhicl4` keeps `phlex`'s `lower_case` rules for namespaces, functions, variables, parameters, constants, typedefs, and `_`-suffixed private/protected/constant members, and `UPPER_CASE` for macros, while adding targeted `IgnoredRegexp` patterns for:
-   - `CamelCase` classes, structs, enums, and type aliases (`^[A-Z][A-Za-z0-9]*$` and `^[A-Z][A-Za-z0-9]*(_t)?$`), preserving public `fhiclcpp4` types (`ParameterSet`, `Atom`, `Sequence`, `Table`, `Tuple`, `Quantity`, `NullaryConfigPredicate_t`, `Protection`, `Name`, `Comment`, `KeysToIgnore`) and typed-configuration `Config` structs;
+   - `CamelCase` classes, structs, enums, and type aliases (`^[A-Z][A-Za-z0-9]*$` and `^[A-Z][A-Za-z0-9]*(_t)?$`), preserving public `fhicl4` types (`ParameterSet`, `Atom`, `Sequence`, `Table`, `Tuple`, `Quantity`, `NullaryConfigPredicate_t`, `Protection`, `Name`, `Comment`, `KeysToIgnore`) and typed-configuration `Config` structs;
    - `UPPER_CASE` enum constants (`^[A-Z][A-Z0-9_]*$`), preserving `Protection` and `extended_value` enumerators; and
    - the 9 preserved public `camelBack` member functions (`hasValue`, `hasEmpty`, `categoryCode`, `returnCode`, `codeToString`, `putEmptySequence`, `putEmptyTable`, `putNil`, `get_PSet`).
 
@@ -66,7 +66,7 @@ Every difference from `phlex`'s configuration corresponds to a concrete architec
 ### CMake Integration Details
 
 - Top-level [`CMakeLists.txt`](../CMakeLists.txt) enables `CMAKE_EXPORT_COMPILE_COMMANDS` by default.
-- [`fhiclcpp4/CMakeLists.txt`](../fhiclcpp4/CMakeLists.txt) sets `EXPORT_COMPILE_COMMANDS OFF` on the secondary static archive target `fhiclcpp4S` when `fhiclcpp4` (shared) is also present, avoiding duplicate per-TU analysis, and sets `SKIP_LINTING ON` on generated Flex/Bison sources for CMake 3.27+ build-time `CMAKE_CXX_CLANG_TIDY` runs.
+- [`fhicl4/CMakeLists.txt`](../fhicl4/CMakeLists.txt) sets `EXPORT_COMPILE_COMMANDS OFF` on the secondary static archive target `fhicl4S` when `fhicl4` (shared) is also present, avoiding duplicate per-TU analysis, and sets `SKIP_LINTING ON` on generated Flex/Bison sources for CMake 3.27+ build-time `CMAKE_CXX_CLANG_TIDY` runs.
 - `cet_test(... COMPILE_ONLY ...)` negative compilation tests configure in isolated CTest subprojects at test runtime and are automatically absent from `compile_commands.json`.
 
 ### Running `scripts/tidy.sh` (Recommended)
@@ -79,7 +79,7 @@ bash srcs/fhicl4/scripts/tidy.sh --project <mpd-project-name> --diff-only
 
 # MPD workspace with an explicit LLVM bin directory: check a single translation unit
 bash srcs/fhicl4/scripts/tidy.sh --project <mpd-project-name> \
-  --clang-tidy-dir /path/to/llvm/bin -- fhiclcpp4/ParameterSet.cc
+  --clang-tidy-dir /path/to/llvm/bin -- fhicl4/ParameterSet.cc
 
 # MPD workspace: scan all translation units
 bash srcs/fhicl4/scripts/tidy.sh --project <mpd-project-name> --all-tus

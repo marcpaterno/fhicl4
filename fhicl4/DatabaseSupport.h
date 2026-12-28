@@ -1,0 +1,32 @@
+#ifndef FHICL4_DATABASESUPPORT_H
+#define FHICL4_DATABASESUPPORT_H
+
+#include <string>
+#include <vector>
+
+#include "fhicl4/fwd.h"
+
+namespace fhicl4 {
+  // Given a ParameterSet, return two vectors of strings:
+  //
+  //   records: will contain the compact serialization of top and of all
+  //            nested ParameterSets.
+  //
+  //   hashes: will contain the (string form) of the hash for each
+  //           ParameterSet in 'records', in the same order.
+  void decompose_parameterset(fhicl4::ParameterSet const& top,
+                              std::vector<std::string>& records,
+                              std::vector<std::string>& hashes);
+
+  // Read the file 'filename', creating a ParameterSet, and then call
+  // decompose_parameterset using that ParameterSet.
+  void decompose_fhicl(std::string const& filename,
+                       std::vector<std::string>& records,
+                       std::vector<std::string>& hashes);
+}
+
+#endif // FHICL4_DATABASESUPPORT_H
+
+// Local Variables:
+// mode: c++
+// End:

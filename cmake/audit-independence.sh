@@ -30,13 +30,13 @@ private='xxhash\.h|\bXXH[[:alnum:]_]*\b|FHiCLDriver|fhicl_parser\.tab\.h|locatio
 cache_value() { sed -n "s/^$1:[^=]*=//p" "$build/CMakeCache.txt"; }
 source_dir=$(cache_value fhicl4_SOURCE_DIR)
 package_build=$(cache_value fhicl4_BINARY_DIR)
-[[ -d $source_dir/fhiclcpp4 && -d $package_build ]] || fail 'missing FHiCL source or build directory'
-find "$source_dir/fhiclcpp4" "$source_dir/tools" "$source_dir/cmake" -type f \
+[[ -d $source_dir/fhicl4 && -d $package_build ]] || fail 'missing FHiCL source or build directory'
+find "$source_dir/fhicl4" "$source_dir/tools" "$source_dir/cmake" -type f \
   ! -name audit-independence.sh ! -name .DS_Store | LC_ALL=C sort > "$out/source-files.log"
 {
-  clean "$forbidden|$retired|FetchContent" "$source_dir/CMakeLists.txt" "$source_dir/fhiclcpp4Config.cmake.in"
+  clean "$forbidden|$retired|FetchContent" "$source_dir/CMakeLists.txt"
   while IFS= read -r path; do clean "$forbidden|$retired" "$path"; done < "$out/source-files.log"
-  grep -nEi 'BISON_TARGET|FLEX_TARGET|ADD_FLEX_BISON_DEPENDENCY|_OUTPUTS|parse_bison\.cc' "$source_dir/fhiclcpp4/CMakeLists.txt"
+  grep -nEi 'BISON_TARGET|FLEX_TARGET|ADD_FLEX_BISON_DEPENDENCY|_OUTPUTS|parse_bison\.cc' "$source_dir/fhicl4/CMakeLists.txt"
 } > "$out/active-source-audit.log" 2>&1
 find "$source_dir/doc" "$source_dir/adr" -type f ! -name '*.pdf' \
   -exec grep -IlE "$forbidden|Spirit|\bQi\b" {} + | LC_ALL=C sort > "$out/document-references.log"

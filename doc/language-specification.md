@@ -2,7 +2,7 @@
 
 This reference describes the behavior accepted by the Flex/Bison
 document parser. The [EBNF](fhicl_grammar.ebnf) summarizes the syntax; the
-[document conformance cases](../fhiclcpp4/test/parse_document_test.cc) exercise
+[document conformance cases](../fhicl4/test/parse_document_test.cc) exercise
 the rules below. Historical FHiCL manuals do not define current behavior.
 
 ## Names

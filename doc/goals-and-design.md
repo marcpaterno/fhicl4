@@ -172,7 +172,7 @@ associated with different content.
 FHiCL no longer uses SQLite or ships a persistence adapter.
 `ParameterSetRegistry::importFrom`, `exportTo`, and `stageIn`, and the free
 function `parse_file_and_fill_db` have been removed. The file and in-memory
-decomposition functions remain in `fhiclcpp4/DatabaseSupport.h` and produce
+decomposition functions remain in `fhicl4/DatabaseSupport.h` and produce
 compact records and their IDs independently of persistence. Recompile and
 relink clients against the matching headers and libraries. Native ROOT RNTuple
 and HDF5 adapters are deferred to a separate milestone. The
@@ -210,8 +210,8 @@ Migration checkpoints do not guarantee binary compatibility. Consumers may
 need to recompile and relink against matching headers and libraries. Document
 when a checkpoint requires that rebuild.
 
-Flex/Bison now implements the existing `fhiclcpp4/parse.h` entry points.
-Callers of the retired `fhiclcpp4/parse_bison.h` must include `parse.h` and use
+Flex/Bison now implements the existing `fhicl4/parse.h` entry points.
+Callers of the retired `fhicl4/parse_bison.h` must include `parse.h` and use
 `fhicl4::parse_document` or `fhicl4::parse_value_string` instead of the
 `fhicl4::bison` variants, then recompile and relink. `parse_value_string`
 parses one value and returns the exact unparsed suffix; callers requiring
@@ -241,7 +241,7 @@ headers: their inline constructors can reference the removed name registry.
 The pre-C++17 out-parameter accessors (`bool ParameterSet::get_if_present(...,
 T&)`, `bool OptionalDelegatedParameter::get_if_present(T&)`, and
 `bool Optional*::operator()(T&)`) and the deprecated `make_ParameterSet` free
-functions (`fhiclcpp4/make_ParameterSet.h`) have been removed. Use the
+functions (`fhicl4/make_ParameterSet.h`) have been removed. Use the
 `std::optional<T>` accessors and `ParameterSet::make` instead, and recompile
 and relink consumers against matching headers and libraries.
 
@@ -249,10 +249,10 @@ and relink consumers against matching headers and libraries.
 
 The version 4 interface intentionally breaks source and binary compatibility:
 replace the C++ namespace `fhicl` with `fhicl4`, the `fhiclcpp/` include
-prefix with `fhiclcpp4/`, and `find_package(fhiclcpp CONFIG REQUIRED)` with
-`find_package(fhiclcpp4 CONFIG REQUIRED)`. Replace `fhiclcpp::fhiclcpp`,
+prefix with `fhicl4/`, and `find_package(fhiclcpp CONFIG REQUIRED)` with
+`find_package(fhicl4 CONFIG REQUIRED)`. Replace `fhiclcpp::fhiclcpp`,
 `fhiclcpp::types`, and `fhiclcpp::tools` with
-`fhiclcpp4::fhiclcpp4`, `fhiclcpp4::types`, and `fhiclcpp4::tools` as
+`fhicl4::fhicl4`, `fhicl4::types`, and `fhicl4::tools` as
 needed. No compatibility namespace, old include prefix, or old CMake targets
 are provided. See the [language specification](language-specification.md) for
 the accepted syntax and [independence verification](independence-verification.md)
@@ -265,7 +265,7 @@ Framework plugin registration has no replacement in FHiCL. Remove includes of
 that were only needed for FHiCL. The `allowed_configuration` plugin entry point
 and the `PluginSupport` export are no longer provided. Standalone typed
 configuration, schema printing and key search remain available through
-`fhiclcpp4::types`. The unrelated `Testing` export is unchanged.
+`fhicl4::types`. The unrelated `Testing` export is unchanged.
 
 Installed `detail` headers are not a stable compatibility promise. The parser
 driver and generated Flex/Bison headers are not installed as include headers.

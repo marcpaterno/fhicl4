@@ -1,7 +1,7 @@
 #ifndef TOOLS_DETAIL_PROGRAM_OPTIONS_H
 #define TOOLS_DETAIL_PROGRAM_OPTIONS_H
 
-#include "fhiclcpp4/exception.h"
+#include "fhicl4/exception.h"
 
 #include <boost/program_options.hpp>
 

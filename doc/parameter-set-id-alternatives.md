@@ -6,13 +6,13 @@
 authentication token. The current implementation hashes the expanded
 `ParameterSet::to_string()` representation, caches the result, and renders the
 20-byte SHA-1 digest as 40 lowercase hexadecimal characters
-([`ParameterSetID.cc`](../fhiclcpp4/ParameterSetID.cc),
-[`ParameterSet.cc`](../fhiclcpp4/ParameterSet.cc)).
+([`ParameterSetID.cc`](../fhicl4/ParameterSetID.cc),
+[`ParameterSet.cc`](../fhicl4/ParameterSet.cc)).
 
 The string is used as a key in the SQLite `ParameterSets` table and in compact
 parameter-set serialization. Inserts use `INSERT OR IGNORE`, and stage-in
 trusts the stored ID rather than re-hashing the blob
-([`ParameterSetRegistry.cc`](../fhiclcpp4/ParameterSetRegistry.cc)).
+([`ParameterSetRegistry.cc`](../fhicl4/ParameterSetRegistry.cc)).
 Consequently, reproducibility across runs and a very low accidental-collision
 rate matter even though cryptographic attack resistance does not.
 

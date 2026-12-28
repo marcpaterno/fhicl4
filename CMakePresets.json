@@ -27,7 +27,7 @@
             "name": "clang-tidy-mp-units",
             "inherits": "clang-tidy",
             "displayName": "clang-tidy (with mp-units)",
-            "description": "clang-tidy build with optional fhiclcpp4::mp_units integration enabled.",
+            "description": "clang-tidy build with optional fhicl4::mp_units integration enabled.",
             "cacheVariables": {
                 "FHICL4_ENABLE_MP_UNITS": "ON"
             }

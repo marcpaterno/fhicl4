@@ -40,8 +40,8 @@ Checks:
 
 WarningsAsErrors: ''
 
-HeaderFilterRegex: '.*/(fhiclcpp4|tools)/.*\.h$'
-# Bison generates fhicl_parser.tab.h inside <build>/.../fhiclcpp4/.
+HeaderFilterRegex: '.*/(fhicl4|tools)/.*\.h$'
+# Bison generates fhicl_parser.tab.h inside <build>/.../fhicl4/.
 ExcludeHeaderFilterRegex: '.*\.tab\.h$'
 
 CheckOptions:

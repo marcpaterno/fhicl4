@@ -25,7 +25,7 @@ Single-context repo:
 │   ├── issue-tracker.md
 │   └── triage-labels.md
 ├── doc/
-├── fhiclcpp4/
+├── fhicl4/
 └── tools/
 ```
 

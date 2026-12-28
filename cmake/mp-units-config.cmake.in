@@ -1,6 +1,5 @@
-if(TARGET fhiclcpp4::mp_units)
+if(TARGET fhicl4::mp_units)
   set(fhicl4_mp_units_FOUND TRUE)
-  set(fhiclcpp4_mp_units_FOUND TRUE)
 elseif(DEFINED ENV{FHICL4_COMPILE_ONLY_LOAD_MP_UNITS})
   # Internal hook for cetmodules COMPILE_ONLY tests, whose generated wrapper
   # calls find_package(fhicl4 REQUIRED) without COMPONENTS mp_units.
@@ -9,5 +8,4 @@ elseif(DEFINED ENV{FHICL4_COMPILE_ONLY_LOAD_MP_UNITS})
   fhicl4_validate_mp_units(@FHICL4_MP_UNITS_STD_FORMAT_BOOL@)
   include("${CMAKE_CURRENT_LIST_DIR}/fhicl4Targets_mp_units.cmake")
   set(fhicl4_mp_units_FOUND TRUE)
-  set(fhiclcpp4_mp_units_FOUND TRUE)
 endif()

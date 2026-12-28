@@ -15,9 +15,9 @@
 //  used to send output to the named files.
 //  ======================================================================
 
-#include "fhiclcpp4/detail/document_source.h"
-#include "fhiclcpp4/exception.h"
-#include "fhiclcpp4/lookup_policy.h"
+#include "fhicl4/detail/document_source.h"
+#include "fhicl4/exception.h"
+#include "fhicl4/lookup_policy.h"
 #include "tools/detail/program_options.h"
 
 #include <fstream>

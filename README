@@ -1,10 +1,10 @@
-Product: fhiclcpp4
+Product: fhicl4
 
-fhiclcpp4 is distributed under the terms of the Apache License, Version 2.0 (see LICENSE and NOTICE).
+fhicl4 is distributed under the terms of the Apache License, Version 2.0 (see LICENSE and NOTICE).
 
 Author:  The art Team   artists@fnal.gov
 
 Description:
 FHiCL is a domain-specific language to describe hierarchical configuration 
 documents. It is intended to be simple but flexible. 
-https://cdcvs.fnal.gov/redmine/projects/fhiclcpp4/wiki
+https://cdcvs.fnal.gov/redmine/projects/fhicl4/wiki

@@ -3,7 +3,7 @@ include_guard(GLOBAL)
 function(fhicl4_validate_mp_units expected_std_format)
   if(NOT TARGET mp-units::core)
     message(FATAL_ERROR
-      "fhiclcpp4::mp_units requires imported target mp-units::core (mp-units >= 2.5.0)")
+      "fhicl4::mp_units requires imported target mp-units::core (mp-units >= 2.5.0)")
   endif()
 
   set(_defs "")
@@ -28,7 +28,7 @@ function(fhicl4_validate_mp_units expected_std_format)
         set(_found_std_format "0")
       else()
         message(FATAL_ERROR
-          "fhiclcpp4::mp_units: unrecognized MP_UNITS_API_STD_FORMAT value '${_def}' on mp-units::core")
+          "fhicl4::mp_units: unrecognized MP_UNITS_API_STD_FORMAT value '${_def}' on mp-units::core")
       endif()
     endif()
   endforeach()
@@ -43,11 +43,11 @@ function(fhicl4_validate_mp_units expected_std_format)
 
   if(_found_std_format STREQUAL "")
     message(FATAL_ERROR
-      "fhiclcpp4::mp_units: mp-units::core does not export MP_UNITS_API_STD_FORMAT "
+      "fhicl4::mp_units: mp-units::core does not export MP_UNITS_API_STD_FORMAT "
       "in INTERFACE_COMPILE_DEFINITIONS; expected ${_expected_desc}")
   elseif(NOT _found_std_format STREQUAL _expected_num)
     message(FATAL_ERROR
-      "fhiclcpp4::mp_units: formatting backend mismatch: fhicl4 is configured for "
+      "fhicl4::mp_units: formatting backend mismatch: fhicl4 is configured for "
       "${_expected_desc}, but mp-units::core defines MP_UNITS_API_STD_FORMAT=${_found_std_format}. "
       "Mixed <format>/fmt builds are disallowed; build fhicl4 and mp-units with the same formatting backend.")
   endif()
@@ -76,11 +76,11 @@ function(fhicl4_validate_mp_units expected_std_format)
   endforeach()
   if(_found_contracts STREQUAL "")
     message(FATAL_ERROR
-      "fhiclcpp4::mp_units: mp-units::core does not export MP_UNITS_API_CONTRACTS "
+      "fhicl4::mp_units: mp-units::core does not export MP_UNITS_API_CONTRACTS "
       "in INTERFACE_COMPILE_DEFINITIONS; expected MP_UNITS_API_CONTRACTS=NONE (0).")
   elseif(NOT _found_contracts STREQUAL "0" AND NOT _found_contracts STREQUAL "NONE")
     message(FATAL_ERROR
-      "fhiclcpp4::mp_units requires mp-units configured with MP_UNITS_API_CONTRACTS=NONE (0), "
+      "fhicl4::mp_units requires mp-units configured with MP_UNITS_API_CONTRACTS=NONE (0), "
       "but found MP_UNITS_API_CONTRACTS=${_found_contracts} (gsl-lite and ms-gsl are not permitted).")
   endif()
 endfunction()

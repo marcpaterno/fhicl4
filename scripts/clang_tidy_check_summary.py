@@ -118,7 +118,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
             "examples:\n"
             "  %(prog)s build/clang-tidy-fixes.yaml\n"
             "  bash scripts/tidy.sh --build-dir build --all-tus | %(prog)s --links\n"
-            "  run-clang-tidy -p build -export-fixes build/fixes.yaml fhiclcpp4/ tools/ && %(prog)s build/fixes.yaml"
+            "  run-clang-tidy -p build -export-fixes build/fixes.yaml fhicl4/ tools/ && %(prog)s build/fixes.yaml"
         ),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )

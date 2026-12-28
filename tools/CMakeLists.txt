@@ -8,23 +8,23 @@ cet_make_library(SOURCE
     fhicl_dump_main.cc
     fhicl_get_main.cc
   LIBRARIES PRIVATE
-    fhiclcpp4::fhiclcpp4
+    fhicl4::fhicl4
     Boost::program_options
     ${CMAKE_DL_LIBS}
 )
 
 cet_make_exec(NAME fhicl-dump
-  LIBRARIES PRIVATE fhiclcpp4::tools
+  LIBRARIES PRIVATE fhicl4::tools
 )
 
 cet_make_exec(NAME fhicl-expand
   LIBRARIES PRIVATE
-    fhiclcpp4::fhiclcpp4
+    fhicl4::fhicl4
     Boost::program_options
 )
 
 cet_make_exec(NAME fhicl-get
-  LIBRARIES PRIVATE fhiclcpp4::tools
+  LIBRARIES PRIVATE fhicl4::tools
 )
 
 if(DEFINED fhicl4_loader_origin)

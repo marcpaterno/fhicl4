@@ -1,0 +1,10 @@
+#include "fhicl4/types/Atom.h"
+#include "fhicl4/types/Table.h"
+
+using namespace fhicl4;
+
+int
+main()
+{
+  [[maybe_unused]] Atom<Table<int>> oa{1};
+}

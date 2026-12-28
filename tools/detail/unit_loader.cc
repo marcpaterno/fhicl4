@@ -1,6 +1,6 @@
 #include "tools/detail/unit_loader.h"
 
-#include "fhiclcpp4/exception.h"
+#include "fhicl4/exception.h"
 
 #include <cctype>
 #include <charconv>
