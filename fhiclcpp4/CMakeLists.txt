@@ -34,6 +34,11 @@ set_source_files_properties(
   ${CMAKE_CURRENT_BINARY_DIR}/fhicl_scanner.cc
   PROPERTIES COMPILE_OPTIONS "-Wno-misleading-indentation"
 )
+set_source_files_properties(
+  ${BISON_fhicl_parser_OUTPUTS}
+  ${FLEX_fhicl_scanner_OUTPUTS}
+  PROPERTIES SKIP_LINTING ON
+)
 
 # The generated Flex/Bison headers land in the binary dir.
 include_directories(${CMAKE_CURRENT_BINARY_DIR})
@@ -75,6 +80,7 @@ cet_make_library(HEADERS_TARGET WITH_STATIC_LIBRARY
 target_compile_features(fhiclcpp4 PUBLIC cxx_std_23)
 if(TARGET fhiclcpp4S)
   target_compile_features(fhiclcpp4S PUBLIC cxx_std_23)
+  set_target_properties(fhiclcpp4S PROPERTIES EXPORT_COMPILE_COMMANDS OFF)
 endif()
 
 install_headers(SUBDIRS detail BASENAME_EXCLUDES

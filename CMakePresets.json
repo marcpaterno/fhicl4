@@ -1,0 +1,37 @@
+{
+    "configurePresets": [
+        {
+            "name": "default",
+            "hidden": false,
+            "cacheVariables": {
+                "CMAKE_EXPORT_COMPILE_COMMANDS": "YES",
+                "CMAKE_CXX_STANDARD": "23",
+                "CMAKE_CXX_STANDARD_REQUIRED": "YES",
+                "CMAKE_CXX_EXTENSIONS": "NO",
+                "CMAKE_POLICY_DEFAULT_CMP0218": "OLD",
+                "CMAKE_PROJECT_TOP_LEVEL_INCLUDES": "CetProvideDependency"
+            }
+        },
+        {
+            "name": "clang-tidy",
+            "inherits": "default",
+            "displayName": "clang-tidy",
+            "description": "Standard build with C++ module scanning disabled for clang-tidy compatibility.",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "CMAKE_CXX_COMPILER": "clang++",
+                "CMAKE_CXX_SCAN_FOR_MODULES": "OFF"
+            }
+        },
+        {
+            "name": "clang-tidy-mp-units",
+            "inherits": "clang-tidy",
+            "displayName": "clang-tidy (with mp-units)",
+            "description": "clang-tidy build with optional fhiclcpp4::mp_units integration enabled.",
+            "cacheVariables": {
+                "FHICL4_ENABLE_MP_UNITS": "ON"
+            }
+        }
+    ],
+    "version": 3
+}

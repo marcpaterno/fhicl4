@@ -10,6 +10,7 @@ project(fhicl4 VERSION 4.19.02 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 include(CTest)
 
 # Installed dependencies may live outside the system loader's search path.
