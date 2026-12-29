@@ -50,7 +50,7 @@ def parse_diff(diff_text: str) -> dict[str, set[int]]:
 
     for line in diff_text.splitlines():
         if line.startswith("+++ b/"):
-            current_file = line[6:]
+            current_file = line[6:].rstrip("\t")
             new_lineno = None
         elif line.startswith("+++ "):
             current_file = None
@@ -97,10 +97,11 @@ def filter_new_issues(
     log_text: str,
     diff_text: str,
     source_dir: str,
+    untracked: set[str] | None = None,
 ) -> list[tuple[str, int, str, str]]:
     """Return log issues that fall on added or changed lines in the diff."""
     added_lines = parse_diff(diff_text)
-    if not added_lines:
+    if not added_lines and not untracked:
         return []
 
     issues = parse_log(log_text)
@@ -112,7 +113,7 @@ def filter_new_issues(
             rel = str(Path(filepath).resolve().relative_to(source_path))
         except ValueError:
             continue
-        if rel in added_lines and lineno in added_lines[rel]:
+        if (untracked and rel in untracked) or lineno in added_lines.get(rel, ()):
             new_issues.append((filepath, lineno, level, message))
 
     return new_issues
@@ -124,10 +125,11 @@ def filter_issues(
     source_dir: str,
     *,
     all_issues: bool,
+    untracked: set[str] | None = None,
 ) -> list[tuple[str, int, str, str]]:
     """Return all source-tree issues or only issues on added lines."""
     if not all_issues:
-        return filter_new_issues(log_text, diff_text, source_dir)
+        return filter_new_issues(log_text, diff_text, source_dir, untracked)
 
     source_path = Path(source_dir).resolve()
     return [
@@ -195,13 +197,21 @@ def main() -> int:
     log_text = log_path.read_text(encoding="utf-8", errors="replace")
     diff_text = diff_path.read_text(encoding="utf-8", errors="replace")
 
-    new_issues = filter_issues(log_text, diff_text, args.source_dir, all_issues=args.all)
+    new_issues = filter_issues(
+        log_text, diff_text, args.source_dir, all_issues=args.all
+    )
+    return report_issues(new_issues, args.output)
 
+
+def report_issues(
+    new_issues: list[tuple[str, int, str, str]], output: str | None = None
+) -> int:
+    """Write filtered diagnostics and return the gate's exit status."""
     output_lines = [f"{fp}:{ln}: {lvl}: {msg}" for fp, ln, lvl, msg in new_issues]
     output_text = "\n".join(output_lines)
 
-    if args.output:
-        out_path = Path(args.output)
+    if output:
+        out_path = Path(output)
         out_path.write_text(
             output_text + "\n" if output_text else "",
             encoding="utf-8",
