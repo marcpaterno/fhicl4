@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: ['**']
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    if: github.event.deleted != true
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.14.0'
+          enable-cache: false
+      - name: Markdown integrity
+        run: uv run scripts/check_markdown.py
+      - name: Header guards
+        run: python3 scripts/fix_header_guards.py --check --root . fhicl4 tools
+      - name: Verification tool tests
+        run: python3 -B -m unittest discover -s scripts -p 'test_*.py'
+      - name: C++ formatting (informational until the baseline is clean)
+        shell: bash
+        run: git ls-files -z '*.cc' '*.h' | xargs -0 clang-format-22 --dry-run --ferror-limit=1
+
+  standalone:
+    if: github.event.deleted != true
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [core, mp-units]
+    env:
+      CC: gcc-14
+      CXX: g++-14
+      JOBS: '4'
+      TIME: 'Elapsed: %e s; largest process RSS: %M KiB'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Install system dependencies
+        run: |
+          df -h "$RUNNER_TEMP"
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libboost-dev \
+            libboost-program-options-dev libxxhash-dev libcatch2-dev libtbb-dev time
+      - name: Install pinned source dependencies
+        run: /usr/bin/time bash scripts/ci-dependencies.sh "${{ matrix.variant }}" "$RUNNER_TEMP/deps"
+      - name: Build, test, install, audit and check consumers
+        env:
+          CMAKE_PREFIX_PATH: ${{ runner.temp }}/deps/install
+        run: /usr/bin/time bash scripts/verify.sh "${{ matrix.variant }}" "$RUNNER_TEMP/verify"
+      - name: Clang-tidy 22 (informational warnings)
+        if: matrix.variant == 'core'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          NEW_HISTORY: ${{ github.event.created || github.event.forced }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        shell: bash
+        run: |
+          scope=(--base "$BASE" --diff-only --core-only)
+          if [[ $NEW_HISTORY == true ]]; then
+            scope=(--all-tus)
+            if [[ $GITHUB_REF_NAME != "$DEFAULT_BRANCH" ]]; then
+              ref="refs/remotes/origin/$DEFAULT_BRANCH"
+              git rev-parse --verify "$ref"
+              if git merge-base "$ref" HEAD && ! git merge-base --is-ancestor HEAD "$ref"; then
+                scope=(--base "$ref" --diff-only --core-only)
+              fi
+            fi
+          fi
+          /usr/lib/llvm-22/bin/clang-tidy --version
+          /usr/bin/time bash scripts/tidy.sh --build-dir "$RUNNER_TEMP/verify/build" \
+            --clang-tidy-dir /usr/lib/llvm-22/bin --jobs "$JOBS" --informational "${scope[@]}"
+      - name: Report runner resources
+        if: always()
+        run: |
+          df -h "$RUNNER_TEMP"
+          for dir in "$RUNNER_TEMP"/{deps,verify}; do
+            if [[ -d $dir ]]; then du -sh "$dir"; fi
+          done
+          # Includes parallel workers and any other processes in this cgroup.
+          group=$(awk -F: '$1 == "0" {print $3}' /proc/self/cgroup)
+          peak="/sys/fs/cgroup$group/memory.peak"
+          if [[ -n $group && -r $peak ]]; then
+            echo "Runner cgroup peak: $(<"$peak") bytes"
+          fi

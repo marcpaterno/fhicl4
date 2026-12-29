@@ -27,3 +27,41 @@ script's pinned rumdl and markdown-it-py packages in isolation. With these
 cached, use `uv run --offline scripts/check_markdown.py`. No C++ build or
 MPD environment is needed. Run `python3 scripts/test_check_markdown.py`
 to exercise the checker in disposable Git repositories.
+
+Standalone verification
+
+From the source checkout, with dependencies on PATH and CMAKE_PREFIX_PATH:
+
+    run=$(mktemp -d)
+    bash scripts/verify.sh core "$run/core"
+    bash scripts/verify.sh mp-units "$run/units"
+
+Each command requires a new directory. It builds in Release mode with
+testing enabled, checks the full CTest run (including skips), installs,
+audits dependencies and CLI loading, then builds and runs an independent
+consumer. Both installations must support core imports without mp-units,
+Catch2 or TBB discovery. The enabled installation must also support a
+consumer requesting the mp_units component. See tests.xml, audit/ and
+consumer-*/run.log under each verification directory. JOBS defaults to 4.
+
+CI uses Ubuntu 26.04 with GCC 14, CMake, Ninja, Flex, Bison 3.8+, Python 3,
+and the system packages listed in .github/workflows/ci.yml. To provision
+the remaining dependencies with Git 2.49+ and replay the enabled job:
+
+    export CC=gcc-14 CXX=g++-14
+    run=$(mktemp -d)
+    bash scripts/ci-dependencies.sh mp-units "$run/deps"
+    export CMAKE_PREFIX_PATH="$run/deps/install"
+    bash scripts/verify.sh mp-units "$run/verify"
+
+Use core instead of mp-units in both commands to install only cetmodules
+and verify the core build. No MPD or Spack setup is required. Keep build
+and dependency trees outside the checkout for source-based checks.
+
+CI also runs the Markdown and header-guard checks, the Python regression
+tests and core analysis (doc/clang-tidy.md). Formatting differences are
+informational until the existing clang-format 22 baseline is clean:
+
+    python3 scripts/fix_header_guards.py --check --root . fhicl4 tools
+    python3 -B -m unittest discover -s scripts -p 'test_*.py'
+    git ls-files -z '*.cc' '*.h' | xargs -0 clang-format-22 --dry-run --ferror-limit=1
