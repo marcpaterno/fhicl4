@@ -8,3 +8,22 @@ Description:
 FHiCL is a domain-specific language to describe hierarchical configuration 
 documents. It is intended to be simple but flexible. 
 https://cdcvs.fnal.gov/redmine/projects/fhicl4/wiki
+
+Markdown integrity
+
+From the source checkout, run:
+
+    uv run scripts/check_markdown.py
+
+This checks tracked and non-ignored untracked .md and .markdown files,
+including issue templates. It checks relative links, images, reference
+definitions, GitHub-style section anchors, source line references (#L12
+or #L12-L34), balanced code fences and trailing spaces or tabs. It checks
+line bounds, not whether the cited code still supports the surrounding text.
+External URLs are not fetched. Findings or tool failures return nonzero.
+
+Git and uv are required. On first use uv provisions Python 3.10+ and the
+script's pinned rumdl and markdown-it-py packages in isolation. With these
+cached, use `uv run --offline scripts/check_markdown.py`. No C++ build or
+MPD environment is needed. Run `python3 scripts/test_check_markdown.py`
+to exercise the checker in disposable Git repositories.
